@@ -203,8 +203,10 @@ class ExpenseController extends Controller
         $shared = $this->formSharedData($officeId);
         if (! old('category_id')) {
             $shared['initialCategoryOfficeId'] = $expense->category->acc_office_id;
-            $shared['initialCategoryType'] = $expense->category->type;
         }
+        $shared['initialCategoryType'] = (string) (old('category_id')
+            ? AccExpenseCategory::query()->whereKey((int) old('category_id'))->value('type')
+            : $expense->category->type);
         if ($officeId !== null) {
             $shared['recoveryCandidates'] = $this->recoveryLinkCandidates($officeId, $expense->id);
         }

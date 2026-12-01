@@ -79,27 +79,32 @@
                 }
             }
         },
-        applyCategoryMeta(el) {
+        syncCategoryFromSelect(el, applySettlementDefault = false) {
             const opt = el.options[el.selectedIndex];
-            if (!opt || !opt.value) {
+            if (! opt || ! opt.value) {
                 this.categoryType = '';
                 return;
             }
-            this.categoryType = opt.dataset.type || 'opex';
+            this.categoryType = opt.dataset.type || this.categoryType || 'opex';
             const settlementEl = document.getElementById('settlement');
             if (settlementEl) {
-                if (opt.dataset.settlement && this.allowsNetted()) {
-                    settlementEl.value = opt.dataset.settlement;
-                } else if (!this.allowsNetted()) {
-                    settlementEl.value = 'cash_out';
+                if (applySettlementDefault) {
+                    if (opt.dataset.settlement && this.allowsNetted()) {
+                        settlementEl.value = opt.dataset.settlement;
+                    } else if (! this.allowsNetted()) {
+                        settlementEl.value = 'cash_out';
+                    }
                 }
                 this.settlementValue = settlementEl.value;
             }
             this.syncSettlementOptions();
+        },
+        applyCategoryMeta(el) {
+            this.syncCategoryFromSelect(el, true);
             const pm = document.getElementById('payment_method');
-            if (pm && !this.isTransfer() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
+            if (pm && ! this.isTransfer() && ! this.isNettedOpex() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
                 pm.value = this.savedPaymentMethod;
-            } else if (pm && this.isTransfer()) {
+            } else if (pm && (this.isTransfer() || this.isNettedOpex())) {
                 pm.value = '';
             }
         },
@@ -137,7 +142,18 @@
         }
     }"
       @submit="syncAttachmentsBeforeSubmit()"
-      x-init="$nextTick(() => { const c = document.getElementById('category_id'); if (c && c.value) applyCategoryMeta(c); else syncSettlementOptions(); })">
+      x-init="$nextTick(() => {
+          const c = document.getElementById('category_id');
+          const s = document.getElementById('settlement');
+          if (c && c.value) {
+              syncCategoryFromSelect(c, false);
+          } else {
+              syncSettlementOptions();
+          }
+          if (s) {
+              settlementValue = s.value;
+          }
+      })">
     @csrf
     @if (! empty($formMethod) && strtoupper($formMethod) !== 'POST')
         @method($formMethod)
