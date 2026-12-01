@@ -56,19 +56,19 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
             <div class="space-y-5">
-                <div class="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white via-white to-slate-50 dark:from-slate-800 dark:to-slate-900 p-6">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Converted amounts</p>
+                <div class="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-600 bg-gradient-to-br from-white via-white to-slate-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-800 p-6">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Converted amounts</p>
                     <div class="grid sm:grid-cols-2 gap-4">
-                        <div class="rounded-xl border border-blue-200/60 dark:border-blue-800/40 bg-blue-50/50 dark:bg-blue-900/20 p-4">
+                        <div class="rounded-xl border border-blue-200/60 dark:border-blue-800/50 bg-blue-50/50 dark:bg-blue-950/30 p-4">
                             <p class="text-[10px] uppercase text-blue-600 dark:text-blue-400 font-semibold mb-1">GBP</p>
                             <p class="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $expense->amount_gbp, 4) }}</p>
                         </div>
-                        <div class="rounded-xl border border-amber-200/60 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-900/20 p-4">
+                        <div class="rounded-xl border border-amber-200/60 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/30 p-4">
                             <p class="text-[10px] uppercase text-amber-700 dark:text-amber-400 font-semibold mb-1">BDT</p>
                             <p class="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $expense->amount_bdt, 4) }}</p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-4 mt-4 text-[12px] text-slate-500">
+                    <div class="flex flex-wrap gap-4 mt-4 text-[12px] text-slate-500 dark:text-slate-400">
                         <span>FX rate: <code class="font-mono text-slate-700 dark:text-slate-300">{{ number_format((float) $expense->fx_rate, 6) }}</code></span>
                         <span>Period: <strong class="text-slate-600 dark:text-slate-300">{{ $expense->period_month->format('F Y') }}</strong></span>
                     </div>

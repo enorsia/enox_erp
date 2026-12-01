@@ -200,7 +200,7 @@
                 </div>
             </div>
             <div class="flex gap-2.5 px-5 py-4 border-t border-slate-200 dark:border-slate-700 flex-shrink-0">
-                <a href="{{ route('admin.accounting.expenses.index') }}" class="flex-1 py-2.5 text-[13px] text-center border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700 text-slate-500 hover:bg-slate-100 transition-colors font-medium">Reset</a>
+                <a href="{{ route('admin.accounting.expenses.index') }}" class="flex-1 py-2.5 text-[13px] text-center border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors font-medium">Reset</a>
                 <button type="submit" class="flex-[2] py-2.5 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Apply Filters</button>
             </div>
         </form>
@@ -282,7 +282,7 @@
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-[13px]">
-                    <thead class="bg-slate-50 dark:bg-slate-700/50 text-[10px] uppercase tracking-wider text-slate-500">
+                    <thead class="bg-slate-50 dark:bg-slate-700/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-3">#</th>
                             <th class="px-4 py-3">Date</th>
@@ -296,25 +296,25 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse ($expenses as $i => $row)
-                            <tr class="hover:bg-slate-50/80">
-                                <td class="px-4 py-3 text-slate-400">{{ $start + $i }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap">{{ $row->expense_date->format('d M Y') }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap">{{ $row->category->office->name ?? '—' }}</td>
-                                <td class="px-4 py-3 max-w-[280px]">
+                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors">
+                                <td class="px-4 py-3 text-slate-400 dark:text-slate-500">{{ $start + $i }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-slate-800 dark:text-slate-100">{{ $row->expense_date->format('d M Y') }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $row->category->office->name ?? '—' }}</td>
+                                <td class="px-4 py-3 max-w-[280px] text-slate-700 dark:text-slate-200">
                                     <span class="line-clamp-2" title="{{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}">{{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono">{{ number_format((float) $row->original_amount, 2) }} {{ $row->currency }}</td>
-                                <td class="px-4 py-3 text-right font-mono">{{ number_format((float) $row->amount_gbp, 4) }}</td>
-                                <td class="px-4 py-3 text-right font-mono">{{ number_format((float) $row->amount_bdt, 4) }}</td>
+                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->original_amount, 2) }} {{ $row->currency }}</td>
+                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_gbp, 4) }}</td>
+                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_bdt, 4) }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-end gap-1.5">
                                         @can('accounting.expenses.show')
-                                            <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600" title="View">
+                                            <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-100 dark:hover:bg-slate-600 transition-colors" title="View">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             </a>
                                         @endcan
                                         @can('accounting.expenses.edit')
-                                            <a href="{{ route('admin.accounting.expenses.edit', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600" title="Edit">
+                                            <a href="{{ route('admin.accounting.expenses.edit', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-100 dark:hover:bg-slate-600 transition-colors" title="Edit">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
                                         @endcan
@@ -322,7 +322,7 @@
                                             <form method="POST" action="{{ route('admin.accounting.expenses.destroy', $row) }}" class="inline" onsubmit="return confirm('Delete this expense? It can be restored from the database if needed.');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500" title="Delete">
+                                                <button type="submit" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 dark:hover:text-red-400 dark:hover:bg-slate-600 transition-colors" title="Delete">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                                 </button>
                                             </form>
