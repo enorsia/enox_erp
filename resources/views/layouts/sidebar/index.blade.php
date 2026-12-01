@@ -325,6 +325,18 @@
                         Expense Categories
                     </a>
                 @endcan
+
+                @can('accounting.fx_rates.index')
+                    <a href="{{ route('admin.accounting.fx-rates.index') }}"
+                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/fx-rates*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5a3 3 0 001.95-5.303M21 7.5L16.5 3m0 0L12 7.5M16.5 3v13.5" />
+                        </svg>
+                        Conversion Rates
+                    </a>
+                @endcan
             </div>
         @endcanany
 

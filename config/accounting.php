@@ -28,6 +28,11 @@ return [
         'BDT' => 'BDT — Bangladeshi Taka',
     ],
 
+    // Currencies that have monthly FX rates (GBP is implicit 1).
+    'fx_rate_currencies' => [
+        'BDT' => 'BDT — Bangladeshi Taka per 1 GBP',
+    ],
+
     'expense_types' => [
         'opex' => 'OPEX',
         'capex' => 'CAPEX',

@@ -28,6 +28,7 @@ use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\Accounting\ExpenseCategoryController;
+use App\Http\Controllers\Accounting\FxRateController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
 
@@ -61,6 +62,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
             ->parameters(['offices' => 'office']);
         Route::resource('expense-categories', ExpenseCategoryController::class)
             ->parameters(['expense-categories' => 'expenseCategory']);
+        Route::get('fx-rates/year/edit', [FxRateController::class, 'editYear'])->name('fx-rates.year.edit');
+        Route::post('fx-rates/year', [FxRateController::class, 'saveYear'])->name('fx-rates.year.store');
+        Route::resource('fx-rates', FxRateController::class)
+            ->parameters(['fx-rates' => 'fxRate']);
     });
     Route::resource('activity-logs', ActivityLogController::class)->only(['index', 'show']);
     Route::get('ecom-activity', [EcomActivityController::class, 'index'])->name('ecom-activity.index');
