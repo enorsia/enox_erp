@@ -15,13 +15,47 @@
 <form method="POST" action="{{ $formAction }}" enctype="multipart/form-data"
       x-data="{
         officeId: @js($officeFilter !== null ? (string) $officeFilter : ''),
-        categoryOfficeId: @js((int) ($initialCategoryOfficeId ?? 0)),
+        categoryType: @js($initialCategoryType ?? ''),
+        originalAmount: @js((string) old('original_amount', $expense?->original_amount ?? '')),
+        settlementValue: @js(old('settlement', $expense?->settlement ?? 'cash_out')),
+        expenseTypes: @js($expenseTypes ?? []),
+        payoutChannels: @js($payoutChannels ?? []),
+        entryRules: @js($expenseEntryRules ?? []),
+        recoveryCandidates: @js($recoveryCandidates ?? []),
         officeCodesById: @js($officeCodesById ?? []),
         paymentMethodsByOffice: @js($paymentMethodsByOffice ?? []),
         savedPaymentMethod: @js(old('payment_method', $expense?->payment_method)),
         existing: @js($existingJson),
         removedIds: @js(array_map('intval', old('remove_attachment_ids', []))),
         newFiles: [],
+        rules() {
+            return this.entryRules[this.categoryType] || this.entryRules.opex || {};
+        },
+        allowsNetted() {
+            return !!this.rules().allow_netted_settlement;
+        },
+        isTransfer() {
+            return this.categoryType === 'transfer';
+        },
+        isNettedOpex() {
+            return this.categoryType === 'opex' && this.settlementValue === 'netted_from_payout';
+        },
+        isRecovery() {
+            if (! ['deposit', 'advance', 'opex'].includes(this.categoryType)) {
+                return false;
+            }
+            const val = parseFloat(this.originalAmount);
+            return ! Number.isNaN(val) && val < 0;
+        },
+        filteredRecoveryOptions() {
+            return this.recoveryCandidates.filter(o => o.type === this.categoryType);
+        },
+        referenceRequired() {
+            return !!this.rules().require_reference;
+        },
+        paymentRequired() {
+            return !!this.rules().require_payment_method && !this.isTransfer() && !this.isNettedOpex();
+        },
         changeOffice() {
             if (! this.officeId) {
                 window.location = @js($formBaseUrl);
@@ -29,19 +63,43 @@
             }
             window.location = @js($formBaseUrl) + '?acc_office_id=' + this.officeId;
         },
+        syncSettlementOptions() {
+            const sel = document.getElementById('settlement');
+            if (!sel) return;
+            const netted = sel.querySelector('option[value=netted_from_payout]');
+            if (!netted) return;
+            if (this.allowsNetted()) {
+                netted.disabled = false;
+                netted.hidden = false;
+            } else {
+                netted.disabled = true;
+                netted.hidden = true;
+                if (sel.value === 'netted_from_payout') {
+                    sel.value = 'cash_out';
+                }
+            }
+        },
         applyCategoryMeta(el) {
             const opt = el.options[el.selectedIndex];
             if (!opt || !opt.value) {
-                this.categoryOfficeId = '';
+                this.categoryType = '';
                 return;
             }
-            this.categoryOfficeId = opt.dataset.officeId || '';
-            const settlement = opt.dataset.settlement;
-            if (settlement) document.getElementById('settlement').value = settlement;
+            this.categoryType = opt.dataset.type || 'opex';
+            const settlementEl = document.getElementById('settlement');
+            if (settlementEl) {
+                if (opt.dataset.settlement && this.allowsNetted()) {
+                    settlementEl.value = opt.dataset.settlement;
+                } else if (!this.allowsNetted()) {
+                    settlementEl.value = 'cash_out';
+                }
+                this.settlementValue = settlementEl.value;
+            }
+            this.syncSettlementOptions();
             const pm = document.getElementById('payment_method');
-            if (pm && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
+            if (pm && !this.isTransfer() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
                 pm.value = this.savedPaymentMethod;
-            } else if (pm) {
+            } else if (pm && this.isTransfer()) {
                 pm.value = '';
             }
         },
@@ -79,7 +137,7 @@
         }
     }"
       @submit="syncAttachmentsBeforeSubmit()"
-      x-init="$nextTick(() => { const c = document.getElementById('category_id'); if (c && c.value) applyCategoryMeta(c); })">
+      x-init="$nextTick(() => { const c = document.getElementById('category_id'); if (c && c.value) applyCategoryMeta(c); else syncSettlementOptions(); })">
     @csrf
     @if (! empty($formMethod) && strtoupper($formMethod) !== 'POST')
         @method($formMethod)

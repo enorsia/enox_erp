@@ -203,7 +203,7 @@ class AccExpenseCategory extends Model
     }
 
     /**
-     * @return list<array{id: int, label: string, default_settlement: string, acc_office_id: int}>
+     * @return list<array{id: int, label: string, default_settlement: string, acc_office_id: int, type: string}>
      */
     public static function leafSelectOptions(?int $officeId = null): array
     {
@@ -234,6 +234,7 @@ class AccExpenseCategory extends Model
                 'acc_office_id' => $leaf->acc_office_id,
                 'label' => $leaf->office->name.' — '.implode(' › ', $parts),
                 'default_settlement' => $leaf->default_settlement,
+                'type' => $leaf->type,
             ];
         })->values()->all();
     }
