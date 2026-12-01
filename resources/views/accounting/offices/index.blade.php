@@ -76,22 +76,30 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">Total</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $stats['total'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">Root</p>
-                <p class="text-2xl font-bold text-accent-600 dark:text-accent-400">{{ $stats['roots'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">System</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $stats['system'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">Currencies</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $stats['currencies']->count() }}</p>
-            </div>
+            @include('accounting.partials.stat_card', [
+                'label' => 'Total',
+                'value' => $stats['total'],
+                'tone' => 'sky',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M2.25 21h19.5M3.75 9v12m16.5-12v12M5.25 5.25h13.5a1.5 1.5 0 011.5 1.5v1.5H3.75V6.75a1.5 1.5 0 011.5-1.5z"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'Root',
+                'value' => $stats['roots'],
+                'tone' => 'emerald',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 3v18M3 12h18"/><path stroke-linecap="round" d="M8 8l4-4 4 4M8 16l4 4 4-4"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'System',
+                'value' => $stats['system'],
+                'tone' => 'blue',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'Currencies',
+                'value' => $stats['currencies']->count(),
+                'tone' => 'violet',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+            ])
         </div>
 
         @if (request()->filled('q'))

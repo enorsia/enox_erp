@@ -113,22 +113,30 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">Total</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $stats['total'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-emerald-500 font-medium mb-1">Active</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $stats['active'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-red-400 font-medium mb-1">Inactive</p>
-                <p class="text-2xl font-bold text-red-500">{{ $stats['inactive'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium mb-1">Types</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $stats['types']->count() }}</p>
-            </div>
+            @include('accounting.partials.stat_card', [
+                'label' => 'Total',
+                'value' => $stats['total'],
+                'tone' => 'sky',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm0 5.25h.007v.008H3.75v-.008z"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'Active',
+                'value' => $stats['active'],
+                'tone' => 'emerald',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'Inactive',
+                'value' => $stats['inactive'],
+                'tone' => 'muted',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>',
+            ])
+            @include('accounting.partials.stat_card', [
+                'label' => 'Types',
+                'value' => $stats['types']->count(),
+                'tone' => 'violet',
+                'icon' => '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/><path stroke-linecap="round" d="M6 6h.008v.008H6V6z"/></svg>',
+            ])
         </div>
 
         @if (request()->filled('q'))
