@@ -4,37 +4,58 @@
 
 @section('content')
 @php
+    $return_url = urlencode(request()->fullUrl());
     $activeFilters = collect([request('currency'), request('year'), request('month')])->filter(fn ($v) => $v !== null && $v !== '')->count();
     $editYearQuery = array_filter([
         'currency' => $currencyFilter ?: array_key_first($currencies),
         'year' => $yearFilter ?: now()->year,
     ]);
+    $chipQuery = fn (array $except) => array_filter([
+        'currency' => in_array('currency', $except, true) ? null : ($currencyFilter ?: request('currency')),
+        'year' => in_array('year', $except, true) ? null : request('year'),
+        'month' => in_array('month', $except, true) ? null : request('month'),
+    ], fn ($v) => $v !== null && $v !== '');
 @endphp
 
 <div x-data="{ drawerOpen: false }" @keydown.escape.window="drawerOpen = false">
-    <div x-show="drawerOpen" @click="drawerOpen = false" class="fixed inset-0 bg-black/25 dark:bg-black/50 z-[200]" style="display:none;"></div>
 
+    {{-- Filter drawer backdrop --}}
+    <div x-show="drawerOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+         @click="drawerOpen = false"
+         class="fixed inset-0 bg-black/25 dark:bg-black/50 z-[200]" style="display:none;"></div>
+
+    {{-- Filter drawer --}}
     <div x-show="drawerOpen"
+         x-transition:enter="transition ease-out duration-250" x-transition:enter-start="translate-x-full"
+         x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
          class="fixed top-0 right-0 bottom-0 w-full sm:w-[340px] bg-white dark:bg-slate-800 border-l border-slate-200 dark:border-slate-700 flex flex-col z-[201] shadow-2xl"
          style="display:none;">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
-            <span class="text-[15px] font-semibold text-slate-800 dark:text-slate-100">Filters</span>
-            <button type="button" @click="drawerOpen = false" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400">×</button>
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+            <div class="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+                <svg class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 4h18M7 8h10M11 12h2"/></svg>
+                Filters
+            </div>
+            <button type="button" @click="drawerOpen = false" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
         <form method="get" action="{{ route('admin.accounting.fx-rates.index') }}" class="flex-1 flex flex-col overflow-hidden">
             <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
                 <div>
-                    <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Currency</p>
-                    <select name="currency" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700">
-                        <option value="">All</option>
+                    <p class="text-[10px] font-semibold tracking-[1.2px] uppercase text-slate-400 dark:text-slate-500 mb-2">Currency</p>
+                    <select name="currency" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700" data-placeholder="All currencies">
+                        <option value="">All currencies</option>
                         @foreach ($currencies as $code => $label)
-                            <option value="{{ $code }}" @selected($currencyFilter === $code)>{{ $code }}</option>
+                            <option value="{{ $code }}" @selected($currencyFilter === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Year</p>
-                    <select name="year" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700">
+                    <p class="text-[10px] font-semibold tracking-[1.2px] uppercase text-slate-400 dark:text-slate-500 mb-2">Year</p>
+                    <select name="year" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700" data-placeholder="All years">
                         <option value="">All years</option>
                         @foreach ($years as $year)
                             <option value="{{ $year }}" @selected((int) request('year') === $year)>{{ $year }}</option>
@@ -42,8 +63,8 @@
                     </select>
                 </div>
                 <div>
-                    <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Month</p>
-                    <select name="month" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700">
+                    <p class="text-[10px] font-semibold tracking-[1.2px] uppercase text-slate-400 dark:text-slate-500 mb-2">Month</p>
+                    <select name="month" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700" data-placeholder="All months">
                         <option value="">All months</option>
                         @foreach ($months as $num => $name)
                             <option value="{{ $num }}" @selected((int) request('month') === (int) $num)>{{ $name }}</option>
@@ -51,9 +72,9 @@
                     </select>
                 </div>
             </div>
-            <div class="flex gap-2 px-5 py-4 border-t border-slate-200 dark:border-slate-700">
-                <a href="{{ route('admin.accounting.fx-rates.index') }}" class="flex-1 py-2.5 text-center text-[13px] border rounded-lg font-medium text-slate-500">Reset</a>
-                <button type="submit" class="flex-[2] py-2.5 text-[13px] rounded-lg bg-accent-400 text-white font-semibold">Apply</button>
+            <div class="flex gap-2.5 px-5 py-4 border-t border-slate-200 dark:border-slate-700 flex-shrink-0">
+                <a href="{{ route('admin.accounting.fx-rates.index') }}" class="flex-1 py-2.5 text-[13px] text-center border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700 text-slate-500 hover:bg-slate-100 transition-colors font-medium">Reset</a>
+                <button type="submit" class="flex-[2] py-2.5 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Apply Filters</button>
             </div>
         </form>
     </div>
@@ -62,21 +83,56 @@
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Conversion Rates</h1>
-                <p class="text-sm text-slate-400 mt-0.5">Monthly FX rates used to convert expenses to GBP (1 GBP = rate units)</p>
+                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Monthly FX rates used to convert expenses to GBP (1 GBP = rate units)</p>
             </div>
-            <div class="flex gap-2 flex-wrap justify-end">
-                <button type="button" @click="drawerOpen = true" class="px-3.5 py-2 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg font-medium {{ $activeFilters ? 'border-accent-200 bg-accent-400/10 text-accent-600' : 'text-slate-600' }}">Filters</button>
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button type="button" @click="drawerOpen = true"
+                        class="flex items-center gap-2 px-3.5 py-2 text-[13px] border rounded-lg transition-colors {{ $activeFilters > 0 ? 'border-accent-200 bg-accent-400/10 text-accent-600 dark:text-accent-200' : 'border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 4h18M7 8h10M11 12h2"/></svg>
+                    Filters
+                    @if ($activeFilters > 0)
+                        <span class="bg-accent-400 text-white text-[9px] font-semibold min-w-[16px] h-4 rounded-full flex items-center justify-center px-1">{{ $activeFilters }}</span>
+                    @endif
+                </button>
                 @can('accounting.fx_rates.edit')
-                    <a href="{{ route('admin.accounting.fx-rates.year.edit', $editYearQuery) }}"
-                       class="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-                        Edit year
+                    <a href="{{ route('admin.accounting.fx-rates.year.edit', $editYearQuery) }}?return_url={{ $return_url }}"
+                       class="flex items-center gap-2 px-4 py-2 text-sm rounded-xl border border-accent-200 dark:border-accent-500/50 bg-accent-50/80 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100 dark:hover:bg-accent-900/35 font-semibold transition-colors shadow-sm">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Edit Year
                     </a>
                 @endcan
                 @can('accounting.fx_rates.create')
-                    <a href="{{ route('admin.accounting.fx-rates.create', $editYearQuery) }}" class="px-4 py-2 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold">Set year rates</a>
+                    <a href="{{ route('admin.accounting.fx-rates.create', $editYearQuery) }}?return_url={{ $return_url }}"
+                       class="flex items-center gap-2 px-4 py-2 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                        Set Year Rates
+                    </a>
                 @endcan
             </div>
         </div>
+
+        @if ($activeFilters > 0)
+            <div class="flex flex-wrap gap-2 mb-4">
+                @if ($currencyFilter)
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Currency:</span> {{ $currencyFilter }}
+                        <a href="{{ route('admin.accounting.fx-rates.index', $chipQuery(['currency'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+                @if ($yearFilter)
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Year:</span> {{ $yearFilter }}
+                        <a href="{{ route('admin.accounting.fx-rates.index', $chipQuery(['year'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+                @if ($monthFilter)
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Month:</span> {{ $months[$monthFilter] ?? $monthFilter }}
+                        <a href="{{ route('admin.accounting.fx-rates.index', $chipQuery(['month'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+            </div>
+        @endif
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
             <div class="overflow-x-auto">

@@ -3,7 +3,11 @@
 @section('title', $pageTitle)
 
 @section('content')
-    <div class="max-w-4xl mx-auto px-5 py-6 pb-28"
+@php
+    $return_url = request('return_url');
+    $backUrl = $return_url ? urldecode($return_url) : route('admin.accounting.fx-rates.index');
+@endphp
+    <div class="p-5 lg:p-6 pb-28"
          x-data="{
              fillValue: '',
              applyFill() {
@@ -13,17 +17,32 @@
                  });
              }
          }">
+        <div class="max-w-4xl mx-auto">
         <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
+                <a href="{{ $backUrl }}" class="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 dark:text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors mb-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 19l-7-7 7-7"/></svg>
+                    Back to conversion rates
+                </a>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">{{ $pageTitle }}</h1>
                 <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">{{ $pageDescription }}</p>
             </div>
             @if ($mode === 'edit')
-                <p class="text-[12px] text-slate-500 max-w-xs text-right">
-                    Need one month only?
-                    <a href="{{ route('admin.accounting.fx-rates.index') }}" class="text-accent-600 hover:underline">Pick a row</a>
-                    and use row edit.
-                </p>
+                <div class="text-right max-w-xs">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-100 dark:border-accent-700/50">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Year editor
+                    </span>
+                    <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-2">
+                        One month only?
+                        <a href="{{ $backUrl }}" class="text-accent-600 dark:text-accent-400 hover:underline font-medium">Pick a row</a>
+                        and edit there.
+                    </p>
+                </div>
+            @else
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+                    New year batch
+                </span>
             @endif
         </div>
 
@@ -34,7 +53,13 @@
         @enderror
 
         <form method="get" action="{{ $loadRoute }}" class="section-card mb-5">
-            <div class="section-title">Currency &amp; year</div>
+            @if ($return_url)
+                <input type="hidden" name="return_url" value="{{ $return_url }}">
+            @endif
+            <div class="section-title">
+                <svg class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Currency &amp; year
+            </div>
             <p class="section-desc">Choose the period, then load saved rates for that year.</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 items-end">
                 <div>
@@ -54,15 +79,19 @@
                     </select>
                 </div>
                 <div>
-                    <button type="submit" class="w-full py-2.5 text-[13px] rounded-lg border border-slate-200 dark:border-slate-600 font-semibold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                    <button type="submit" class="flex items-center justify-center gap-2 w-full py-2.5 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         Load year
                     </button>
                 </div>
             </div>
             @if ($existingRates->isNotEmpty())
-                <p class="text-[12px] text-emerald-600 dark:text-emerald-400 mt-3">
+                <p class="flex items-center gap-2 text-[12px] text-emerald-600 dark:text-emerald-400 mt-3 font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     {{ $existingRates->count() }} month(s) on file for {{ $selectedCurrency }} {{ $selectedYear }}.
                 </p>
+            @else
+                <p class="text-[12px] text-slate-400 mt-3">No saved rates for this currency and year yet.</p>
             @endif
         </form>
 
@@ -93,7 +122,8 @@
                                class="f-input font-mono"/>
                     </div>
                     <button type="button" @click="applyFill()"
-                            class="px-4 py-2.5 text-[13px] rounded-lg border border-slate-200 dark:border-slate-600 font-medium text-slate-600 hover:bg-white dark:hover:bg-slate-700">
+                            class="flex items-center gap-2 px-4 py-2.5 text-[13px] rounded-lg border border-accent-200 dark:border-accent-600/40 bg-white dark:bg-slate-800 font-semibold text-accent-700 dark:text-accent-300 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M19 9l-7 7-7-7"/></svg>
                         Fill empty rows
                     </button>
                 </div>
@@ -148,7 +178,7 @@
             </div>
 
             <div class="flex gap-3 mt-6">
-                <a href="{{ route('admin.accounting.fx-rates.index') }}"
+                <a href="{{ $backUrl }}"
                    class="flex-1 py-2.5 text-center text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors font-medium">
                     Cancel
                 </a>
@@ -158,5 +188,6 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 @endsection
