@@ -1,0 +1,478 @@
+<?php
+
+namespace App\Http\Controllers\Accounting;
+
+use App\Http\Controllers\Controller;
+use App\Models\Accounting\AccExpense;
+use App\Models\Accounting\AccExpenseAttachment;
+use App\Models\Accounting\AccExpenseCategory;
+use App\Models\Accounting\AccOffice;
+use App\Services\Accounting\AccExpenseService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ExpenseController extends Controller
+{
+    public function __construct(private AccExpenseService $expenseService) {}
+
+    public function index(Request $request): View
+    {
+        Gate::authorize('accounting.expenses.index');
+
+        $query = AccExpense::query()
+            ->with(['category.office', 'creator'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        $officeId = $request->integer('acc_office_id');
+        if ($officeId > 0) {
+            $query->whereHas('category', fn ($q) => $q->where('acc_office_id', $officeId));
+        }
+
+        $categoryFilter = $request->integer('category_id');
+        if ($categoryFilter > 0) {
+            $categoryIds = AccExpenseCategory::expenseFilterCategoryIds($categoryFilter);
+            if ($categoryIds !== null) {
+                if ($officeId > 0) {
+                    $filterRoot = AccExpenseCategory::query()->find($categoryFilter);
+                    if ($filterRoot !== null && $filterRoot->acc_office_id === $officeId) {
+                        $query->whereIn('category_id', $categoryIds);
+                    }
+                } else {
+                    $query->whereIn('category_id', $categoryIds);
+                }
+            }
+        }
+
+        $year = $request->integer('year');
+        if ($year >= 2022 && $year <= 2035) {
+            $query->whereYear('period_month', $year);
+        }
+
+        $month = $request->integer('month');
+        if ($month >= 1 && $month <= 12) {
+            $query->whereMonth('period_month', $month);
+        }
+
+        $currency = strtoupper($request->string('currency')->trim()->toString());
+        if ($currency !== '' && strlen($currency) === 3) {
+            $query->where('currency', $currency);
+        }
+
+        $settlement = $request->string('settlement')->trim()->toString();
+        if (in_array($settlement, AccExpense::settlements(), true)) {
+            $query->where('settlement', $settlement);
+        }
+
+        $search = $request->string('q')->trim()->toString();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('reference', 'like', '%'.$search.'%')
+                    ->orWhere('notes', 'like', '%'.$search.'%')
+                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', '%'.$search.'%'));
+            });
+        }
+
+        $expenses = $query->paginate(20)->withQueryString();
+
+        return view('accounting.expenses.index', [
+            'expenses' => $expenses,
+            'categoryPaths' => $this->categoryPathsForExpenses($expenses),
+            'start' => ($expenses->currentPage() - 1) * $expenses->perPage() + 1,
+            'offices' => AccOffice::query()->whereIn('code', config('accounting.expense_category_office_codes', []))->orderBy('code')->get(),
+            'years' => range(2022, 2035),
+            'months' => config('constants.months', []),
+            'currencies' => array_keys(config('accounting.currencies', [])),
+            'settlements' => config('accounting.expense_settlements', []),
+            'officeFilter' => $officeId > 0 ? $officeId : null,
+            'categoryTreesByOffice' => AccExpenseCategory::treeFilterOptionsByOffice(),
+            'categoryFilter' => $categoryFilter > 0 ? $categoryFilter : null,
+            'yearFilter' => $year > 0 ? $year : null,
+            'monthFilter' => $month >= 1 && $month <= 12 ? $month : null,
+            'currencyFilter' => $currency !== '' ? $currency : null,
+            'settlementFilter' => $settlement !== '' ? $settlement : null,
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        Gate::authorize('accounting.expenses.create');
+
+        $officeId = $this->resolveFormOfficeId($request->filled('acc_office_id') ? $request->integer('acc_office_id') : null);
+
+        return view('accounting.expenses.create', $this->formSharedData($officeId));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.create');
+
+        $validated = $this->validateExpense($request);
+
+        try {
+            $expense = DB::transaction(function () use ($validated, $request): AccExpense {
+                $expense = AccExpense::query()->create($validated);
+                $this->expenseService->storeAttachments($expense, $request);
+
+                return $expense;
+            });
+
+            activity()
+                ->causedBy(Auth::user())
+                ->performedOn($expense)
+                ->withProperties(['attributes' => $expense->toArray()])
+                ->log('Created expense #'.$expense->id);
+
+            notify()->success('Expense recorded successfully.', 'Success');
+
+            return redirect()->route('admin.accounting.expenses.show', $expense);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Expense create failed: '.$e->getMessage());
+            notify()->error('Failed to save expense.', 'Error');
+
+            return back()->withInput();
+        }
+    }
+
+    public function show(AccExpense $expense): View
+    {
+        Gate::authorize('accounting.expenses.show');
+
+        $expense->load(['category.office', 'attachments', 'creator']);
+
+        $officeCode = $expense->category->office->code ?? null;
+        $paymentMethods = $officeCode
+            ? config('accounting.payment_methods.'.$officeCode, [])
+            : [];
+
+        return view('accounting.expenses.show', [
+            'expense' => $expense,
+            'categoryLabel' => $this->categoryLabel($expense->category),
+            'settlements' => config('accounting.expense_settlements', []),
+            'expenseTypes' => config('accounting.expense_types', []),
+            'paymentMethodLabel' => $paymentMethods[$expense->payment_method] ?? $expense->payment_method,
+        ]);
+    }
+
+    public function downloadAttachment(AccExpense $expense, AccExpenseAttachment $attachment): StreamedResponse
+    {
+        Gate::authorize('accounting.expenses.show');
+
+        if ($attachment->acc_expense_id !== $expense->id) {
+            abort(404);
+        }
+
+        if (! Storage::disk('local')->exists($attachment->path)) {
+            abort(404, 'File not found.');
+        }
+
+        return Storage::disk('local')->download($attachment->path, $attachment->original_name);
+    }
+
+    public function edit(AccExpense $expense, Request $request): View
+    {
+        Gate::authorize('accounting.expenses.edit');
+
+        $expense->load(['category', 'attachments']);
+
+        $officeId = $this->resolveFormOfficeId(
+            $request->filled('acc_office_id')
+                ? $request->integer('acc_office_id')
+                : $expense->category->acc_office_id
+        );
+        $shared = $this->formSharedData($officeId);
+        if (! old('category_id')) {
+            $shared['initialCategoryOfficeId'] = $expense->category->acc_office_id;
+        }
+
+        return view('accounting.expenses.edit', array_merge(
+            ['expense' => $expense],
+            $shared
+        ));
+    }
+
+    public function update(Request $request, AccExpense $expense): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.edit');
+
+        $validated = $this->validateExpense($request, $expense);
+
+        try {
+            DB::transaction(function () use ($expense, $validated, $request): void {
+                $expense->update($validated);
+                $this->removeMarkedAttachments($expense, $request);
+                $this->expenseService->storeAttachments($expense, $request);
+            });
+
+            activity()
+                ->causedBy(Auth::user())
+                ->performedOn($expense)
+                ->log('Updated expense #'.$expense->id);
+
+            notify()->success('Expense updated successfully.', 'Success');
+
+            return redirect()->route('admin.accounting.expenses.show', $expense);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Expense update failed: '.$e->getMessage());
+            notify()->error('Failed to update expense.', 'Error');
+
+            return back()->withInput();
+        }
+    }
+
+    public function destroy(AccExpense $expense): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.delete');
+
+        try {
+            foreach ($expense->attachments as $attachment) {
+                $this->expenseService->deleteAttachment($attachment);
+            }
+
+            activity()
+                ->causedBy(Auth::user())
+                ->performedOn($expense)
+                ->log('Deleted expense #'.$expense->id);
+
+            $expense->delete();
+
+            notify()->success('Expense deleted.', 'Success');
+
+            return redirect()->route('admin.accounting.expenses.index');
+        } catch (\Throwable $e) {
+            Log::error('Expense delete failed: '.$e->getMessage());
+            notify()->error('Failed to delete expense.', 'Error');
+
+            return back();
+        }
+    }
+
+    public function destroyAttachment(AccExpense $expense, AccExpenseAttachment $attachment): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.edit');
+
+        if ($attachment->acc_expense_id !== $expense->id) {
+            abort(404);
+        }
+
+        $this->expenseService->deleteAttachment($attachment);
+        notify()->success('Attachment removed.', 'Success');
+
+        return back();
+    }
+
+    /**
+     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, AccExpense>  $expenses
+     * @return array<int, string>
+     */
+    private function categoryPathsForExpenses($expenses): array
+    {
+        $officeIds = collect($expenses->items())
+            ->map(fn (AccExpense $expense) => $expense->category?->acc_office_id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($officeIds->isEmpty()) {
+            return [];
+        }
+
+        $byOfficeId = AccExpenseCategory::query()
+            ->whereIn('acc_office_id', $officeIds)
+            ->get()
+            ->groupBy('acc_office_id');
+
+        $paths = [];
+        foreach ($expenses as $expense) {
+            $leaf = $expense->category;
+            if ($leaf === null) {
+                continue;
+            }
+            $byId = ($byOfficeId->get($leaf->acc_office_id) ?? collect())->keyBy('id');
+            $paths[$expense->id] = $this->categoryTreePath($leaf, $byId);
+        }
+
+        return $paths;
+    }
+
+    private function categoryLabel(AccExpenseCategory $leaf): string
+    {
+        $byId = AccExpenseCategory::query()
+            ->where('acc_office_id', $leaf->acc_office_id)
+            ->get()
+            ->keyBy('id');
+
+        return ($leaf->office->name ?? '').' — '.$this->categoryTreePath($leaf, $byId);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, AccExpenseCategory>  $byId
+     */
+    private function categoryTreePath(AccExpenseCategory $leaf, $byId): string
+    {
+        $parts = [];
+        $current = $leaf;
+        while ($current) {
+            array_unshift($parts, $current->name);
+            $current = $current->parent_id ? $byId->get($current->parent_id) : null;
+        }
+
+        return implode(' › ', $parts);
+    }
+
+    private function removeMarkedAttachments(AccExpense $expense, Request $request): void
+    {
+        $ids = collect($request->input('remove_attachment_ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->filter();
+
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        AccExpenseAttachment::query()
+            ->where('acc_expense_id', $expense->id)
+            ->whereIn('id', $ids)
+            ->get()
+            ->each(fn (AccExpenseAttachment $attachment) => $this->expenseService->deleteAttachment($attachment));
+    }
+
+    private function resolveFormOfficeId(?int $officeId): ?int
+    {
+        if ($officeId === null) {
+            return null;
+        }
+
+        $exists = AccOffice::query()
+            ->whereIn('code', config('accounting.expense_category_office_codes', []))
+            ->whereKey($officeId)
+            ->exists();
+
+        return $exists ? $officeId : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formSharedData(?int $officeId): array
+    {
+        $officeId = $this->resolveFormOfficeId($officeId);
+        $offices = AccOffice::query()->whereIn('code', config('accounting.expense_category_office_codes', []))->orderBy('code')->get();
+
+        if ($offices->isEmpty()) {
+            throw new \RuntimeException('No expense offices configured.');
+        }
+
+        $categoryId = (int) old('category_id', 0);
+        $initialCategoryOfficeId = $categoryId > 0
+            ? (int) AccExpenseCategory::query()->whereKey($categoryId)->value('acc_office_id')
+            : ($officeId ?? 0);
+
+        return [
+            'offices' => $offices,
+            'officeFilter' => $officeId,
+            'officeCodesById' => $offices->pluck('code', 'id')->all(),
+            'initialCategoryOfficeId' => $initialCategoryOfficeId,
+            'leafCategories' => $officeId !== null
+                ? AccExpenseCategory::leafSelectOptions($officeId)
+                : [],
+            'currencies' => config('accounting.currencies', []),
+            'settlements' => config('accounting.expense_settlements', []),
+            'paymentMethodsByOffice' => config('accounting.payment_methods', []),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateExpense(Request $request, ?AccExpense $expense = null): array
+    {
+        $currencyKeys = array_keys(config('accounting.currencies', []));
+
+        $validated = $request->validate([
+            'category_id' => ['required', 'integer', Rule::exists('acc_expense_categories', 'id')],
+            'expense_date' => ['required', 'date'],
+            'original_amount' => ['required', 'numeric'],
+            'currency' => ['required', 'string', 'size:3', Rule::in($currencyKeys)],
+            'settlement' => ['required', Rule::in(AccExpense::settlements())],
+            'payment_method' => ['nullable', 'string', 'max:30'],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:10240'],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => ['integer'],
+        ]);
+
+        $category = AccExpenseCategory::query()->findOrFail($validated['category_id']);
+        if ($category->hasChildren()) {
+            throw ValidationException::withMessages([
+                'category_id' => 'Select a leaf line item, not a category group.',
+            ]);
+        }
+
+        if (! $category->is_active) {
+            throw ValidationException::withMessages([
+                'category_id' => 'This category is inactive.',
+            ]);
+        }
+
+        if ($category->is_system_fed) {
+            throw ValidationException::withMessages([
+                'category_id' => 'This line item is system-fed and cannot be entered manually.',
+            ]);
+        }
+
+        $category->loadMissing('office');
+        $officeCode = $category->office->code;
+        $allowedPaymentMethods = array_keys(config('accounting.payment_methods.'.$officeCode, []));
+        if (
+            isset($validated['payment_method'])
+            && $validated['payment_method'] !== null
+            && $validated['payment_method'] !== ''
+            && ! in_array($validated['payment_method'], $allowedPaymentMethods, true)
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Invalid payment method for this office.',
+            ]);
+        }
+
+        $amounts = $this->expenseService->computeAmounts(
+            $validated['currency'],
+            $validated['original_amount'],
+            $validated['expense_date']
+        );
+
+        return [
+            'category_id' => $category->id,
+            'expense_date' => $validated['expense_date'],
+            'period_month' => $amounts['period_month'],
+            'original_amount' => $validated['original_amount'],
+            'currency' => strtoupper($validated['currency']),
+            'fx_rate' => $amounts['fx_rate'],
+            'amount_gbp' => $amounts['amount_gbp'],
+            'amount_bdt' => $amounts['amount_bdt'],
+            'settlement' => $validated['settlement'],
+            'payment_method' => $validated['payment_method'] ?? null,
+            'reference' => $validated['reference'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'source' => $expense?->source ?? 'manual',
+            'source_ref' => $expense?->source_ref,
+            'created_by' => $expense?->created_by ?? Auth::id(),
+        ];
+    }
+}

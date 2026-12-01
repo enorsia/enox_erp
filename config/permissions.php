@@ -19,6 +19,7 @@ return [
                 'offices' => 'Offices',
                 'expense_categories' => 'Expense Categories',
                 'fx_rates' => 'FX Rates',
+                'expenses' => 'Expenses',
             ],
             'ecommerce' => [
                 'wh_stock_in_out' => 'WH Stock In/Out',
@@ -156,6 +157,10 @@ return [
                 'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system'],
             ],
             'fx_rates' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'show', 'delete'],
+            ],
+            'expenses' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'show', 'delete'],
             ],

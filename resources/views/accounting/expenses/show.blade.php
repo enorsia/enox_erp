@@ -1,0 +1,171 @@
+@extends('layouts.app')
+
+@section('title', 'Expense #'.$expense->id)
+
+@section('content')
+    @php
+        $typeBadge = match ($expense->category->type) {
+            'capex' => 'badge-purple',
+            'deposit' => 'badge-orange',
+            'tax' => 'badge-red',
+            'transfer' => 'badge-teal',
+            'advance' => 'badge-blue',
+            default => 'badge-blue',
+        };
+        $settlementBadge = $expense->settlement === 'netted_from_payout' ? 'badge-orange' : 'badge-green';
+        $currencyBadge = match ($expense->currency) {
+            'BDT' => 'badge-orange',
+            'GBP' => 'badge-blue',
+            default => 'badge-teal',
+        };
+        $isNegative = (float) $expense->original_amount < 0;
+    @endphp
+
+    <div class="max-w-5xl mx-auto px-5 py-6 pb-28">
+        <nav class="flex items-center gap-1.5 flex-wrap mb-4 text-[12px]">
+            <a href="{{ route('admin.accounting.expenses.index') }}" class="text-slate-400 hover:text-accent-500">Expenses</a>
+            <svg class="w-3 h-3 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="text-slate-600 dark:text-slate-300 font-medium">#{{ $expense->id }}</span>
+        </nav>
+
+        <div class="flex items-start gap-3 mb-6 flex-wrap">
+            <div class="w-12 h-12 rounded-xl {{ $isNegative ? 'bg-red-50 ring-2 ring-red-200/70' : 'bg-emerald-50 dark:bg-emerald-900/20 ring-2 ring-emerald-200/80' }} flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 {{ $isNegative ? 'text-red-500' : 'text-emerald-600' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" d="M2.25 18.75a5.25 5.25 0 1010.5 0v-7.5M6.75 6.75h.008v.008H6.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h1 class="text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 {{ $isNegative ? 'text-red-600' : '' }}">
+                    {{ number_format((float) $expense->original_amount, 2) }} {{ $expense->currency }}
+                </h1>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <span class="badge-custom {{ $currencyBadge }} text-[10px]">{{ $expense->currency }}</span>
+                    <span class="badge-custom {{ $settlementBadge }} text-[10px]">{{ $settlements[$expense->settlement] ?? $expense->settlement }}</span>
+                    <span class="badge-custom {{ $typeBadge }} text-[10px]">{{ $expenseTypes[$expense->category->type] ?? $expense->category->type }}</span>
+                    <span class="badge-custom badge-teal text-[10px]">{{ $expense->category->office->code ?? '—' }}</span>
+                    <span class="badge-custom badge-blue text-[10px]">{{ ucfirst($expense->source) }}</span>
+                </div>
+                <p class="text-[12px] text-slate-400 mt-2">
+                    {{ $expense->expense_date->format('d M Y') }}
+                    @if ($expense->payment_method)
+                        · Paid via <span class="text-slate-500">{{ $paymentMethodLabel }}</span>
+                    @endif
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
+            <div class="space-y-5">
+                <div class="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white via-white to-slate-50 dark:from-slate-800 dark:to-slate-900 p-6">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Converted amounts</p>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="rounded-xl border border-blue-200/60 dark:border-blue-800/40 bg-blue-50/50 dark:bg-blue-900/20 p-4">
+                            <p class="text-[10px] uppercase text-blue-600 dark:text-blue-400 font-semibold mb-1">GBP</p>
+                            <p class="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $expense->amount_gbp, 4) }}</p>
+                        </div>
+                        <div class="rounded-xl border border-amber-200/60 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-900/20 p-4">
+                            <p class="text-[10px] uppercase text-amber-700 dark:text-amber-400 font-semibold mb-1">BDT</p>
+                            <p class="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $expense->amount_bdt, 4) }}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-4 mt-4 text-[12px] text-slate-500">
+                        <span>FX rate: <code class="font-mono text-slate-700 dark:text-slate-300">{{ number_format((float) $expense->fx_rate, 6) }}</code></span>
+                        <span>Period: <strong class="text-slate-600 dark:text-slate-300">{{ $expense->period_month->format('F Y') }}</strong></span>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-title">Line item</div>
+                    <p class="text-[13px] font-medium text-slate-800 dark:text-slate-100 mt-2 leading-relaxed">{{ $categoryLabel }}</p>
+                    <p class="text-[11px] font-mono text-slate-400 mt-1">Code {{ $expense->category->code }}</p>
+                </div>
+
+                @if ($expense->reference || $expense->notes)
+                    <div class="section-card">
+                        <div class="section-title">Reference &amp; notes</div>
+                        @if ($expense->reference)
+                            <div class="mt-3 flex items-start gap-2">
+                                <span class="badge-custom badge-blue text-[10px] shrink-0 mt-0.5">Ref</span>
+                                <p class="text-[13px] text-slate-700 dark:text-slate-200">{{ $expense->reference }}</p>
+                            </div>
+                        @endif
+                        @if ($expense->notes)
+                            <div class="mt-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 text-[13px] text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{{ $expense->notes }}</div>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            <div class="space-y-5">
+                <div class="section-card">
+                    <div class="section-title flex items-center justify-between gap-2">
+                        <span>Attachments</span>
+                        <span class="badge-custom badge-blue text-[10px]">{{ $expense->attachments->count() }}</span>
+                    </div>
+                    @if ($expense->attachments->isEmpty())
+                        <p class="text-[12px] text-slate-400 mt-3 text-center py-6">No files attached.</p>
+                    @else
+                        <ul class="mt-3 space-y-2">
+                            @foreach ($expense->attachments as $file)
+                                @php
+                                    $ext = strtolower(pathinfo($file->original_name, PATHINFO_EXTENSION));
+                                    $extBadge = match ($ext) {
+                                        'xlsx', 'xls', 'csv' => 'badge-green',
+                                        'pdf' => 'badge-red',
+                                        'doc', 'docx' => 'badge-blue',
+                                        'jpg', 'jpeg', 'png', 'gif', 'webp' => 'badge-purple',
+                                        default => 'badge-teal',
+                                    };
+                                @endphp
+                                <li class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50">
+                                    <span class="badge-custom {{ $extBadge }} text-[9px] uppercase shrink-0 w-10 justify-center">{{ $ext ?: 'file' }}</span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-[12px] font-medium text-slate-800 dark:text-slate-100 truncate" title="{{ $file->original_name }}">{{ $file->original_name }}</p>
+                                        @if ($file->size)
+                                            <p class="text-[10px] text-slate-400">{{ number_format($file->size / 1024, 1) }} KB</p>
+                                        @endif
+                                    </div>
+                                    <a href="{{ route('admin.accounting.expenses.attachments.download', [$expense, $file]) }}"
+                                       class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-accent-400 hover:bg-accent-600 text-white transition-colors"
+                                       title="Download">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        Download
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                <div class="section-card text-[12px] text-slate-500">
+                    @if ($expense->creator)
+                        <p>Recorded by <span class="text-slate-700 dark:text-slate-300 font-medium">{{ $expense->creator->name }}</span></p>
+                    @endif
+                    <p class="mt-1">Created {{ $expense->created_at?->format('d M Y, H:i') }}</p>
+                    <p class="mt-0.5">Updated {{ $expense->updated_at?->format('d M Y, H:i') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sticky-footer mt-5 -mx-5 rounded-none">
+            <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <span>ID: <code class="font-mono">{{ $expense->id }}</code></span>
+                </div>
+                <div class="flex gap-2.5 flex-wrap justify-end">
+                    <a href="{{ route('admin.accounting.expenses.index') }}"
+                       class="px-4 py-2.5 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-slate-600 font-medium">
+                        Back to list
+                    </a>
+                    @can('accounting.expenses.edit')
+                        <a href="{{ route('admin.accounting.expenses.edit', $expense) }}"
+                           class="px-5 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold inline-flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            Edit expense
+                        </a>
+                    @endcan
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection

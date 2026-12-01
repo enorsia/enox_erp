@@ -326,6 +326,18 @@
                     </a>
                 @endcan
 
+                @can('accounting.expenses.index')
+                    <a href="{{ route('admin.accounting.expenses.index') }}"
+                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/expenses*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 18.75a5.25 5.25 0 10-5.25-5.25h15.75a5.25 5.25 0 10-5.25 5.25m-6-7.5h.008v.008H12v-.008z" />
+                        </svg>
+                        Expenses
+                    </a>
+                @endcan
+
                 @can('accounting.fx_rates.index')
                     <a href="{{ route('admin.accounting.fx-rates.index') }}"
                         class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/fx-rates*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">

@@ -47,4 +47,29 @@ return [
         'netted_from_payout' => 'Netted from payout',
     ],
 
+    /*
+    | Payment methods per expense office (acc_offices.code). Stored value is the array key.
+    */
+    'payment_methods' => [
+        '20000' => [
+            'bank' => 'Bank',
+            'bkash' => 'bKash',
+            'nagad' => 'Nagad',
+            'cash' => 'Cash',
+            'card' => 'Card',
+            'cheque' => 'Cheque',
+            'mobile_banking' => 'Mobile banking',
+        ],
+        '30000' => [
+            'bank' => 'Bank',
+            'card' => 'Card',
+            'cash' => 'Cash',
+            'bank_transfer' => 'Bank transfer',
+            'paypal' => 'PayPal',
+            'worldpay' => 'Worldpay',
+            'direct_debit' => 'Direct debit',
+            'cheque' => 'Cheque',
+        ],
+    ],
+
 ];
