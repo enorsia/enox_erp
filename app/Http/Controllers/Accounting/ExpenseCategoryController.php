@@ -357,7 +357,7 @@ class ExpenseCategoryController extends Controller
     {
         $validated['is_recurring'] = $request->boolean('is_recurring');
         $validated['is_system_fed'] = $request->boolean('is_system_fed');
-        $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
+        $validated['is_active'] = $request->boolean('is_active');
 
         if (! $validated['is_recurring']) {
             $validated['recurring_amount'] = null;
