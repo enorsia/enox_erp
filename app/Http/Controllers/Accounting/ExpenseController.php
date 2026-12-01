@@ -7,6 +7,7 @@ use App\Models\Accounting\AccExpense;
 use App\Models\Accounting\AccExpenseAttachment;
 use App\Models\Accounting\AccExpenseCategory;
 use App\Models\Accounting\AccOffice;
+use Carbon\Carbon;
 use App\Services\Accounting\AccExpenseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -149,7 +150,15 @@ class ExpenseController extends Controller
     {
         Gate::authorize('accounting.expenses.show');
 
-        $expense->load(['category.office', 'attachments', 'creator']);
+        $expense->load([
+            'category.office',
+            'attachments',
+            'creator',
+            'relatedExpense',
+            'recoveries',
+            'transferFromOffice',
+            'transferToOffice',
+        ]);
 
         $officeCode = $expense->category->office->code ?? null;
         $paymentMethods = $officeCode
@@ -184,7 +193,7 @@ class ExpenseController extends Controller
     {
         Gate::authorize('accounting.expenses.edit');
 
-        $expense->load(['category', 'attachments']);
+        $expense->load(['category', 'attachments', 'relatedExpense']);
 
         $officeId = $this->resolveFormOfficeId(
             $request->filled('acc_office_id')
@@ -194,6 +203,10 @@ class ExpenseController extends Controller
         $shared = $this->formSharedData($officeId);
         if (! old('category_id')) {
             $shared['initialCategoryOfficeId'] = $expense->category->acc_office_id;
+            $shared['initialCategoryType'] = $expense->category->type;
+        }
+        if ($officeId !== null) {
+            $shared['recoveryCandidates'] = $this->recoveryLinkCandidates($officeId, $expense->id);
         }
 
         return view('accounting.expenses.edit', array_merge(
@@ -381,19 +394,59 @@ class ExpenseController extends Controller
         $initialCategoryOfficeId = $categoryId > 0
             ? (int) AccExpenseCategory::query()->whereKey($categoryId)->value('acc_office_id')
             : ($officeId ?? 0);
+        $initialCategoryType = '';
+        if ($categoryId > 0) {
+            $initialCategoryType = (string) AccExpenseCategory::query()->whereKey($categoryId)->value('type');
+        }
 
         return [
             'offices' => $offices,
             'officeFilter' => $officeId,
             'officeCodesById' => $offices->pluck('code', 'id')->all(),
             'initialCategoryOfficeId' => $initialCategoryOfficeId,
+            'initialCategoryType' => $initialCategoryType,
             'leafCategories' => $officeId !== null
                 ? AccExpenseCategory::leafSelectOptions($officeId)
                 : [],
             'currencies' => config('accounting.currencies', []),
             'settlements' => config('accounting.expense_settlements', []),
             'paymentMethodsByOffice' => config('accounting.payment_methods', []),
+            'expenseTypes' => config('accounting.expense_types', []),
+            'expenseEntryRules' => config('accounting.expense_entry_rules', []),
+            'recoveryCandidates' => $officeId !== null
+                ? $this->recoveryLinkCandidates($officeId, null)
+                : [],
         ];
+    }
+
+    /**
+     * @return list<array{id: int, type: string, label: string}>
+     */
+    private function recoveryLinkCandidates(int $officeId, ?int $excludeExpenseId): array
+    {
+        $types = ['deposit', 'advance'];
+
+        return AccExpense::query()
+            ->with('category')
+            ->where('original_amount', '>', 0)
+            ->when($excludeExpenseId, fn ($q) => $q->whereKeyNot($excludeExpenseId))
+            ->whereHas('category', function ($q) use ($officeId, $types): void {
+                $q->where('acc_office_id', $officeId)
+                    ->whereIn('type', $types);
+            })
+            ->orderByDesc('expense_date')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get()
+            ->map(fn (AccExpense $row) => [
+                'id' => $row->id,
+                'type' => $row->category->type,
+                'label' => '#'.$row->id.' · '.$row->expense_date->format('d M Y').' · '
+                    .number_format((float) $row->original_amount, 2).' '.$row->currency
+                    .($row->reference ? ' · '.$row->reference : ''),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -411,6 +464,13 @@ class ExpenseController extends Controller
             'settlement' => ['required', Rule::in(AccExpense::settlements())],
             'payment_method' => ['nullable', 'string', 'max:30'],
             'reference' => ['nullable', 'string', 'max:255'],
+            'tax_period' => ['nullable', 'date'],
+            'po_number' => ['nullable', 'string', 'max:100'],
+            'asset_reference' => ['nullable', 'string', 'max:100'],
+            'counterparty' => ['nullable', 'string', 'max:255'],
+            'transfer_from_office_id' => ['nullable', 'integer', Rule::exists('acc_offices', 'id')],
+            'transfer_to_office_id' => ['nullable', 'integer', Rule::exists('acc_offices', 'id')],
+            'related_expense_id' => ['nullable', 'integer', Rule::exists('acc_expenses', 'id')],
             'notes' => ['nullable', 'string'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'max:10240'],
@@ -438,17 +498,116 @@ class ExpenseController extends Controller
         }
 
         $category->loadMissing('office');
+        $entryRules = AccExpense::entryRulesForType($category->type);
+        $amount = (float) $validated['original_amount'];
+
+        if (! ($entryRules['allow_netted_settlement'] ?? false) && $validated['settlement'] !== 'cash_out') {
+            throw ValidationException::withMessages([
+                'settlement' => 'Only cash out settlement is allowed for this transaction type.',
+            ]);
+        }
+
+        $paymentMethod = trim((string) ($validated['payment_method'] ?? ''));
+        if ($entryRules['require_payment_method'] ?? false) {
+            if ($paymentMethod === '') {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Payment method is required for this transaction type.',
+                ]);
+            }
+        }
+
+        if ($category->type === 'transfer') {
+            $paymentMethod = '';
+        }
+
+        $reference = trim((string) ($validated['reference'] ?? ''));
+        if ($entryRules['require_reference'] ?? false) {
+            if ($reference === '') {
+                throw ValidationException::withMessages([
+                    'reference' => 'Reference is required for this transaction type.',
+                ]);
+            }
+        }
+
         $officeCode = $category->office->code;
         $allowedPaymentMethods = array_keys(config('accounting.payment_methods.'.$officeCode, []));
         if (
-            isset($validated['payment_method'])
-            && $validated['payment_method'] !== null
-            && $validated['payment_method'] !== ''
-            && ! in_array($validated['payment_method'], $allowedPaymentMethods, true)
+            $paymentMethod !== ''
+            && ! in_array($paymentMethod, $allowedPaymentMethods, true)
         ) {
             throw ValidationException::withMessages([
                 'payment_method' => 'Invalid payment method for this office.',
             ]);
+        }
+
+        $allowedOfficeIds = AccOffice::query()
+            ->whereIn('code', config('accounting.expense_category_office_codes', []))
+            ->pluck('id');
+
+        $taxPeriod = null;
+        if ($category->type === 'tax') {
+            if (empty($validated['tax_period'])) {
+                throw ValidationException::withMessages([
+                    'tax_period' => 'Tax period is required for tax payments.',
+                ]);
+            }
+            $taxPeriod = Carbon::parse($validated['tax_period'])->startOfMonth()->toDateString();
+        }
+
+        $transferFromId = $validated['transfer_from_office_id'] ?? null;
+        $transferToId = $validated['transfer_to_office_id'] ?? null;
+        if ($category->type === 'transfer') {
+            if (! $transferFromId || ! $transferToId) {
+                throw ValidationException::withMessages([
+                    'transfer_from_office_id' => 'Select both from and to offices for internal transfers.',
+                ]);
+            }
+            if ((int) $transferFromId === (int) $transferToId) {
+                throw ValidationException::withMessages([
+                    'transfer_to_office_id' => 'From and to office must be different.',
+                ]);
+            }
+            if (! $allowedOfficeIds->contains((int) $transferFromId) || ! $allowedOfficeIds->contains((int) $transferToId)) {
+                throw ValidationException::withMessages([
+                    'transfer_from_office_id' => 'Transfer offices must be Bangladesh or United Kingdom.',
+                ]);
+            }
+        } else {
+            $transferFromId = null;
+            $transferToId = null;
+        }
+
+        $relatedExpenseId = $validated['related_expense_id'] ?? null;
+        if (in_array($category->type, ['deposit', 'advance'], true)) {
+            if ($amount < 0) {
+                if (! $relatedExpenseId) {
+                    throw ValidationException::withMessages([
+                        'related_expense_id' => 'Link the original deposit or advance payment for recovery entries.',
+                    ]);
+                }
+
+                $parent = AccExpense::query()->with('category')->find($relatedExpenseId);
+                if (
+                    $parent === null
+                    || $parent->category->type !== $category->type
+                    || $parent->category->acc_office_id !== $category->acc_office_id
+                    || (float) $parent->original_amount <= 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'related_expense_id' => 'Selected payment is not a valid original '.$category->type.' for this office.',
+                    ]);
+                }
+
+                if ($expense !== null && (int) $relatedExpenseId === $expense->id) {
+                    throw ValidationException::withMessages([
+                        'related_expense_id' => 'An expense cannot be linked to itself.',
+                    ]);
+                }
+            } else {
+                $relatedExpenseId = null;
+            }
+        } else {
+            $relatedExpenseId = null;
         }
 
         $amounts = $this->expenseService->computeAmounts(
@@ -467,8 +626,17 @@ class ExpenseController extends Controller
             'amount_gbp' => $amounts['amount_gbp'],
             'amount_bdt' => $amounts['amount_bdt'],
             'settlement' => $validated['settlement'],
-            'payment_method' => $validated['payment_method'] ?? null,
-            'reference' => $validated['reference'] ?? null,
+            'payment_method' => $paymentMethod !== '' ? $paymentMethod : null,
+            'reference' => $reference !== '' ? $reference : null,
+            'tax_period' => $taxPeriod,
+            'po_number' => $category->type === 'capex' ? ($validated['po_number'] ?? null) : null,
+            'asset_reference' => $category->type === 'capex' ? ($validated['asset_reference'] ?? null) : null,
+            'counterparty' => in_array($category->type, ['deposit', 'advance'], true)
+                ? ($validated['counterparty'] ?? null)
+                : null,
+            'transfer_from_office_id' => $transferFromId,
+            'transfer_to_office_id' => $transferToId,
+            'related_expense_id' => $relatedExpenseId,
             'notes' => $validated['notes'] ?? null,
             'source' => $expense?->source ?? 'manual',
             'source_ref' => $expense?->source_ref,

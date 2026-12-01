@@ -26,6 +26,13 @@ class AccExpense extends Model
         'settlement',
         'payment_method',
         'reference',
+        'tax_period',
+        'po_number',
+        'asset_reference',
+        'counterparty',
+        'transfer_from_office_id',
+        'transfer_to_office_id',
+        'related_expense_id',
         'notes',
         'source',
         'source_ref',
@@ -37,6 +44,7 @@ class AccExpense extends Model
         return [
             'expense_date' => 'date',
             'period_month' => 'date',
+            'tax_period' => 'date',
             'original_amount' => 'decimal:2',
             'fx_rate' => 'decimal:6',
             'amount_gbp' => 'decimal:4',
@@ -62,5 +70,30 @@ class AccExpense extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function transferFromOffice(): BelongsTo
+    {
+        return $this->belongsTo(AccOffice::class, 'transfer_from_office_id');
+    }
+
+    public function transferToOffice(): BelongsTo
+    {
+        return $this->belongsTo(AccOffice::class, 'transfer_to_office_id');
+    }
+
+    public function relatedExpense(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'related_expense_id');
+    }
+
+    public function recoveries(): HasMany
+    {
+        return $this->hasMany(self::class, 'related_expense_id');
+    }
+
+    public static function entryRulesForType(string $type): array
+    {
+        return config('accounting.expense_entry_rules.'.$type, config('accounting.expense_entry_rules.opex', []));
     }
 }

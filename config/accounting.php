@@ -48,6 +48,52 @@ return [
     ],
 
     /*
+    |--------------------------------------------------------------------------
+    | Manual expense entry rules by category transaction type
+    |--------------------------------------------------------------------------
+    */
+    'expense_entry_rules' => [
+        'opex' => [
+            'allow_netted_settlement' => true,
+            'require_payment_method' => false,
+            'require_reference' => false,
+        ],
+        'capex' => [
+            'allow_netted_settlement' => false,
+            'require_payment_method' => true,
+            'require_reference' => true,
+            'show_po' => true,
+            'show_asset_reference' => true,
+        ],
+        'tax' => [
+            'allow_netted_settlement' => false,
+            'require_payment_method' => true,
+            'require_reference' => true,
+            'require_tax_period' => true,
+        ],
+        'deposit' => [
+            'allow_netted_settlement' => false,
+            'require_payment_method' => true,
+            'require_reference' => true,
+            'show_counterparty' => true,
+            'allow_recovery_link' => true,
+        ],
+        'advance' => [
+            'allow_netted_settlement' => false,
+            'require_payment_method' => true,
+            'require_reference' => true,
+            'show_counterparty' => true,
+            'allow_recovery_link' => true,
+        ],
+        'transfer' => [
+            'allow_netted_settlement' => false,
+            'require_payment_method' => false,
+            'require_reference' => true,
+            'show_transfer_offices' => true,
+        ],
+    ],
+
+    /*
     | Payment methods per expense office (acc_offices.code). Stored value is the array key.
     */
     'payment_methods' => [

@@ -2,6 +2,14 @@
     $expense = $expense ?? null;
     $selectedCategory = (int) old('category_id', $expense?->category_id ?? 0);
     $selectedSettlement = old('settlement', $expense?->settlement ?? 'cash_out');
+    $typeBadges = [
+        'opex' => 'badge-blue',
+        'capex' => 'badge-purple',
+        'deposit' => 'badge-orange',
+        'tax' => 'badge-red',
+        'transfer' => 'badge-teal',
+        'advance' => 'badge-blue',
+    ];
 @endphp
 
 <div class="section-card">
@@ -30,12 +38,25 @@
                     <option value="{{ $item['id'] }}"
                             data-settlement="{{ $item['default_settlement'] }}"
                             data-office-id="{{ $item['acc_office_id'] }}"
+                            data-type="{{ $item['type'] }}"
                             @selected($selectedCategory === $item['id'])>{{ $item['label'] }}</option>
                 @endforeach
             </select>
             @error('category_id')
                 <p class="f-error">{{ $message }}</p>
             @enderror
+            <div class="mt-2 flex items-center gap-2" x-show="categoryType" x-cloak>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400">Transaction type</span>
+                <span class="badge-custom text-[10px]"
+                      :class="{
+                        'badge-blue': categoryType === 'opex' || categoryType === 'advance',
+                        'badge-purple': categoryType === 'capex',
+                        'badge-orange': categoryType === 'deposit',
+                        'badge-red': categoryType === 'tax',
+                        'badge-teal': categoryType === 'transfer',
+                      }"
+                      x-text="expenseTypes[categoryType] || categoryType"></span>
+            </div>
         </div>
 
         <div>
@@ -44,6 +65,17 @@
                    value="{{ old('expense_date', $expense?->expense_date?->toDateString() ?? now()->toDateString()) }}"
                    class="f-input @error('expense_date') border-red-400 @enderror"/>
             @error('expense_date')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div x-show="categoryType === 'tax'" x-cloak>
+            <label for="tax_period" class="f-label">Tax period <span class="f-required">*</span></label>
+            <input type="month" name="tax_period" id="tax_period"
+                   :disabled="categoryType !== 'tax'"
+                   value="{{ old('tax_period', $expense?->tax_period?->format('Y-m')) }}"
+                   class="f-input @error('tax_period') border-red-400 @enderror"/>
+            @error('tax_period')
                 <p class="f-error">{{ $message }}</p>
             @enderror
         </div>
@@ -64,30 +96,78 @@
             <label for="original_amount" class="f-label">Original amount <span class="f-required">*</span></label>
             <input type="number" name="original_amount" id="original_amount" step="0.01" required
                    value="{{ old('original_amount', $expense?->original_amount) }}"
+                   x-on:input="originalAmount = $event.target.value"
                    class="f-input font-mono @error('original_amount') border-red-400 @enderror"/>
-            <p class="f-hint">Negative values allowed for refunds or credits.</p>
+            <p class="f-hint" x-show="['deposit', 'advance'].includes(categoryType)">Use a negative amount for recovery or refund; link the original payment below.</p>
+            <p class="f-hint" x-show="!['deposit', 'advance'].includes(categoryType)">Negative values allowed for refunds or credits where applicable.</p>
             @error('original_amount')
                 <p class="f-error">{{ $message }}</p>
             @enderror
         </div>
 
-        <div>
-            <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
-            <select name="settlement" id="settlement" class="f-input @error('settlement') border-red-400 @enderror" required>
-                @foreach ($settlements as $value => $label)
-                    <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-            @error('settlement')
-                <p class="f-error">{{ $message }}</p>
-            @enderror
+        <div x-show="categoryType === 'transfer'" x-cloak class="sm:col-span-2 grid sm:grid-cols-2 gap-4">
+            <div>
+                <label for="transfer_from_office_id" class="f-label">Transfer from <span class="f-required">*</span></label>
+                <select name="transfer_from_office_id" id="transfer_from_office_id"
+                        :disabled="!isTransfer()"
+                        class="f-input @error('transfer_from_office_id') border-red-400 @enderror">
+                    <option value="">Select office</option>
+                    @foreach ($offices as $office)
+                        <option value="{{ $office->id }}" @selected((int) old('transfer_from_office_id', $expense?->transfer_from_office_id) === (int) $office->id)>{{ $office->name }}</option>
+                    @endforeach
+                </select>
+                @error('transfer_from_office_id')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+            <div>
+                <label for="transfer_to_office_id" class="f-label">Transfer to <span class="f-required">*</span></label>
+                <select name="transfer_to_office_id" id="transfer_to_office_id"
+                        :disabled="!isTransfer()"
+                        class="f-input @error('transfer_to_office_id') border-red-400 @enderror">
+                    <option value="">Select office</option>
+                    @foreach ($offices as $office)
+                        <option value="{{ $office->id }}" @selected((int) old('transfer_to_office_id', $expense?->transfer_to_office_id) === (int) $office->id)>{{ $office->name }}</option>
+                    @endforeach
+                </select>
+                @error('transfer_to_office_id')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+            <p class="sm:col-span-2 text-[11px] text-slate-400">Internal transfers do not use payment method — specify from and to office.</p>
         </div>
 
-        <div>
-            <label for="payment_method" class="f-label">Payment method</label>
+        <template x-if="!isTransfer()">
+            <div>
+                <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
+                <select name="settlement" id="settlement" class="f-input @error('settlement') border-red-400 @enderror" required>
+                    @foreach ($settlements as $value => $label)
+                        <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <p class="f-hint" x-show="categoryType && !allowsNetted()">Netted from payout applies only to operating expenses.</p>
+                @error('settlement')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+        </template>
+        <template x-if="isTransfer()">
+            <div>
+                <label class="f-label">Settlement</label>
+                <p class="f-input bg-slate-50 dark:bg-slate-800 text-slate-600">Cash out (fixed for transfers)</p>
+                <input type="hidden" name="settlement" value="cash_out">
+            </div>
+        </template>
+
+        <div x-show="!isTransfer()" x-cloak>
+            <label for="payment_method" class="f-label">
+                Payment method
+                <span class="f-required" x-show="paymentRequired()">*</span>
+            </label>
             <select name="payment_method" id="payment_method"
                     class="f-input @error('payment_method') border-red-400 @enderror"
-                    :disabled="!officeId">
+                    :disabled="!officeId || isTransfer()"
+                    :required="paymentRequired()">
                 <option value="">— Select method —</option>
                 <template x-for="[code, label] in Object.entries(methodsForOffice())" :key="code">
                     <option :value="code" x-text="label" :selected="code === savedPaymentMethod"></option>
@@ -99,11 +179,67 @@
             @enderror
         </div>
 
+        <div x-show="categoryType === 'capex'" x-cloak>
+            <label for="po_number" class="f-label">PO number</label>
+            <input type="text" name="po_number" id="po_number" maxlength="100"
+                   :disabled="categoryType !== 'capex'"
+                   value="{{ old('po_number', $expense?->po_number) }}"
+                   class="f-input @error('po_number') border-red-400 @enderror"/>
+            @error('po_number')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div x-show="categoryType === 'capex'" x-cloak>
+            <label for="asset_reference" class="f-label">Asset reference</label>
+            <input type="text" name="asset_reference" id="asset_reference" maxlength="100"
+                   :disabled="categoryType !== 'capex'"
+                   value="{{ old('asset_reference', $expense?->asset_reference) }}"
+                   placeholder="Asset tag or register ID"
+                   class="f-input @error('asset_reference') border-red-400 @enderror"/>
+            @error('asset_reference')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div x-show="['deposit', 'advance'].includes(categoryType)" x-cloak class="sm:col-span-2">
+            <label for="counterparty" class="f-label">Counterparty</label>
+            <input type="text" name="counterparty" id="counterparty" maxlength="255"
+                   :disabled="!['deposit', 'advance'].includes(categoryType)"
+                   value="{{ old('counterparty', $expense?->counterparty) }}"
+                   placeholder="Landlord, supplier, or other party"
+                   class="f-input @error('counterparty') border-red-400 @enderror"/>
+            @error('counterparty')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div x-show="isRecovery()" x-cloak class="sm:col-span-2">
+            <label for="related_expense_id" class="f-label">Link to original payment <span class="f-required">*</span></label>
+            <select name="related_expense_id" id="related_expense_id"
+                    class="f-input @error('related_expense_id') border-red-400 @enderror"
+                    :disabled="!isRecovery()"
+                    :required="isRecovery()">
+                <option value="">— Select original payment —</option>
+                @php $linkedId = (int) old('related_expense_id', $expense?->related_expense_id ?? 0); @endphp
+                @foreach ($recoveryCandidates as $candidate)
+                    <option value="{{ $candidate['id'] }}" @selected($linkedId === (int) $candidate['id'])>{{ $candidate['label'] }}</option>
+                @endforeach
+            </select>
+            @error('related_expense_id')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+
         <div class="sm:col-span-2">
-            <label for="reference" class="f-label">Reference</label>
+            <label for="reference" class="f-label">
+                Reference
+                <span class="f-required" x-show="referenceRequired()">*</span>
+            </label>
             <input type="text" name="reference" id="reference"
                    value="{{ old('reference', $expense?->reference) }}"
                    placeholder="Invoice / voucher / PO number"
+                   :required="referenceRequired()"
                    class="f-input @error('reference') border-red-400 @enderror"/>
             @error('reference')
                 <p class="f-error">{{ $message }}</p>

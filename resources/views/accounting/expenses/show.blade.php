@@ -80,6 +80,60 @@
                     <p class="text-[11px] font-mono text-slate-400 mt-1">Code {{ $expense->category->code }}</p>
                 </div>
 
+                @php
+                    $hasTypeDetails = $expense->tax_period
+                        || $expense->po_number
+                        || $expense->asset_reference
+                        || $expense->counterparty
+                        || $expense->transfer_from_office_id
+                        || $expense->related_expense_id;
+                @endphp
+                @if ($hasTypeDetails)
+                    <div class="section-card">
+                        <div class="section-title">Transaction details</div>
+                        <dl class="mt-3 space-y-2 text-[13px]">
+                            @if ($expense->tax_period)
+                                <div class="flex gap-2"><dt class="text-slate-400 shrink-0">Tax period</dt><dd class="font-medium">{{ $expense->tax_period->format('F Y') }}</dd></div>
+                            @endif
+                            @if ($expense->po_number)
+                                <div class="flex gap-2"><dt class="text-slate-400 shrink-0">PO number</dt><dd class="font-mono">{{ $expense->po_number }}</dd></div>
+                            @endif
+                            @if ($expense->asset_reference)
+                                <div class="flex gap-2"><dt class="text-slate-400 shrink-0">Asset ref</dt><dd class="font-mono">{{ $expense->asset_reference }}</dd></div>
+                            @endif
+                            @if ($expense->counterparty)
+                                <div class="flex gap-2"><dt class="text-slate-400 shrink-0">Counterparty</dt><dd>{{ $expense->counterparty }}</dd></div>
+                            @endif
+                            @if ($expense->transferFromOffice && $expense->transferToOffice)
+                                <div class="flex gap-2"><dt class="text-slate-400 shrink-0">Transfer</dt><dd>{{ $expense->transferFromOffice->name }} → {{ $expense->transferToOffice->name }}</dd></div>
+                            @endif
+                            @if ($expense->relatedExpense)
+                                <div class="flex gap-2 items-center flex-wrap gap-y-1">
+                                    <dt class="text-slate-400 shrink-0">Linked payment</dt>
+                                    <dd>
+                                        <a href="{{ route('admin.accounting.expenses.show', $expense->relatedExpense) }}" class="text-accent-600 hover:underline font-medium">#{{ $expense->relatedExpense->id }}</a>
+                                        <span class="text-slate-500">({{ $expense->relatedExpense->expense_date->format('d M Y') }})</span>
+                                    </dd>
+                                </div>
+                            @endif
+                        </dl>
+                    </div>
+                @endif
+
+                @if ($expense->recoveries->isNotEmpty())
+                    <div class="section-card">
+                        <div class="section-title">Recoveries</div>
+                        <ul class="mt-2 space-y-1 text-[13px]">
+                            @foreach ($expense->recoveries as $recovery)
+                                <li>
+                                    <a href="{{ route('admin.accounting.expenses.show', $recovery) }}" class="text-accent-600 hover:underline">#{{ $recovery->id }}</a>
+                                    <span class="text-slate-500">{{ number_format((float) $recovery->original_amount, 2) }} {{ $recovery->currency }} · {{ $recovery->expense_date->format('d M Y') }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($expense->reference || $expense->notes)
                     <div class="section-card">
                         <div class="section-title">Reference &amp; notes</div>
