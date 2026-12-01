@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add expense: item picker</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1b2430;--muted:#667085;--line:#dfe3ea;--acc:#2f5bea;--accbg:#eaf0ff;--mark:#ffe58a;--warn:#8a5a00;--warnbg:#fff4d6;--ok:#13795b;--okbg:#e3f6ef;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--card:#1b2029;--text:#e8ebf1;--muted:#98a2b3;--line:#2d3542;--acc:#7c9bff;--accbg:#232c45;--mark:#6b5a12;--warn:#f1c76b;--warnbg:#3a2f12;--ok:#5fd3a9;--okbg:#143328;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151b;--card:#1b2029;--text:#e8ebf1;--muted:#98a2b3;--line:#2d3542;--acc:#7c9bff;--accbg:#232c45;--mark:#6b5a12;--warn:#f1c76b;--warnbg:#3a2f12;--ok:#5fd3a9;--okbg:#143328;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.lock{overflow:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.field{margin-bottom:16px;position:relative}
+label,.lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 22px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+.trigger,input,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.trigger{text-align:left;cursor:pointer;display:block;min-height:46px}
+.trigger:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible,.leaf:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ph{color:var(--muted)}
+.trigger .p{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.panel{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);display:flex;flex-direction:column;max-height:460px}
+.panel[hidden]{display:none}
+.ph-top{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line)}
+.ph-top input{flex:1}
+.x{display:none;border:0;background:transparent;color:var(--muted);font-size:22px;cursor:pointer;padding:0 8px}
+.tabs{display:flex;gap:4px;padding:8px 10px 0}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accbg);color:var(--acc);font-weight:600}
+.list{overflow:auto;padding:6px 6px 10px;flex:1}
+.hd{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 8px 4px}
+ul{list-style:none;margin:0;padding:0}
+li[role=option]{padding:8px 10px;border-radius:8px;cursor:pointer}
+li.act,li[role=option]:hover{background:var(--accbg)}
+li.dis,.leaf.dis{opacity:.5;cursor:not-allowed}
+.nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nm .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pa{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.b{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:6px;padding:1px 6px;background:var(--warnbg);color:var(--warn)}
+.b.n{background:var(--accbg);color:var(--acc)}.b.s{background:var(--okbg);color:var(--ok)}
+.hint,.empty{color:var(--muted);font-size:13px;padding:8px 10px;margin:0}
+details{margin:1px 0}
+summary{cursor:pointer;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";display:inline-block;width:16px;color:var(--muted)}
+details[open]>summary::before{content:"▾"}
+summary span:first-child{flex:1}
+summary:hover{background:var(--accbg)}
+.c{font-weight:400;font-size:12px;color:var(--muted)}
+.kids{margin-left:14px;border-left:1px solid var(--line);padding-left:6px}
+.leaf{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;padding:7px 10px;border-radius:8px;cursor:pointer}
+.leaf:hover{background:var(--accbg)}.leaf[aria-current]{background:var(--accbg);color:var(--acc);font-weight:600}
+.note{margin-top:8px;font-size:13px;color:var(--muted);display:grid;gap:4px}
+.note div::before{content:"•";margin-right:6px}
+.note .w{color:var(--warn)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 110px;gap:12px}
+.prev{font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
+button.save{width:100%;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:600;padding:12px;cursor:pointer}
+button.save:disabled{opacity:.45;cursor:not-allowed}
+.toast{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:14px}
+.toast[hidden]{display:none}
+@media (max-width:600px){
+.panel{position:fixed;inset:0;max-height:none;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.x{display:block}
+.row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Add expense</h1>
+  <p class="sub">Design preview of the item picker. Demo data comes from the sheet’s category tree; nothing is saved.</p>
+  <div class="card">
+    <div class="field">
+      <span class="lbl">Office</span>
+      <div class="seg" id="seg" role="group" aria-label="Office">
+        <button type="button" data-o="BD" class="on">BD</button>
+        <button type="button" data-o="UK">UK</button>
+      </div>
+    </div>
+
+    <div class="field pick" id="pick">
+      <span class="lbl" id="itemLbl">Item</span>
+      <button type="button" class="trigger" id="trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="itemLbl"></button>
+      <div class="panel" id="panel" hidden>
+        <div class="ph-top">
+          <input type="search" id="q" placeholder="Search by name or category…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="list" aria-label="Search items">
+          <button type="button" class="x" id="close" aria-label="Close">×</button>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tabS" aria-selected="true">Search</button>
+          <button type="button" role="tab" id="tabB" aria-selected="false">Browse</button>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+      <div class="note" id="info"></div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label for="date">Date</label><input type="date" id="date"></div>
+      <div class="field"><label for="vendor">Paid to / vendor</label><input type="text" id="vendor" placeholder="Optional"></div>
+    </div>
+    <div class="field">
+      <label for="amt">Amount</label>
+      <div class="row3">
+        <input type="number" id="amt" inputmode="decimal" step="0.01" placeholder="0.00">
+        <select id="cur" aria-label="Currency"><option>BDT</option><option>GBP</option></select>
+      </div>
+      <div class="prev" id="prev"></div>
+    </div>
+    <button type="button" class="save" id="save" disabled>Save expense</button>
+    <div class="toast" id="toast" hidden></div>
+  </div>
+</main>
+
+<script>
+const T={
+BD:{
+"Rent":["Office Building"],
+"Utilities":["Electricity bill","Gas","Generator feul"],
+"Travel & Transport":["Petrol & Gas Car #: 42-8595 (Mr. Tanvir)","Petrol & Gas Car #: 45-8109","Tour & Travelling","Car Paper Renewal","Conveyance Bill","Vehicle Rent"],
+"International Travel & Transport":["Air travel","Food & Stay","Conveyance Bill","Entertainment Exps."],
+"Brand Promotion & Marketing Expenses":["Photography & Video Shoot","Bank Commission Charges","Sample Development Exps.","Consultancy fee","Promotion & Marketing Exps.","Banners & Sign Boards","Fabric Purchase"],
+"Communication Expenses":["Internet Bill"],
+"Repair & Maintenance":["R&Maint. Car #: 42-8595 (Mr. Tanvir)","R&Maint. Car #: 20-4750 #: 42-8109","R&Maint. Generator","Electrical/Equipment","Furniture","Office Equipment, Spare Parts & Tools","Network Infrastructure/Security","Labour Bill/ Carrying Charges","Over time Office Staff/Eid Duty","Interior Decoration/Paint Work","Medical Expenses"],
+"Misc. Expenses":["Printing & Stationery","Cleaning & Toileteries","I.T Accessories","I.T Services Expenses","Licence, Registration & Renewals - General","Work Permit Expenses (Foreigner)","Income Tax Expenses","Electric Goods","Courier Charges","Gift Expenses","Workshop, Training & Seminar Expenses","Fee & Subscription","Misc. & General Expenses Holiday Allowance","Depriciation Expenses"],
+"Food & Refreshment":["Lunch/Iftaar Expenses","Evening Nashta/Tiffin & Snacks","Driver’s food bill","Entertainment Exps.","Crockery & Cutlaries for office","Others food bill","Fooding Exps. Management Dining"]
+},
+UK:{
+"Photoshoot":["Mohammad Ryhan Consultant","Others"],
+"WGSN":["Annual Subscription fee GBP"],
+"Digital Marketing":{
+ "All Ads":["Google Ads","Meta Ads","Amazon Ads UK","Amazon Ads EU","Debenhams Ads","TIK TOK Ads","TEMU Ads","CMG (Print & Virtual Ads)"],
+ "All Others":["Cloud flare US","Web Hostgator.com","CLAUDE AI Tools","FLORA AI Tools","Collaborators","Influencers Payments","Shoptimised Exps.","I-Sharify (Amz )","AWIN","REACH","Re-Fashion","Mr. Wasiq (Social Media)","KLAVIYO INC. US (Tools)","SMS/Email Marketing","PADDLE.NET Annual fee webhosting","Mics. Software & Tools(GS1)","Anthropic Claude","Curser AI Powered"]},
+"Rent Security Advance":["Rent 1,250/- Adv. 1,000/- in GBP Rest House","1 month Rent GBP 5,875/- 3 month Adv Rent @ GBP8,250 per month (24,750/- Increased 27,225/-) VAT Incl."],
+"Fee & Subscription":{
+ "Amazon Business Account":["Net Exps, (Com. Fee & others) UK","Net Exps, (Com. Fee & others) EU"],
+ "Debenhams Account":["Commission on Sales","Refund Charges, Monthly fee","TEMU","SPARTOO","KLARNA Charges","Paypal Fee Exps.","The BEANS Group (STUDENT BEANS)","Financial Services (PRIMERA ACCOUNTANT)","Worldpay Subscription & monthly fee","(LCCI) LONDON CHAMBER OF COMMERCE FEE"]},
+"ASSETS":["Furniture & Fixtures"],
+"I T Equipment":["Black/White PRINTER+Padestal Fan","Cell Phone"],
+"Office Equipment":["Fan, Iron, Iron Stand, Micro Wave, Fridge (Rest House)","Photo Shoot Equipments"],
+"Mics. Equipments & Other Exps.":["VERISURE Security Monthly Installment","ABDUTE FIRE PROTECTION","BEAVER HOUSE Service"],
+"Electricity Bill":["SOFA BESPOKE LTD.","Electric Repair & Maint.","Apartment 7-School road"],
+"Travel & Transport":["Local Travel","Enorsia Uber Service","Food/Lodging/Travel etc. (Aftab/Tanvir)","Air ticket (Aftab)"],
+"Food Supplies":["Grocery n Food Supplies (Tesco)","Misc. OFFICE/REST HOUSE items"],
+"Labour Charges":["Janitorial Services","Carriage Exps. For Stock / Scrap","Mr. Nadeem Khan (Advance) Deductable","Loading/Unloading n Warehouse Labour tasks","Mr. Umair Syed","Mr. Fayyaz"],
+"Misc. Expenses":["Misc. items Printer Cartage","Stationery Items","Income Tax 2024","VAT","Samples Purchased from UK"],
+"Insurance (UMBRELLA)":["Annual Payment"],
+"Bank Charges":["Merchandise A/c","Business Account","World Pay Service Charges","American Express Card"],
+"Communication Expenses":["Tele & Internet Expenses","T.V License Fee","Paypal Telcom Exps.","3 Mobile SIMs (CEO, MD Sir & Pasha Sir)","Delivery, Postcode API (4100 Look Ups)"],
+"Courier Charges":["DPD Invoice","FEDEX Charges Air ships","DHL Parcel Service","Brooklyn (NEXTEX LTD)","PFD -BD Docs","Royal Mail","Customer’s Return Shipping"],
+"Lloyds Bank (Merchant Account)":["Amount Transferred from Business Account"]
+}};
+const TY={capex:["Furniture & Fixtures","Black/White PRINTER+Padestal Fan","Cell Phone","Fan, Iron, Iron Stand, Micro Wave, Fridge (Rest House)","Photo Shoot Equipments"],
+deposit:["Rent 1,250/- Adv. 1,000/- in GBP Rest House","1 month Rent GBP 5,875/- 3 month Adv Rent @ GBP8,250 per month (24,750/- Increased 27,225/-) VAT Incl."],
+tax:["Income Tax Expenses","Income Tax 2024","VAT"],transfer:["Amount Transferred from Business Account"],advance:["Mr. Nadeem Khan (Advance) Deductable"]};
+const NET=["Amazon Ads UK","Amazon Ads EU","Debenhams Ads","TEMU Ads","Net Exps, (Com. Fee & others) UK","Net Exps, (Com. Fee & others) EU","Commission on Sales","Refund Charges, Monthly fee","TEMU","SPARTOO","KLARNA Charges","Paypal Fee Exps."];
+const SYS=["Google Ads","Meta Ads"];
+const TYNOTE={capex:"Asset purchase (capex): kept out of opex totals",deposit:"Deposit: kept out of opex totals",tax:"Tax: kept out of opex totals",transfer:"Transfer between own accounts: not counted as an expense",advance:"Staff advance: kept out of opex totals"};
+const RATE=166, DEF={BD:"BDT",UK:"GBP"};
+
+const items=[],byId={};
+function walk(node,path,office){
+  if(Array.isArray(node)){node.forEach(n=>{const it={id:office+"|"+path.concat(n).join("|"),name:n,path:path,office:office,type:"opex",net:NET.includes(n),sys:SYS.includes(n)};
+    for(const k in TY)if(TY[k].includes(n))it.type=k; items.push(it);byId[it.id]=it;});}
+  else for(const k in node)walk(node[k],path.concat(k),office);
+}
+for(const o in T)walk(T[o],[],o);
+const leaves=n=>Array.isArray(n)?n.length:Object.values(n).reduce((a,v)=>a+leaves(v),0);
+const rec={BD:["BD|Utilities|Electricity bill","BD|Rent|Office Building","BD|Food & Refreshment|Lunch/Iftaar Expenses"],
+UK:["UK|Courier Charges|Royal Mail","UK|Courier Charges|DHL Parcel Service","UK|Digital Marketing|All Ads|Debenhams Ads"]};
+
+const $=id=>document.getElementById(id);
+const pick=$("pick"),trigger=$("trigger"),panel=$("panel"),input=$("q"),list=$("list"),info=$("info"),amt=$("amt"),cur=$("cur"),prev=$("prev"),save=$("save"),toast=$("toast");
+let office="BD",mode="search",q="",act=0,sel=null,shown=[];
+
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function hl(t,terms){
+  if(!terms.length)return esc(t);
+  const l=t.toLowerCase(),m=new Array(t.length).fill(false);
+  terms.forEach(w=>{let i=l.indexOf(w);while(i>-1){for(let j=i;j<i+w.length;j++)m[j]=true;i=l.indexOf(w,i+w.length);}});
+  let o="",on=false;
+  for(let i=0;i<t.length;i++){if(m[i]&&!on){o+="<mark>";on=true;}if(!m[i]&&on){o+="</mark>";on=false;}o+=esc(t[i]);}
+  return o+(on?"</mark>":"");
+}
+const badges=it=>(it.type!=="opex"?'<span class="b">'+it.type+'</span>':"")+(it.net?'<span class="b n">netted</span>':"")+(it.sys?'<span class="b s">auto</span>':"");
+const pathOf=it=>it.office+" › "+it.path.join(" › ");
+
+function row(it,i,terms){
+  return '<li role="option" id="o'+i+'" data-id="'+esc(it.id)+'" class="'+(i===act?"act":"")+(it.sys?" dis":"")+'" aria-selected="'+(i===act)+'"'+(it.sys?' aria-disabled="true" title="Filled automatically from EnoxSuite"':"")+'><div class="nm"><span class="t">'+hl(it.name,terms)+'</span>'+badges(it)+'</div><div class="pa">'+hl(pathOf(it),terms)+'</div></li>';
+}
+function tree(node,path){
+  if(Array.isArray(node))return node.map(n=>{const it=byId[office+"|"+path.concat(n).join("|")];
+    return '<button type="button" class="leaf'+(it.sys?" dis":"")+'" data-id="'+esc(it.id)+'"'+(sel&&sel.id===it.id?' aria-current="true"':"")+'><span class="nm"><span class="t">'+esc(n)+'</span>'+badges(it)+'</span></button>';}).join("");
+  return Object.keys(node).map(k=>'<details><summary><span>'+esc(k)+'</span><span class="c">'+leaves(node[k])+'</span></summary><div class="kids">'+tree(node[k],path.concat(k))+'</div></details>').join("");
+}
+function render(){
+  const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+  $("tabS").setAttribute("aria-selected",mode==="search");$("tabB").setAttribute("aria-selected",mode==="browse");
+  if(mode==="browse"){shown=[];list.innerHTML=tree(T[office],[]);input.removeAttribute("aria-activedescendant");return;}
+  if(!terms.length){
+    shown=rec[office].map(id=>byId[id]);act=Math.min(act,shown.length-1);
+    list.innerHTML='<div class="hd">Recent</div><ul role="listbox" id="lb">'+shown.map((it,i)=>row(it,i,[])).join("")+'</ul><p class="hint">Type to search all '+items.filter(i=>i.office===office).length+' '+office+' items, or switch to Browse.</p>';
+  }else{
+    shown=items.filter(i=>i.office===office&&terms.every(w=>(i.name+" "+i.path.join(" ")).toLowerCase().includes(w)))
+      .sort((a,b)=>(a.name.toLowerCase().startsWith(terms[0])?0:1)-(b.name.toLowerCase().startsWith(terms[0])?0:1)).slice(0,40);
+    act=Math.max(0,Math.min(act,shown.length-1));
+    list.innerHTML=shown.length?'<div class="hd">'+shown.length+' match'+(shown.length>1?"es":"")+'</div><ul role="listbox" id="lb">'+shown.map((it,i)=>row(it,i,terms)).join("")+'</ul>'
+      :'<p class="empty">No item matches “'+esc(q)+'”. Try fewer letters, or use Browse.</p>';
+  }
+  shown.length?input.setAttribute("aria-activedescendant","o"+act):input.removeAttribute("aria-activedescendant");
+}
+function openP(){panel.hidden=false;trigger.setAttribute("aria-expanded","true");document.body.classList.add("lock");render();input.focus();}
+function closeP(focus){panel.hidden=true;trigger.setAttribute("aria-expanded","false");document.body.classList.remove("lock");if(focus)trigger.focus();}
+function renderTrigger(){
+  trigger.innerHTML=sel?'<span>'+esc(sel.name)+'</span><span class="p">'+esc(pathOf(sel))+'</span>':'<span class="ph">Search or browse '+office+' items…</span>';
+}
+function renderInfo(){
+  if(!sel){info.innerHTML="";return;}
+  const n=[];
+  n.push(sel.net?"Settlement: netted from payout (a fee deducted from marketplace payouts, not paid from the bank)":"Settlement: cash out (paid from the bank)");
+  if(sel.type!=="opex")n.push('<span class="w">'+TYNOTE[sel.type]+"</span>");
+  info.innerHTML=n.map(t=>"<div>"+t+"</div>").join("");
+}
+function choose(it){
+  if(!it||it.sys)return;
+  sel=it;rec[office]=[it.id].concat(rec[office].filter(x=>x!==it.id)).slice(0,5);
+  q="";input.value="";act=0;renderTrigger();renderInfo();closeP(true);validate();
+}
+function calc(){
+  const a=parseFloat(amt.value);
+  if(isNaN(a)||cur.value==="GBP"){prev.textContent="";return;}
+  prev.textContent="≈ "+(a/RATE).toLocaleString("en-GB",{style:"currency",currency:"GBP"})+" at "+RATE+" BDT per £ (demo rate)";
+}
+function validate(){const a=parseFloat(amt.value);save.disabled=!(sel&&!isNaN(a)&&a!==0);}
+
+trigger.addEventListener("click",()=>panel.hidden?openP():closeP(true));
+$("close").addEventListener("click",()=>closeP(true));
+$("tabS").addEventListener("click",()=>{mode="search";render();input.focus();});
+$("tabB").addEventListener("click",()=>{mode="browse";render();});
+input.addEventListener("input",()=>{q=input.value;mode="search";act=0;render();});
+input.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeP(true);return;}
+  if(mode!=="search"||!shown.length)return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();act=(act+(e.key==="ArrowDown"?1:-1)+shown.length)%shown.length;render();
+    const el=$("o"+act);if(el)el.scrollIntoView({block:"nearest"});
+  }else if(e.key==="Enter"){e.preventDefault();choose(shown[act]);}
+});
+list.addEventListener("click",e=>{const t=e.target.closest("[data-id]");if(t)choose(byId[t.dataset.id]);});
+document.addEventListener("click",e=>{if(!panel.hidden&&!pick.contains(e.target))closeP(false);});
+$("seg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.dataset.o===office)return;
+  office=b.dataset.o;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b));
+  if(sel&&sel.office!==office)sel=null;
+  cur.value=DEF[office];q="";input.value="";act=0;renderTrigger();renderInfo();calc();validate();if(!panel.hidden)render();
+});
+amt.addEventListener("input",()=>{calc();validate();});
+cur.addEventListener("change",calc);
+save.addEventListener("click",()=>{
+  const a=parseFloat(amt.value),d=$("date").valueAsDate||new Date();
+  toast.hidden=false;
+  toast.textContent="Saved (demo): "+sel.name+" · "+a.toLocaleString("en-GB",{minimumFractionDigits:2})+" "+cur.value+" · "+d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+});
+$("date").value=new Date().toISOString().slice(0,10);
+cur.value=DEF[office];renderTrigger();
+</script>
+</body>
+</html>
