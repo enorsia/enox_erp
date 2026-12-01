@@ -61,9 +61,13 @@
 
         <div>
             <label for="expense_date" class="f-label">Expense date <span class="f-required">*</span></label>
-            <input type="date" name="expense_date" id="expense_date" required
-                   value="{{ old('expense_date', $expense?->expense_date?->toDateString() ?? now()->toDateString()) }}"
-                   class="f-input @error('expense_date') border-red-400 @enderror"/>
+            <div class="acc-flatpickr-field">
+                <input type="text" name="expense_date" id="expense_date" required autocomplete="off"
+                       value="{{ old('expense_date', $expense?->expense_date?->toDateString() ?? now()->toDateString()) }}"
+                       data-placeholder="Select expense date"
+                       aria-label="Expense date"
+                       class="acc-flatpickr-date f-input @error('expense_date') border-red-400 @enderror"/>
+            </div>
             @error('expense_date')
                 <p class="f-error">{{ $message }}</p>
             @enderror
@@ -71,10 +75,13 @@
 
         <div x-show="categoryType === 'tax'" x-cloak>
             <label for="tax_period" class="f-label">Tax period <span class="f-required">*</span></label>
-            <input type="month" name="tax_period" id="tax_period"
-                   :disabled="categoryType !== 'tax'"
-                   value="{{ old('tax_period', $expense?->tax_period?->format('Y-m')) }}"
-                   class="f-input @error('tax_period') border-red-400 @enderror"/>
+            <div class="acc-flatpickr-field">
+                <input type="text" name="tax_period" id="tax_period" autocomplete="off"
+                       value="{{ old('tax_period', $expense?->tax_period?->format('Y-m')) }}"
+                       data-placeholder="Select tax period"
+                       aria-label="Tax period"
+                       class="acc-flatpickr-month f-input @error('tax_period') border-red-400 @enderror"/>
+            </div>
             @error('tax_period')
                 <p class="f-error">{{ $message }}</p>
             @enderror
@@ -178,10 +185,13 @@
             </div>
             <div>
                 <label for="payout_period" class="f-label">Settlement period <span class="f-required">*</span></label>
-                <input type="month" name="payout_period" id="payout_period"
-                       :disabled="!isNettedOpex()"
-                       value="{{ old('payout_period', $expense?->payout_period?->format('Y-m')) }}"
-                       class="f-input @error('payout_period') border-red-400 @enderror"/>
+                <div class="acc-flatpickr-field">
+                    <input type="text" name="payout_period" id="payout_period" autocomplete="off"
+                           value="{{ old('payout_period', $expense?->payout_period?->format('Y-m')) }}"
+                           data-placeholder="Select settlement month"
+                           aria-label="Settlement period"
+                           class="acc-flatpickr-month f-input @error('payout_period') border-red-400 @enderror"/>
+                </div>
                 @error('payout_period')
                     <p class="f-error">{{ $message }}</p>
                 @enderror

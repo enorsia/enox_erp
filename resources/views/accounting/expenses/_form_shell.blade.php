@@ -12,6 +12,8 @@
         : route('admin.accounting.expenses.create');
 @endphp
 
+<div id="accounting-expense-form-content" class="hidden" aria-hidden="true"></div>
+
 <form method="POST" action="{{ $formAction }}" enctype="multipart/form-data"
       x-data="{
         officeId: @js($officeFilter !== null ? (string) $officeFilter : ''),
@@ -123,10 +125,56 @@
                 }
             });
         },
+        syncExpenseFlatpickrState() {
+            const toggles = [
+                ['tax_period', () => this.categoryType !== 'tax'],
+                ['payout_period', () => !this.isNettedOpex()],
+            ];
+            toggles.forEach(([id, isDisabled]) => {
+                let el = document.getElementById(id);
+                if (!el) {
+                    return;
+                }
+                if (!el._accFlatpickr && typeof window.ensureAccountingFlatpickr === 'function') {
+                    window.ensureAccountingFlatpickr(el);
+                    el = document.getElementById(id);
+                }
+                const fp = el?._accFlatpickr;
+                if (!fp) {
+                    return;
+                }
+                if (isDisabled()) {
+                    fp.close();
+                    fp.disable();
+                    if (fp.altInput) {
+                        fp.altInput.tabIndex = -1;
+                    }
+                } else {
+                    fp.enable();
+                    if (fp.altInput) {
+                        fp.altInput.tabIndex = 0;
+                    }
+                }
+            });
+        },
+        initExpenseFlatpickr() {
+            const attempt = (left = 40) => {
+                if (typeof window.initAccountingFlatpickr === 'function') {
+                    window.initAccountingFlatpickr(this.$el);
+                    this.syncExpenseFlatpickrState();
+                    return;
+                }
+                if (left > 0) {
+                    setTimeout(() => attempt(left - 1), 50);
+                }
+            };
+            attempt();
+        },
         initExpenseFormSelects() {
             if (typeof window.refreshTomSelectIn === 'function') {
                 window.refreshTomSelectIn(this.$el);
             }
+            this.initExpenseFlatpickr();
             const office = document.getElementById('acc_office_id');
             if (office?.tomselect) {
                 office.tomselect.on('change', () => this.changeOffice());
@@ -140,6 +188,7 @@
                 settlement.tomselect.on('change', (val) => {
                     this.settlementValue = val || 'cash_out';
                     this.syncExpenseTomSelectState();
+                    this.$nextTick(() => this.syncExpenseFlatpickrState());
                 });
             }
         },
@@ -174,7 +223,10 @@
                     pm.tomselect.sync();
                 } catch (_) {}
             }
-            this.$nextTick(() => this.syncExpenseTomSelectState());
+            this.$nextTick(() => {
+                this.syncExpenseTomSelectState();
+                this.syncExpenseFlatpickrState();
+            });
         },
         methodsForOffice() {
             if (! this.officeId) return {};
@@ -217,9 +269,10 @@
           if (c && c.value) applyCategoryMeta(c);
           else syncSettlementOptions();
           syncExpenseTomSelectState();
+          syncExpenseFlatpickrState();
         });
-        $watch('categoryType', () => $nextTick(() => syncExpenseTomSelectState()));
-        $watch('settlementValue', () => $nextTick(() => syncExpenseTomSelectState()));
+        $watch('categoryType', () => $nextTick(() => { syncExpenseTomSelectState(); syncExpenseFlatpickrState(); }));
+        $watch('settlementValue', () => $nextTick(() => { syncExpenseTomSelectState(); syncExpenseFlatpickrState(); }));
         $watch('originalAmount', () => $nextTick(() => syncExpenseTomSelectState()));
       ">
     @csrf
