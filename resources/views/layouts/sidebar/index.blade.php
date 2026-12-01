@@ -338,6 +338,16 @@
                     </a>
                 @endcan
 
+                @can('accounting.assets.index')
+                    <a href="{{ route('admin.accounting.assets.index') }}"
+                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/assets*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10.5 11.25h3M5.25 7.5h13.5"/>
+                        </svg>
+                        Fixed assets
+                    </a>
+                @endcan
+
                 @can('accounting.fx_rates.index')
                     <a href="{{ route('admin.accounting.fx-rates.index') }}"
                         class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/fx-rates*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">

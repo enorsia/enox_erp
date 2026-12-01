@@ -78,7 +78,43 @@
                     <div class="section-title">Line item</div>
                     <p class="text-[13px] font-medium text-slate-800 dark:text-slate-100 mt-2 leading-relaxed">{{ $categoryLabel }}</p>
                     <p class="text-[11px] font-mono text-slate-400 mt-1">Code {{ $expense->category->code }}</p>
+                    @if ($expense->is_capitalized && $expense->asset)
+                        <p class="mt-3 text-[12px]">
+                            <span class="badge-custom badge-purple text-[10px]">Capitalized</span>
+                            <a href="{{ route('admin.accounting.assets.show', $expense->asset) }}" class="text-accent-600 hover:underline ml-2">Asset: {{ $expense->asset->name }}</a>
+                        </p>
+                    @endif
                 </div>
+
+                @if ($expense->category->type === 'capex' && ! $expense->is_capitalized && (float) $expense->original_amount > 0 && $expense->source === 'manual')
+                    @can('accounting.expenses.capitalize')
+                        <div class="section-card border border-purple-200 dark:border-purple-800">
+                            <div class="section-title">Capitalize asset</div>
+                            <p class="text-[12px] text-slate-500 mt-1 mb-4">Move this payment to the balance sheet and spread cost over monthly depreciation (opex).</p>
+                            <form method="POST" action="{{ route('admin.accounting.expenses.capitalize', $expense) }}" class="grid sm:grid-cols-2 gap-4">
+                                @csrf
+                                <div class="sm:col-span-2">
+                                    <label class="f-label">Asset name <span class="f-required">*</span></label>
+                                    <input type="text" name="name" required maxlength="255" class="f-input w-full"
+                                           value="{{ old('name', $expense->asset_reference ?: $expense->reference ?: 'Office asset') }}"/>
+                                </div>
+                                <div>
+                                    <label class="f-label">Useful life (months) <span class="f-required">*</span></label>
+                                    <input type="number" name="useful_life_months" required min="1" max="600" class="f-input w-full"
+                                           value="{{ old('useful_life_months', 60) }}"/>
+                                </div>
+                                <div>
+                                    <label class="f-label">Depreciation starts</label>
+                                    <input type="month" name="depreciation_start" class="f-input w-full"
+                                           value="{{ old('depreciation_start', $expense->expense_date->format('Y-m')) }}"/>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm">Create asset &amp; schedule</button>
+                                </div>
+                            </form>
+                        </div>
+                    @endcan
+                @endif
 
                 @php
                     $payoutChannels = config('accounting.payout_channels', []);

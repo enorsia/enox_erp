@@ -116,133 +116,37 @@
                 } catch (_) {}
             }
         },
-        syncExpenseTomSelectState() {
-            const toggles = [
-                ['category_id', () => !this.officeId],
-                ['transfer_from_office_id', () => !this.isTransfer()],
-                ['transfer_to_office_id', () => !this.isTransfer()],
-                ['settlement', () => this.isTransfer()],
-                ['payout_channel', () => !this.isNettedOpex()],
-                ['payment_method', () => !this.officeId || this.isTransfer() || this.isNettedOpex()],
-                ['related_expense_id', () => !this.isRecovery()],
-            ];
-            toggles.forEach(([id, isDisabled]) => {
-                const el = document.getElementById(id);
-                if (!el?.tomselect) {
-                    return;
-                }
-                if (isDisabled()) {
-                    el.tomselect.disable();
-                } else {
-                    el.tomselect.enable();
-                }
-            });
-        },
-        syncExpenseFlatpickrState() {
-            const toggles = [
-                ['tax_period', () => this.categoryType !== 'tax'],
-                ['payout_period', () => !this.isNettedOpex()],
-            ];
-            toggles.forEach(([id, isDisabled]) => {
-                let el = document.getElementById(id);
-                if (!el) {
-                    return;
-                }
-                if (!el._accFlatpickr && typeof window.ensureAccountingFlatpickr === 'function') {
-                    window.ensureAccountingFlatpickr(el);
-                    el = document.getElementById(id);
-                }
-                const fp = el?._accFlatpickr;
-                if (!fp) {
-                    return;
-                }
-                if (isDisabled()) {
-                    fp.close();
-                    fp.disable();
-                    if (fp.altInput) {
-                        fp.altInput.tabIndex = -1;
-                    }
-                } else {
-                    fp.enable();
-                    if (fp.altInput) {
-                        fp.altInput.tabIndex = 0;
-                    }
-                }
-            });
-        },
-        initExpenseFlatpickr() {
-            const attempt = (left = 40) => {
-                if (typeof window.initAccountingFlatpickr === 'function') {
-                    window.initAccountingFlatpickr(this.$el);
-                    this.syncExpenseFlatpickrState();
-                    return;
-                }
-                if (left > 0) {
-                    setTimeout(() => attempt(left - 1), 50);
-                }
-            };
-            attempt();
-        },
-        initExpenseFormSelects() {
-            if (typeof window.refreshTomSelectIn === 'function') {
-                window.refreshTomSelectIn(this.$el);
-            }
-            this.initExpenseFlatpickr();
-            const office = document.getElementById('acc_office_id');
-            if (office?.tomselect) {
-                office.tomselect.on('change', () => this.changeOffice());
-            }
-            const cat = document.getElementById('category_id');
-            if (cat?.tomselect) {
-                cat.tomselect.on('change', () => this.applyCategoryMeta(cat, { userInitiated: true }));
-            }
-            const settlement = document.getElementById('settlement');
-            if (settlement?.tomselect) {
-                settlement.tomselect.on('change', (val) => {
-                    this.settlementValue = val || 'cash_out';
-                    this.syncExpenseTomSelectState();
-                    this.$nextTick(() => this.syncExpenseFlatpickrState());
-                });
-            }
-        },
-        applyCategoryMeta(el, { userInitiated = false } = {}) {
-            const opt = this.categorySelectedOption(el);
-            if (!opt || !opt.value) {
+        syncCategoryFromSelect(el, applySettlementDefault = false) {
+            const opt = el.options[el.selectedIndex];
+            if (! opt || ! opt.value) {
                 this.categoryType = '';
                 this.syncExpenseTomSelectState();
                 this.syncExpenseFlatpickrState();
                 return;
             }
-            this.categoryType = opt.dataset.type || 'opex';
-            this.syncSettlementOptions();
+            this.categoryType = opt.dataset.type || this.categoryType || 'opex';
             const settlementEl = document.getElementById('settlement');
             if (settlementEl) {
-                let nextSettlement = this.settlementValue
-                    || (settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value)
-                    || 'cash_out';
-
-                if (userInitiated) {
-                    if (opt.dataset.settlement) {
-                        if (this.allowsNetted() || opt.dataset.settlement !== 'netted_from_payout') {
-                            nextSettlement = opt.dataset.settlement;
-                        } else {
-                            nextSettlement = 'cash_out';
-                        }
-                    } else if (!this.allowsNetted()) {
-                        nextSettlement = 'cash_out';
+                if (applySettlementDefault) {
+                    if (opt.dataset.settlement && this.allowsNetted()) {
+                        settlementEl.value = opt.dataset.settlement;
+                    } else if (! this.allowsNetted()) {
+                        settlementEl.value = 'cash_out';
                     }
-                } else if (nextSettlement === 'netted_from_payout' && !this.allowsNetted()) {
-                    nextSettlement = 'cash_out';
                 }
 
                 this.setSelectValue(settlementEl, nextSettlement, !userInitiated);
                 this.settlementValue = nextSettlement;
             }
+            this.syncSettlementOptions();
+        },
+        applyCategoryMeta(el) {
+            this.syncCategoryFromSelect(el, true);
             const pm = document.getElementById('payment_method');
-            if (pm && !this.isTransfer() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
-                this.setSelectValue(pm, this.savedPaymentMethod);
-            } else if (pm && this.isTransfer()) {
-                this.setSelectValue(pm, '');
+            if (pm && ! this.isTransfer() && ! this.isNettedOpex() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
+                pm.value = this.savedPaymentMethod;
+            } else if (pm && (this.isTransfer() || this.isNettedOpex())) {
+                pm.value = '';
             }
             if (pm?.tomselect) {
                 try {
@@ -288,19 +192,18 @@
         }
     }"
       @submit="syncAttachmentsBeforeSubmit()"
-      x-init="
-        $nextTick(() => {
-          initExpenseFormSelects();
+      x-init="$nextTick(() => {
           const c = document.getElementById('category_id');
-          if (c && c.value) applyCategoryMeta(c);
-          else syncSettlementOptions();
-          syncExpenseTomSelectState();
-          syncExpenseFlatpickrState();
-        });
-        $watch('categoryType', () => $nextTick(() => { syncExpenseTomSelectState(); syncExpenseFlatpickrState(); }));
-        $watch('settlementValue', () => $nextTick(() => { syncExpenseTomSelectState(); syncExpenseFlatpickrState(); }));
-        $watch('originalAmount', () => $nextTick(() => syncExpenseTomSelectState()));
-      ">
+          const s = document.getElementById('settlement');
+          if (c && c.value) {
+              syncCategoryFromSelect(c, false);
+          } else {
+              syncSettlementOptions();
+          }
+          if (s) {
+              settlementValue = s.value;
+          }
+      })">
     @csrf
     @if (! empty($formMethod) && strtoupper($formMethod) !== 'POST')
         @method($formMethod)

@@ -8,6 +8,7 @@ use App\Models\Accounting\AccExpenseAttachment;
 use App\Models\Accounting\AccExpenseCategory;
 use App\Models\Accounting\AccOffice;
 use Carbon\Carbon;
+use App\Services\Accounting\AccAssetDepreciationService;
 use App\Services\Accounting\AccExpenseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExpenseController extends Controller
 {
-    public function __construct(private AccExpenseService $expenseService) {}
+    public function __construct(
+        private AccExpenseService $expenseService,
+        private AccAssetDepreciationService $assetDepreciationService,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -83,10 +87,13 @@ class ExpenseController extends Controller
             });
         }
 
+        $sumBase = clone $query;
         $expenses = $query->paginate(20)->withQueryString();
 
         return view('accounting.expenses.index', [
             'expenses' => $expenses,
+            'totalGbp' => (float) (clone $sumBase)->sum('amount_gbp'),
+            'operatingGbp' => (float) (clone $sumBase)->operatingPnl()->sum('amount_gbp'),
             'categoryPaths' => $this->categoryPathsForExpenses($expenses),
             'start' => ($expenses->currentPage() - 1) * $expenses->perPage() + 1,
             'offices' => AccOffice::query()->whereIn('code', config('accounting.expense_category_office_codes', []))->orderBy('code')->get(),
@@ -158,6 +165,7 @@ class ExpenseController extends Controller
             'recoveries',
             'transferFromOffice',
             'transferToOffice',
+            'asset',
         ]);
 
         $officeCode = $expense->category->office->code ?? null;
@@ -193,6 +201,10 @@ class ExpenseController extends Controller
     {
         Gate::authorize('accounting.expenses.edit');
 
+        if ($expense->source === 'system' || $expense->is_capitalized) {
+            abort(403, 'System depreciation and capitalized capex payments cannot be edited here.');
+        }
+
         $expense->load(['category', 'attachments', 'relatedExpense']);
 
         $officeId = $this->resolveFormOfficeId(
@@ -203,8 +215,10 @@ class ExpenseController extends Controller
         $shared = $this->formSharedData($officeId);
         if (! old('category_id')) {
             $shared['initialCategoryOfficeId'] = $expense->category->acc_office_id;
-            $shared['initialCategoryType'] = $expense->category->type;
         }
+        $shared['initialCategoryType'] = (string) (old('category_id')
+            ? AccExpenseCategory::query()->whereKey((int) old('category_id'))->value('type')
+            : $expense->category->type);
         if ($officeId !== null) {
             $shared['recoveryCandidates'] = $this->recoveryLinkCandidates($officeId, $expense->id);
         }
@@ -246,9 +260,55 @@ class ExpenseController extends Controller
         }
     }
 
+    public function capitalize(Request $request, AccExpense $expense): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.capitalize');
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'useful_life_months' => ['required', 'integer', 'min:1', 'max:600'],
+            'depreciation_start' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        $start = ! empty($validated['depreciation_start'])
+            ? Carbon::createFromFormat('Y-m', $validated['depreciation_start'])->startOfMonth()
+            : null;
+
+        try {
+            $asset = $this->assetDepreciationService->capitalize(
+                $expense,
+                $validated['name'],
+                (int) $validated['useful_life_months'],
+                $start
+            );
+
+            activity()
+                ->causedBy(Auth::user())
+                ->performedOn($expense)
+                ->log('Capitalized expense #'.$expense->id.' as asset #'.$asset->id);
+
+            notify()->success('Asset created and depreciation schedule generated.', 'Success');
+
+            return redirect()->route('admin.accounting.assets.show', $asset);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Capitalize expense failed: '.$e->getMessage());
+            notify()->error('Failed to capitalize payment.', 'Error');
+
+            return back()->withInput();
+        }
+    }
+
     public function destroy(AccExpense $expense): RedirectResponse
     {
         Gate::authorize('accounting.expenses.delete');
+
+        if ($expense->is_capitalized || $expense->source === 'system') {
+            notify()->error('Cannot delete capitalized capex or system depreciation rows.', 'Error');
+
+            return back();
+        }
 
         try {
             foreach ($expense->attachments as $attachment) {

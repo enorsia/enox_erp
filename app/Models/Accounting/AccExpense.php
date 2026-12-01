@@ -39,6 +39,8 @@ class AccExpense extends Model
         'notes',
         'source',
         'source_ref',
+        'is_capitalized',
+        'acc_asset_id',
         'created_by',
     ];
 
@@ -53,7 +55,19 @@ class AccExpense extends Model
             'fx_rate' => 'decimal:6',
             'amount_gbp' => 'decimal:4',
             'amount_bdt' => 'decimal:4',
+            'is_capitalized' => 'boolean',
         ];
+    }
+
+    /**
+     * Monthly operating P&L: excludes capitalized capex payments; includes system depreciation.
+     */
+    public function scopeOperatingPnl($query)
+    {
+        return $query->where(function ($q): void {
+            $q->where('source', 'system')
+                ->orWhere('is_capitalized', false);
+        });
     }
 
     public static function settlements(): array
@@ -94,6 +108,11 @@ class AccExpense extends Model
     public function recoveries(): HasMany
     {
         return $this->hasMany(self::class, 'related_expense_id');
+    }
+
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(AccAsset::class, 'acc_asset_id');
     }
 
     public static function entryRulesForType(string $type): array
