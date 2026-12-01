@@ -65,16 +65,26 @@
             }
             window.location = @js($formBaseUrl) + '?acc_office_id=' + this.officeId;
         },
-        setSelectValue(el, value) {
+        categorySelectedOption(el) {
+            if (!(el instanceof HTMLSelectElement)) {
+                return null;
+            }
+            const value = el.tomselect?.getValue?.() ?? el.value;
+            if (!value) {
+                return null;
+            }
+            return Array.from(el.options).find((option) => option.value === String(value)) ?? null;
+        },
+        setSelectValue(el, value, silent = false) {
             if (!el) {
                 return;
             }
             const next = value || '';
             if (el.tomselect) {
                 if (next) {
-                    el.tomselect.setValue(next, true);
+                    el.tomselect.setValue(next, silent);
                 } else {
-                    el.tomselect.clear(true);
+                    el.tomselect.clear(silent);
                 }
             } else {
                 el.value = next;
@@ -100,6 +110,9 @@
             if (sel.tomselect) {
                 try {
                     sel.tomselect.sync();
+                    if (typeof sel.tomselect.refreshOptions === 'function') {
+                        sel.tomselect.refreshOptions(false);
+                    }
                 } catch (_) {}
             }
         },
@@ -181,7 +194,7 @@
             }
             const cat = document.getElementById('category_id');
             if (cat?.tomselect) {
-                cat.tomselect.on('change', () => this.applyCategoryMeta(cat));
+                cat.tomselect.on('change', () => this.applyCategoryMeta(cat, { userInitiated: true }));
             }
             const settlement = document.getElementById('settlement');
             if (settlement?.tomselect) {
@@ -192,26 +205,39 @@
                 });
             }
         },
-        applyCategoryMeta(el) {
-            const opt = el.options[el.selectedIndex];
+        applyCategoryMeta(el, { userInitiated = false } = {}) {
+            const opt = this.categorySelectedOption(el);
             if (!opt || !opt.value) {
                 this.categoryType = '';
                 this.syncExpenseTomSelectState();
+                this.syncExpenseFlatpickrState();
                 return;
             }
             this.categoryType = opt.dataset.type || 'opex';
+            this.syncSettlementOptions();
             const settlementEl = document.getElementById('settlement');
             if (settlementEl) {
-                let nextSettlement = settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value;
-                if (opt.dataset.settlement && this.allowsNetted()) {
-                    nextSettlement = opt.dataset.settlement;
-                } else if (!this.allowsNetted()) {
+                let nextSettlement = this.settlementValue
+                    || (settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value)
+                    || 'cash_out';
+
+                if (userInitiated) {
+                    if (opt.dataset.settlement) {
+                        if (this.allowsNetted() || opt.dataset.settlement !== 'netted_from_payout') {
+                            nextSettlement = opt.dataset.settlement;
+                        } else {
+                            nextSettlement = 'cash_out';
+                        }
+                    } else if (!this.allowsNetted()) {
+                        nextSettlement = 'cash_out';
+                    }
+                } else if (nextSettlement === 'netted_from_payout' && !this.allowsNetted()) {
                     nextSettlement = 'cash_out';
                 }
-                this.setSelectValue(settlementEl, nextSettlement);
-                this.settlementValue = settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value;
+
+                this.setSelectValue(settlementEl, nextSettlement, !userInitiated);
+                this.settlementValue = nextSettlement;
             }
-            this.syncSettlementOptions();
             const pm = document.getElementById('payment_method');
             if (pm && !this.isTransfer() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
                 this.setSelectValue(pm, this.savedPaymentMethod);

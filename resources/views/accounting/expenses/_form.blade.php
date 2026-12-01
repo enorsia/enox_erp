@@ -149,8 +149,7 @@
         <div x-show="!isTransfer()" x-cloak>
             <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
             <select name="settlement" id="settlement" class="tom-select f-input @error('settlement') border-red-400 @enderror" data-placeholder="Select settlement" required
-                    :disabled="isTransfer()"
-                    @change="settlementValue = $event.target.value">
+                    :disabled="isTransfer()">
                 @foreach ($settlements as $value => $label)
                     <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
                 @endforeach
