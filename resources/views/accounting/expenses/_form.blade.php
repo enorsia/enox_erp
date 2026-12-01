@@ -19,7 +19,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
         <div class="sm:col-span-2">
             <label for="acc_office_id" class="f-label">Office <span class="f-required">*</span></label>
-            <select id="acc_office_id" class="tom-select f-input" x-model="officeId" required @change="changeOffice()">
+            <select id="acc_office_id" class="tom-select f-input" data-placeholder="Select office" x-model="officeId" required @change="changeOffice()">
                 <option value="">Select office</option>
                 @foreach ($offices as $office)
                     <option value="{{ $office->id }}" @selected($officeFilter !== null && (int) $officeFilter === (int) $office->id)>{{ $office->name }} ({{ $office->code }})</option>
@@ -30,7 +30,7 @@
 
         <div class="sm:col-span-2">
             <label for="category_id" class="f-label">Line item (category) <span class="f-required">*</span></label>
-            <select name="category_id" id="category_id" class="tom-select f-input @error('category_id') border-red-400 @enderror" required
+            <select name="category_id" id="category_id" class="tom-select f-input @error('category_id') border-red-400 @enderror" data-placeholder="Select line item" required
                     @disabled($officeFilter === null)
                     @change="applyCategoryMeta($event.target)">
                 <option value="">Select line item</option>
@@ -82,7 +82,7 @@
 
         <div>
             <label for="currency" class="f-label">Currency <span class="f-required">*</span></label>
-            <select name="currency" id="currency" class="tom-select f-input @error('currency') border-red-400 @enderror" required>
+            <select name="currency" id="currency" class="tom-select f-input @error('currency') border-red-400 @enderror" data-placeholder="Select currency" required>
                 @foreach ($currencies as $code => $label)
                     <option value="{{ $code }}" @selected(old('currency', $expense?->currency ?? 'GBP') === $code)>{{ $label }}</option>
                 @endforeach
@@ -110,7 +110,8 @@
                 <label for="transfer_from_office_id" class="f-label">Transfer from <span class="f-required">*</span></label>
                 <select name="transfer_from_office_id" id="transfer_from_office_id"
                         :disabled="!isTransfer()"
-                        class="f-input @error('transfer_from_office_id') border-red-400 @enderror">
+                        class="tom-select f-input @error('transfer_from_office_id') border-red-400 @enderror"
+                        data-placeholder="Select office">
                     <option value="">Select office</option>
                     @foreach ($offices as $office)
                         <option value="{{ $office->id }}" @selected((int) old('transfer_from_office_id', $expense?->transfer_from_office_id) === (int) $office->id)>{{ $office->name }}</option>
@@ -124,7 +125,8 @@
                 <label for="transfer_to_office_id" class="f-label">Transfer to <span class="f-required">*</span></label>
                 <select name="transfer_to_office_id" id="transfer_to_office_id"
                         :disabled="!isTransfer()"
-                        class="f-input @error('transfer_to_office_id') border-red-400 @enderror">
+                        class="tom-select f-input @error('transfer_to_office_id') border-red-400 @enderror"
+                        data-placeholder="Select office">
                     <option value="">Select office</option>
                     @foreach ($offices as $office)
                         <option value="{{ $office->id }}" @selected((int) old('transfer_to_office_id', $expense?->transfer_to_office_id) === (int) $office->id)>{{ $office->name }}</option>
@@ -137,28 +139,25 @@
             <p class="sm:col-span-2 text-[11px] text-slate-400">Internal transfers do not use payment method — specify from and to office.</p>
         </div>
 
-        <template x-if="!isTransfer()">
-            <div>
-                <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
-                <select name="settlement" id="settlement" class="f-input @error('settlement') border-red-400 @enderror" required
-                        @change="settlementValue = $event.target.value">
-                    @foreach ($settlements as $value => $label)
-                        <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-                <p class="f-hint" x-show="categoryType && !allowsNetted()">Netted from payout applies only to operating expenses.</p>
-                @error('settlement')
-                    <p class="f-error">{{ $message }}</p>
-                @enderror
-            </div>
-        </template>
-        <template x-if="isTransfer()">
-            <div>
-                <label class="f-label">Settlement</label>
-                <p class="f-input bg-slate-50 dark:bg-slate-800 text-slate-600">Cash out (fixed for transfers)</p>
-                <input type="hidden" name="settlement" value="cash_out">
-            </div>
-        </template>
+        <div x-show="!isTransfer()" x-cloak>
+            <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
+            <select name="settlement" id="settlement" class="tom-select f-input @error('settlement') border-red-400 @enderror" data-placeholder="Select settlement" required
+                    :disabled="isTransfer()"
+                    @change="settlementValue = $event.target.value">
+                @foreach ($settlements as $value => $label)
+                    <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <p class="f-hint" x-show="categoryType && !allowsNetted()">Netted from payout applies only to operating expenses.</p>
+            @error('settlement')
+                <p class="f-error">{{ $message }}</p>
+            @enderror
+        </div>
+        <div x-show="isTransfer()" x-cloak>
+            <label class="f-label">Settlement</label>
+            <p class="f-input bg-slate-50 dark:bg-slate-800 text-slate-600">Cash out (fixed for transfers)</p>
+            <input type="hidden" name="settlement" value="cash_out" :disabled="!isTransfer()">
+        </div>
 
         <div x-show="isNettedOpex()" x-cloak class="sm:col-span-2 grid sm:grid-cols-2 gap-4 rounded-xl border border-accent-200/60 dark:border-accent-800/40 bg-accent-50/40 dark:bg-accent-900/10 p-4">
             <p class="sm:col-span-2 text-[12px] font-medium text-accent-700 dark:text-accent-300">Netted from marketplace payout</p>
@@ -166,7 +165,8 @@
                 <label for="payout_channel" class="f-label">Marketplace / processor <span class="f-required">*</span></label>
                 <select name="payout_channel" id="payout_channel"
                         :disabled="!isNettedOpex()"
-                        class="f-input @error('payout_channel') border-red-400 @enderror">
+                        class="tom-select f-input @error('payout_channel') border-red-400 @enderror"
+                        data-placeholder="Select marketplace">
                     <option value="">— Select —</option>
                     @foreach (($payoutChannels ?? []) as $code => $label)
                         <option value="{{ $code }}" @selected(old('payout_channel', $expense?->payout_channel) === $code)>{{ $label }}</option>
@@ -205,7 +205,8 @@
                 <span class="f-required" x-show="paymentRequired()">*</span>
             </label>
             <select name="payment_method" id="payment_method"
-                    class="f-input @error('payment_method') border-red-400 @enderror"
+                    class="tom-select f-input @error('payment_method') border-red-400 @enderror"
+                    data-placeholder="Select method"
                     :disabled="!officeId || isTransfer() || isNettedOpex()"
                     :required="paymentRequired()">
                 <option value="">— Select method —</option>
@@ -258,7 +259,8 @@
         <div x-show="isRecovery()" x-cloak class="sm:col-span-2">
             <label for="related_expense_id" class="f-label">Link to original expense <span class="f-required">*</span></label>
             <select name="related_expense_id" id="related_expense_id"
-                    class="f-input @error('related_expense_id') border-red-400 @enderror"
+                    class="tom-select f-input @error('related_expense_id') border-red-400 @enderror"
+                    data-placeholder="Select original payment"
                     :disabled="!isRecovery()"
                     :required="isRecovery()">
                 <option value="">— Select original payment —</option>

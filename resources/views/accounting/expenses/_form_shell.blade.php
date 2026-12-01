@@ -63,6 +63,21 @@
             }
             window.location = @js($formBaseUrl) + '?acc_office_id=' + this.officeId;
         },
+        setSelectValue(el, value) {
+            if (!el) {
+                return;
+            }
+            const next = value || '';
+            if (el.tomselect) {
+                if (next) {
+                    el.tomselect.setValue(next, true);
+                } else {
+                    el.tomselect.clear(true);
+                }
+            } else {
+                el.value = next;
+            }
+        },
         syncSettlementOptions() {
             const sel = document.getElementById('settlement');
             if (!sel) return;
@@ -74,34 +89,92 @@
             } else {
                 netted.disabled = true;
                 netted.hidden = true;
-                if (sel.value === 'netted_from_payout') {
-                    sel.value = 'cash_out';
+                const current = sel.tomselect ? sel.tomselect.getValue() : sel.value;
+                if (current === 'netted_from_payout') {
+                    this.setSelectValue(sel, 'cash_out');
+                    this.settlementValue = 'cash_out';
                 }
+            }
+            if (sel.tomselect) {
+                try {
+                    sel.tomselect.sync();
+                } catch (_) {}
+            }
+        },
+        syncExpenseTomSelectState() {
+            const toggles = [
+                ['category_id', () => !this.officeId],
+                ['transfer_from_office_id', () => !this.isTransfer()],
+                ['transfer_to_office_id', () => !this.isTransfer()],
+                ['settlement', () => this.isTransfer()],
+                ['payout_channel', () => !this.isNettedOpex()],
+                ['payment_method', () => !this.officeId || this.isTransfer() || this.isNettedOpex()],
+                ['related_expense_id', () => !this.isRecovery()],
+            ];
+            toggles.forEach(([id, isDisabled]) => {
+                const el = document.getElementById(id);
+                if (!el?.tomselect) {
+                    return;
+                }
+                if (isDisabled()) {
+                    el.tomselect.disable();
+                } else {
+                    el.tomselect.enable();
+                }
+            });
+        },
+        initExpenseFormSelects() {
+            if (typeof window.refreshTomSelectIn === 'function') {
+                window.refreshTomSelectIn(this.$el);
+            }
+            const office = document.getElementById('acc_office_id');
+            if (office?.tomselect) {
+                office.tomselect.on('change', () => this.changeOffice());
+            }
+            const cat = document.getElementById('category_id');
+            if (cat?.tomselect) {
+                cat.tomselect.on('change', () => this.applyCategoryMeta(cat));
+            }
+            const settlement = document.getElementById('settlement');
+            if (settlement?.tomselect) {
+                settlement.tomselect.on('change', (val) => {
+                    this.settlementValue = val || 'cash_out';
+                    this.syncExpenseTomSelectState();
+                });
             }
         },
         applyCategoryMeta(el) {
             const opt = el.options[el.selectedIndex];
             if (!opt || !opt.value) {
                 this.categoryType = '';
+                this.syncExpenseTomSelectState();
                 return;
             }
             this.categoryType = opt.dataset.type || 'opex';
             const settlementEl = document.getElementById('settlement');
             if (settlementEl) {
+                let nextSettlement = settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value;
                 if (opt.dataset.settlement && this.allowsNetted()) {
-                    settlementEl.value = opt.dataset.settlement;
+                    nextSettlement = opt.dataset.settlement;
                 } else if (!this.allowsNetted()) {
-                    settlementEl.value = 'cash_out';
+                    nextSettlement = 'cash_out';
                 }
-                this.settlementValue = settlementEl.value;
+                this.setSelectValue(settlementEl, nextSettlement);
+                this.settlementValue = settlementEl.tomselect ? settlementEl.tomselect.getValue() : settlementEl.value;
             }
             this.syncSettlementOptions();
             const pm = document.getElementById('payment_method');
             if (pm && !this.isTransfer() && this.savedPaymentMethod && this.methodsForOffice()[this.savedPaymentMethod]) {
-                pm.value = this.savedPaymentMethod;
+                this.setSelectValue(pm, this.savedPaymentMethod);
             } else if (pm && this.isTransfer()) {
-                pm.value = '';
+                this.setSelectValue(pm, '');
             }
+            if (pm?.tomselect) {
+                try {
+                    pm.tomselect.sync();
+                } catch (_) {}
+            }
+            this.$nextTick(() => this.syncExpenseTomSelectState());
         },
         methodsForOffice() {
             if (! this.officeId) return {};
@@ -137,7 +210,18 @@
         }
     }"
       @submit="syncAttachmentsBeforeSubmit()"
-      x-init="$nextTick(() => { const c = document.getElementById('category_id'); if (c && c.value) applyCategoryMeta(c); else syncSettlementOptions(); })">
+      x-init="
+        $nextTick(() => {
+          initExpenseFormSelects();
+          const c = document.getElementById('category_id');
+          if (c && c.value) applyCategoryMeta(c);
+          else syncSettlementOptions();
+          syncExpenseTomSelectState();
+        });
+        $watch('categoryType', () => $nextTick(() => syncExpenseTomSelectState()));
+        $watch('settlementValue', () => $nextTick(() => syncExpenseTomSelectState()));
+        $watch('originalAmount', () => $nextTick(() => syncExpenseTomSelectState()));
+      ">
     @csrf
     @if (! empty($formMethod) && strtoupper($formMethod) !== 'POST')
         @method($formMethod)
