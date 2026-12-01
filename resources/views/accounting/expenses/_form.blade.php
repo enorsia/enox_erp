@@ -98,8 +98,8 @@
                    value="{{ old('original_amount', $expense?->original_amount) }}"
                    x-on:input="originalAmount = $event.target.value"
                    class="f-input font-mono @error('original_amount') border-red-400 @enderror"/>
-            <p class="f-hint" x-show="['deposit', 'advance'].includes(categoryType)">Use a negative amount for recovery or refund; link the original payment below.</p>
-            <p class="f-hint" x-show="!['deposit', 'advance'].includes(categoryType)">Negative values allowed for refunds or credits where applicable.</p>
+            <p class="f-hint" x-show="['deposit', 'advance', 'opex'].includes(categoryType)">Use a negative amount for refund or credit; link the original expense below.</p>
+            <p class="f-hint" x-show="!['deposit', 'advance', 'opex'].includes(categoryType)">Negative values allowed for refunds or credits where applicable.</p>
             @error('original_amount')
                 <p class="f-error">{{ $message }}</p>
             @enderror
@@ -140,7 +140,8 @@
         <template x-if="!isTransfer()">
             <div>
                 <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
-                <select name="settlement" id="settlement" class="f-input @error('settlement') border-red-400 @enderror" required>
+                <select name="settlement" id="settlement" class="f-input @error('settlement') border-red-400 @enderror" required
+                        @change="settlementValue = $event.target.value">
                     @foreach ($settlements as $value => $label)
                         <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
                     @endforeach
@@ -159,6 +160,45 @@
             </div>
         </template>
 
+        <div x-show="isNettedOpex()" x-cloak class="sm:col-span-2 grid sm:grid-cols-2 gap-4 rounded-xl border border-accent-200/60 dark:border-accent-800/40 bg-accent-50/40 dark:bg-accent-900/10 p-4">
+            <p class="sm:col-span-2 text-[12px] font-medium text-accent-700 dark:text-accent-300">Netted from marketplace payout</p>
+            <div>
+                <label for="payout_channel" class="f-label">Marketplace / processor <span class="f-required">*</span></label>
+                <select name="payout_channel" id="payout_channel"
+                        :disabled="!isNettedOpex()"
+                        class="f-input @error('payout_channel') border-red-400 @enderror">
+                    <option value="">— Select —</option>
+                    @foreach (($payoutChannels ?? []) as $code => $label)
+                        <option value="{{ $code }}" @selected(old('payout_channel', $expense?->payout_channel) === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('payout_channel')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+            <div>
+                <label for="payout_period" class="f-label">Settlement period <span class="f-required">*</span></label>
+                <input type="month" name="payout_period" id="payout_period"
+                       :disabled="!isNettedOpex()"
+                       value="{{ old('payout_period', $expense?->payout_period?->format('Y-m')) }}"
+                       class="f-input @error('payout_period') border-red-400 @enderror"/>
+                @error('payout_period')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="sm:col-span-2">
+                <label for="payout_reference" class="f-label">Settlement / statement ref <span class="f-required">*</span></label>
+                <input type="text" name="payout_reference" id="payout_reference" maxlength="255"
+                       :disabled="!isNettedOpex()"
+                       value="{{ old('payout_reference', $expense?->payout_reference) }}"
+                       placeholder="Statement ID, payout ref, settlement batch"
+                       class="f-input @error('payout_reference') border-red-400 @enderror"/>
+                @error('payout_reference')
+                    <p class="f-error">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
+
         <div x-show="!isTransfer()" x-cloak>
             <label for="payment_method" class="f-label">
                 Payment method
@@ -166,14 +206,15 @@
             </label>
             <select name="payment_method" id="payment_method"
                     class="f-input @error('payment_method') border-red-400 @enderror"
-                    :disabled="!officeId || isTransfer()"
+                    :disabled="!officeId || isTransfer() || isNettedOpex()"
                     :required="paymentRequired()">
                 <option value="">— Select method —</option>
                 <template x-for="[code, label] in Object.entries(methodsForOffice())" :key="code">
                     <option :value="code" x-text="label" :selected="code === savedPaymentMethod"></option>
                 </template>
             </select>
-            <p class="f-hint" x-show="!officeId">Select an office first to see payment methods.</p>
+            <p class="f-hint" x-show="isNettedOpex()">Not used when netted from payout — use marketplace fields above.</p>
+            <p class="f-hint" x-show="!officeId && !isNettedOpex()">Select an office first to see payment methods.</p>
             @error('payment_method')
                 <p class="f-error">{{ $message }}</p>
             @enderror
@@ -215,7 +256,7 @@
         </div>
 
         <div x-show="isRecovery()" x-cloak class="sm:col-span-2">
-            <label for="related_expense_id" class="f-label">Link to original payment <span class="f-required">*</span></label>
+            <label for="related_expense_id" class="f-label">Link to original expense <span class="f-required">*</span></label>
             <select name="related_expense_id" id="related_expense_id"
                     class="f-input @error('related_expense_id') border-red-400 @enderror"
                     :disabled="!isRecovery()"

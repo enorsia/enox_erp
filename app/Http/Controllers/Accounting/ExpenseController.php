@@ -413,6 +413,7 @@ class ExpenseController extends Controller
             'paymentMethodsByOffice' => config('accounting.payment_methods', []),
             'expenseTypes' => config('accounting.expense_types', []),
             'expenseEntryRules' => config('accounting.expense_entry_rules', []),
+            'payoutChannels' => config('accounting.payout_channels', []),
             'recoveryCandidates' => $officeId !== null
                 ? $this->recoveryLinkCandidates($officeId, null)
                 : [],
@@ -424,7 +425,7 @@ class ExpenseController extends Controller
      */
     private function recoveryLinkCandidates(int $officeId, ?int $excludeExpenseId): array
     {
-        $types = ['deposit', 'advance'];
+        $types = ['deposit', 'advance', 'opex'];
 
         return AccExpense::query()
             ->with('category')
@@ -471,6 +472,9 @@ class ExpenseController extends Controller
             'transfer_from_office_id' => ['nullable', 'integer', Rule::exists('acc_offices', 'id')],
             'transfer_to_office_id' => ['nullable', 'integer', Rule::exists('acc_offices', 'id')],
             'related_expense_id' => ['nullable', 'integer', Rule::exists('acc_expenses', 'id')],
+            'payout_channel' => ['nullable', 'string', 'max:40'],
+            'payout_period' => ['nullable', 'date'],
+            'payout_reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'max:10240'],
@@ -578,11 +582,12 @@ class ExpenseController extends Controller
         }
 
         $relatedExpenseId = $validated['related_expense_id'] ?? null;
-        if (in_array($category->type, ['deposit', 'advance'], true)) {
+        $recoveryTypes = ['deposit', 'advance', 'opex'];
+        if (in_array($category->type, $recoveryTypes, true)) {
             if ($amount < 0) {
                 if (! $relatedExpenseId) {
                     throw ValidationException::withMessages([
-                        'related_expense_id' => 'Link the original deposit or advance payment for recovery entries.',
+                        'related_expense_id' => 'Link the original payment this refund or credit reverses.',
                     ]);
                 }
 
@@ -608,6 +613,33 @@ class ExpenseController extends Controller
             }
         } else {
             $relatedExpenseId = null;
+        }
+
+        $payoutChannel = null;
+        $payoutPeriod = null;
+        $payoutReference = null;
+        $isNettedOpex = $category->type === 'opex' && $validated['settlement'] === 'netted_from_payout';
+        if ($isNettedOpex) {
+            $allowedChannels = array_keys(config('accounting.payout_channels', []));
+            $payoutChannel = trim((string) ($validated['payout_channel'] ?? ''));
+            if ($payoutChannel === '' || ! in_array($payoutChannel, $allowedChannels, true)) {
+                throw ValidationException::withMessages([
+                    'payout_channel' => 'Select the marketplace or processor for this netted deduction.',
+                ]);
+            }
+            if (empty($validated['payout_period'])) {
+                throw ValidationException::withMessages([
+                    'payout_period' => 'Settlement period is required for netted from payout.',
+                ]);
+            }
+            $payoutPeriod = Carbon::parse($validated['payout_period'])->startOfMonth()->toDateString();
+            $payoutReference = trim((string) ($validated['payout_reference'] ?? ''));
+            if ($payoutReference === '') {
+                throw ValidationException::withMessages([
+                    'payout_reference' => 'Settlement or statement reference is required.',
+                ]);
+            }
+            $paymentMethod = '';
         }
 
         $amounts = $this->expenseService->computeAmounts(
@@ -637,6 +669,9 @@ class ExpenseController extends Controller
             'transfer_from_office_id' => $transferFromId,
             'transfer_to_office_id' => $transferToId,
             'related_expense_id' => $relatedExpenseId,
+            'payout_channel' => $payoutChannel,
+            'payout_period' => $payoutPeriod,
+            'payout_reference' => $payoutReference,
             'notes' => $validated['notes'] ?? null,
             'source' => $expense?->source ?? 'manual',
             'source_ref' => $expense?->source_ref,

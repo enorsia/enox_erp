@@ -47,6 +47,16 @@ return [
         'netted_from_payout' => 'Netted from payout',
     ],
 
+    // Marketplace / processor for opex netted from payout (fees deducted on settlement).
+    'payout_channels' => [
+        'amazon' => 'Amazon',
+        'debenhams' => 'Debenhams',
+        'worldpay' => 'Worldpay',
+        'ebay' => 'eBay',
+        'etsy' => 'Etsy',
+        'other' => 'Other marketplace',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Manual expense entry rules by category transaction type
@@ -57,6 +67,7 @@ return [
             'allow_netted_settlement' => true,
             'require_payment_method' => false,
             'require_reference' => false,
+            'allow_recovery_link' => true,
         ],
         'capex' => [
             'allow_netted_settlement' => false,

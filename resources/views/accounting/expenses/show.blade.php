@@ -81,12 +81,14 @@
                 </div>
 
                 @php
+                    $payoutChannels = config('accounting.payout_channels', []);
                     $hasTypeDetails = $expense->tax_period
                         || $expense->po_number
                         || $expense->asset_reference
                         || $expense->counterparty
                         || $expense->transfer_from_office_id
-                        || $expense->related_expense_id;
+                        || $expense->related_expense_id
+                        || $expense->payout_channel;
                 @endphp
                 @if ($hasTypeDetails)
                     <div class="section-card">
@@ -106,6 +108,20 @@
                             @endif
                             @if ($expense->transferFromOffice && $expense->transferToOffice)
                                 <div class="flex gap-2"><dt class="text-slate-400 shrink-0">Transfer</dt><dd>{{ $expense->transferFromOffice->name }} → {{ $expense->transferToOffice->name }}</dd></div>
+                            @endif
+                            @if ($expense->payout_channel)
+                                <div class="flex gap-2 flex-wrap gap-y-1">
+                                    <dt class="text-slate-400 shrink-0">Netted payout</dt>
+                                    <dd>
+                                        <span class="font-medium">{{ $payoutChannels[$expense->payout_channel] ?? $expense->payout_channel }}</span>
+                                        @if ($expense->payout_period)
+                                            <span class="text-slate-500"> · {{ $expense->payout_period->format('F Y') }}</span>
+                                        @endif
+                                        @if ($expense->payout_reference)
+                                            <span class="text-slate-500"> · <code class="font-mono text-[12px]">{{ $expense->payout_reference }}</code></span>
+                                        @endif
+                                    </dd>
+                                </div>
                             @endif
                             @if ($expense->relatedExpense)
                                 <div class="flex gap-2 items-center flex-wrap gap-y-1">

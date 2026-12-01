@@ -17,7 +17,9 @@
         officeId: @js($officeFilter !== null ? (string) $officeFilter : ''),
         categoryType: @js($initialCategoryType ?? ''),
         originalAmount: @js((string) old('original_amount', $expense?->original_amount ?? '')),
+        settlementValue: @js(old('settlement', $expense?->settlement ?? 'cash_out')),
         expenseTypes: @js($expenseTypes ?? []),
+        payoutChannels: @js($payoutChannels ?? []),
         entryRules: @js($expenseEntryRules ?? []),
         recoveryCandidates: @js($recoveryCandidates ?? []),
         officeCodesById: @js($officeCodesById ?? []),
@@ -35,8 +37,11 @@
         isTransfer() {
             return this.categoryType === 'transfer';
         },
+        isNettedOpex() {
+            return this.categoryType === 'opex' && this.settlementValue === 'netted_from_payout';
+        },
         isRecovery() {
-            if (! ['deposit', 'advance'].includes(this.categoryType)) {
+            if (! ['deposit', 'advance', 'opex'].includes(this.categoryType)) {
                 return false;
             }
             const val = parseFloat(this.originalAmount);
@@ -49,7 +54,7 @@
             return !!this.rules().require_reference;
         },
         paymentRequired() {
-            return !!this.rules().require_payment_method && !this.isTransfer();
+            return !!this.rules().require_payment_method && !this.isTransfer() && !this.isNettedOpex();
         },
         changeOffice() {
             if (! this.officeId) {
@@ -81,10 +86,14 @@
                 return;
             }
             this.categoryType = opt.dataset.type || 'opex';
-            if (opt.dataset.settlement && this.allowsNetted()) {
-                document.getElementById('settlement').value = opt.dataset.settlement;
-            } else if (!this.allowsNetted()) {
-                document.getElementById('settlement').value = 'cash_out';
+            const settlementEl = document.getElementById('settlement');
+            if (settlementEl) {
+                if (opt.dataset.settlement && this.allowsNetted()) {
+                    settlementEl.value = opt.dataset.settlement;
+                } else if (!this.allowsNetted()) {
+                    settlementEl.value = 'cash_out';
+                }
+                this.settlementValue = settlementEl.value;
             }
             this.syncSettlementOptions();
             const pm = document.getElementById('payment_method');
