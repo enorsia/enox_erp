@@ -1,0 +1,1581 @@
+{
+  "BD": [
+    {
+      "name": "Rent",
+      "children": [
+        {
+          "name": "Office Building",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Utilities",
+      "children": [
+        {
+          "name": "Electricity bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Gas",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Generator feul",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Travel & Transport",
+      "children": [
+        {
+          "name": "Petrol & Gas Car #: 42-8595 (Mr. Tanvir)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Petrol & Gas Car #: 45-8109",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Tour & Travelling",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Car Paper Renewal",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Conveyance Bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Vehicle Rent",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "International Travel & Transport",
+      "children": [
+        {
+          "name": "Air travel",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Food & Stay",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Conveyance Bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Entertainment Exps.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Brand Promotion & Marketing Expenses",
+      "children": [
+        {
+          "name": "Photography & Video Shoot",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Bank Commission Charges",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Sample Development Exps.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Consultancy fee",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Promotion & Marketing Exps.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Banners & Sign Boards",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Fabric Purchase",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Communication Expenses",
+      "children": [
+        {
+          "name": "Internet Bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Repair & Maintinance",
+      "children": [
+        {
+          "name": "R&Maint. Car #: 42-8595 (Mr. Tanvir)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "R&Maint. Car #: 20-4750 #: 42-8109",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "R&Maint. Generator",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Electrical/Equipment",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Furniture",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Office Equipment,Spare Parts & Tools",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Network Infrastructure/Security",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Labour Bill/ Carrying Charges",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Over time Office Staff/Eid Duty",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Interior Decoration/Paint Work",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Medical Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Misc. Expenses",
+      "children": [
+        {
+          "name": "Printing & Stationery",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Cleaning & Toileteries",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "I.T Accessories",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "I.T Services Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Licence, Registration & Renewals - General",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Work Permit Expenses (Foreigner)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Income Tax Expenses",
+          "children": [],
+          "type": "tax",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Electric Goods",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Courier Charges",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Gift Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Workshop, Training & Seminar Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Fee & Subscription",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Misc. & General Expenses Holiday Allowance",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Depriciation Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Food & Refreshment",
+      "children": [
+        {
+          "name": "Lunch/Iftaar Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Evening Nashta/Tiffin & Snacks",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Driver's food bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Entertainment Exps.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Crockery & Cutlaries for office",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Others food bill",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Fooding Exps. Management Dining",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    }
+  ],
+  "UK": [
+    {
+      "name": "Photoshoot",
+      "children": [
+        {
+          "name": "Mohammad Ryhan Consultant",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Others",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "WGSN",
+      "children": [
+        {
+          "name": "Annual Subscription fee GBP /-",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Digital Marketing",
+      "children": [
+        {
+          "name": "All Ads",
+          "children": [
+            {
+              "name": "Google Ads",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": true,
+              "leaf": true
+            },
+            {
+              "name": "Meta Ads",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": true,
+              "leaf": true
+            },
+            {
+              "name": "Amazon Ads UK",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Amazon Ads EU",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Debenhams Ads",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "TIK TOK Ads",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "TEMU Ads",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "CMG (Print & Virtual Ads)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            }
+          ],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false
+        },
+        {
+          "name": "All Others",
+          "children": [
+            {
+              "name": "Cloud flare US",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Web Hostgator.com",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "CLAUDE AI Tools",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "FLORA AI Tools",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Collaborators",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Influencers Payments",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Shoptimised Exps.",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "I-Sharify (Amz )",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "AWIN",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "REACH",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Re-Fashion",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Mr. Wasiq (Social Media)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "KLAVIYO INC. US (Tools)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "SMS/Email Marketing",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "PADDLE.NET Annual fee webhosting",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Mics. Software & Tools(GS1)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Anthropic Claude",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Curser AI Powered",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            }
+          ],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Rent Security Advance",
+      "children": [
+        {
+          "name": "Rent 1,250/- Adv. 1,000/- in GBP Rest House",
+          "children": [],
+          "type": "deposit",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "1 month Rent GBP 5,875/- 3 month Adv Rent @ GBP8,250 per month (24,750/- Increased 27,225/-) VAT Incl.",
+          "children": [],
+          "type": "deposit",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Fee & Subscription",
+      "children": [
+        {
+          "name": "Amazon Business Account",
+          "children": [
+            {
+              "name": "Net Exps, (Com. Fee & others) UK",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Net Exps, (Com. Fee & others) EU",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            }
+          ],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false
+        },
+        {
+          "name": "Debenhams Account (as in sheet: also holds the items below it)",
+          "children": [
+            {
+              "name": "Commission on Sales",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Refund Charges, Monthly fee",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "TEMU",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "SPARTOO",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "KLARNA Charges",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Paypal Fee Exps.",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "netted_from_payout",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "The BEANS Group (STUDENT BEANS)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Financial Services (PRIMERA ACCOUNTANT)",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "Worldpay Subscription & monthly fee",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": true,
+              "is_system_fed": false,
+              "leaf": true
+            },
+            {
+              "name": "(LCCI) LONDON CHAMBER OF COMMERCE FEE",
+              "children": [],
+              "type": "opex",
+              "default_settlement": "cash_out",
+              "is_recurring": false,
+              "is_system_fed": false,
+              "leaf": true
+            }
+          ],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "ASSETS",
+      "children": [
+        {
+          "name": "Furniture & Fixtures",
+          "children": [],
+          "type": "capex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "I T Equipment",
+      "children": [
+        {
+          "name": "Black/White PRINTER+Padestal Fan",
+          "children": [],
+          "type": "capex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Cell Phone",
+          "children": [],
+          "type": "capex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Office Equipment",
+      "children": [
+        {
+          "name": "Fan, Iron, Iron Stand, Micro Wave, Fridge (Rest House)",
+          "children": [],
+          "type": "capex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Photo Shoot Equipments",
+          "children": [],
+          "type": "capex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Mics. Equipments & Other Exps.",
+      "children": [
+        {
+          "name": "VERISURE Security Monthly Installment",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "ABDUTE FIRE PROTECTION",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "BEAVER HOUSE Service",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Electricity Bill",
+      "children": [
+        {
+          "name": "SOFA BESPOKE LTD.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Electric Repair & Maint.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Apartment 7-School road",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Travel & Transport",
+      "children": [
+        {
+          "name": "Local Travel",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Enorsia Uber Service",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Food/Lodging/Travel etc. (Aftab/Tanvir)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Air ticket (Aftab)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Food Supplies",
+      "children": [
+        {
+          "name": "Grocery n Food Supplies (Tesco)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Misc. OFFICE/REST HOUSE items",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Labour Charges",
+      "children": [
+        {
+          "name": "Janitorial Services",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Carriage Exps. For Stock / Scrap",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Mr. Nadeem Khan (Advance)Deductable",
+          "children": [],
+          "type": "advance",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Loading/Unloading n Warehouse Labour tasks",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Mr. Umair Syed",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Mr. Fayyaz",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Misc. Expenses",
+      "children": [
+        {
+          "name": "Misc. items Printer Cartage",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Stationery Items",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Income Tax 2024",
+          "children": [],
+          "type": "tax",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "VAT",
+          "children": [],
+          "type": "tax",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Samples Purchased from UK",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Insurance (UMBRELLA)",
+      "children": [
+        {
+          "name": "Annual Payment",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Bank Charges",
+      "children": [
+        {
+          "name": "Merchandise A/c",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Business Account",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "World Pay Service Charges",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "American Express Card",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Communication Expenses",
+      "children": [
+        {
+          "name": "Tele & Internet Expenses",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "T.V License Fee",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Paypal Telcom Exps.",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "3 Mobile SIMs (CEO, MD Sir & Pasha Sir)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": true,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Delivery, Postcode API (4100 Look Ups)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Courier Charges",
+      "children": [
+        {
+          "name": "DPD Invoice",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "FEDEX Charges Air ships",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "DHL Parcel Service",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Brooklyn (NEXTEX LTD)",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "PFD -BD Docs",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Royal Mail",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        },
+        {
+          "name": "Customer's Return Shipping",
+          "children": [],
+          "type": "opex",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    },
+    {
+      "name": "Lloyds Bank (Merchant Account)",
+      "children": [
+        {
+          "name": "Amount Transferred from Business Account",
+          "children": [],
+          "type": "transfer",
+          "default_settlement": "cash_out",
+          "is_recurring": false,
+          "is_system_fed": false,
+          "leaf": true
+        }
+      ],
+      "type": "opex",
+      "default_settlement": "cash_out",
+      "is_recurring": false,
+      "is_system_fed": false
+    }
+  ]
+}

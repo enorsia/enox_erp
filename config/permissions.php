@@ -17,6 +17,7 @@ return [
         'resources' => [
             'accounting' => [
                 'offices' => 'Offices',
+                'expense_categories' => 'Expense Categories',
             ],
             'ecommerce' => [
                 'wh_stock_in_out' => 'WH Stock In/Out',
@@ -146,6 +147,10 @@ return [
         // ACCOUNTING MODULE
         'accounting' => [
             'offices' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system'],
+            ],
+            'expense_categories' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system'],
             ],

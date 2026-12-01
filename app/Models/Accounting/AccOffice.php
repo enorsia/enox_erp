@@ -2,6 +2,7 @@
 
 namespace App\Models\Accounting;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,6 +32,18 @@ class AccOffice extends Model
     public function isSystem(): bool
     {
         return in_array($this->code, config('accounting.system_office_codes', []), true);
+    }
+
+    public function acceptsExpenseCategories(): bool
+    {
+        return in_array($this->code, config('accounting.expense_category_office_codes', []), true);
+    }
+
+    public static function forExpenseCategories(): Builder
+    {
+        return static::query()
+            ->whereIn('code', config('accounting.expense_category_office_codes', []))
+            ->orderBy('code');
     }
 
     public function hasChildren(): bool

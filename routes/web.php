@@ -27,6 +27,7 @@ use App\Http\Controllers\EcommerceRankingProductsController;
 use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
+use App\Http\Controllers\Accounting\ExpenseCategoryController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
 
@@ -58,6 +59,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::resource('offices', OfficeController::class)
             ->parameters(['offices' => 'office']);
+        Route::resource('expense-categories', ExpenseCategoryController::class)
+            ->parameters(['expense-categories' => 'expenseCategory']);
     });
     Route::resource('activity-logs', ActivityLogController::class)->only(['index', 'show']);
     Route::get('ecom-activity', [EcomActivityController::class, 'index'])->name('ecom-activity.index');
