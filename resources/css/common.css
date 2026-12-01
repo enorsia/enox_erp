@@ -622,16 +622,47 @@ button {
     width: 100%;
 }
 
+.ts-wrapper.single {
+    position: relative;
+    padding: 0 !important;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+}
+
+.ts-wrapper.single::after {
+    content: '';
+    position: absolute;
+    right: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 12px;
+    height: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.ts-wrapper.single.plugin-clear_button::after {
+    right: 1.75rem;
+}
+
+.dark .ts-wrapper.single::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
 .ts-wrapper:not(.multi) .ts-control {
-    min-height: 2.05rem !important;
+    /* min-height: 2.05rem !important;
     height: 2.05rem !important;
-    max-height: 2.05rem !important;
-    padding: 0.4rem 0.75rem !important;
+    max-height: 2.05rem !important; */
+    padding: 0.5rem 0.75rem !important;
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
     border-radius: 0.5rem !important;
-    border: 1px solid #e2e8f0 !important;
-    background: #fff !important;
+    border: none !important;
+    background: transparent !important;
     color: #334155 !important;
     box-shadow: none !important;
     font-family: 'DM Sans', sans-serif;
@@ -689,7 +720,6 @@ button {
     cursor: text;
 }
 
-.ts-wrapper .ts-control > [data-value],
 .ts-wrapper:not(.multi) .ts-control > input {
     white-space: nowrap !important;
     overflow: hidden !important;
@@ -699,8 +729,35 @@ button {
     max-width: 100% !important;
 }
 
+.ts-wrapper.single .ts-control > .item,
 .ts-wrapper.single .ts-control > [data-value] {
-    max-width: calc(100% - 1.25rem);
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 1.75rem) !important;
+}
+
+.ts-wrapper.single.has-items:not(.input-active) .ts-control > input {
+    width: 0 !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 0 !important;
+}
+
+.ts-wrapper.single.input-active.dropdown-active .ts-control > .item,
+.ts-wrapper.single.input-active.dropdown-active .ts-control > [data-value] {
+    display: none !important;
+}
+
+.ts-wrapper.single.input-active.dropdown-active .ts-control > input {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 1.75rem) !important;
 }
 
 .ts-wrapper.multi.has-items .ts-control > .item,

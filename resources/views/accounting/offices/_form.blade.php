@@ -46,7 +46,7 @@
 
         <div>
             <label for="currency" class="f-label">Currency <span class="f-required">*</span></label>
-            <select name="currency" id="currency" class="f-input @error('currency') border-red-400 @enderror" required @disabled($readOnly)>
+            <select name="currency" id="currency" class="tom-select f-input @error('currency') border-red-400 @enderror" required @disabled($readOnly)>
                 @foreach ($currencies as $code => $label)
                     <option value="{{ $code }}" @selected(old('currency', $office->currency ?? 'GBP') === $code)>{{ $label }}</option>
                 @endforeach
