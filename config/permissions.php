@@ -20,6 +20,7 @@ return [
                 'expense_categories' => 'Expense Categories',
                 'fx_rates' => 'FX Rates',
                 'expenses' => 'Expenses',
+                'assets' => 'Fixed assets',
             ],
             'ecommerce' => [
                 'wh_stock_in_out' => 'WH Stock In/Out',
@@ -162,7 +163,11 @@ return [
             ],
             'expenses' => [
                 'guard' => 'web',
-                'actions' => ['index', 'create', 'edit', 'show', 'delete'],
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'capitalize'],
+            ],
+            'assets' => [
+                'guard' => 'web',
+                'actions' => ['index', 'show', 'post_depreciation'],
             ],
         ],
 

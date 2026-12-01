@@ -47,6 +47,13 @@ return [
         'netted_from_payout' => 'Netted from payout',
     ],
 
+    'depreciation_system_category_name' => 'Depreciation expense (system)',
+
+    'depreciation_schedule' => [
+        'timezone' => env('ACCOUNTING_SCHEDULE_TZ', 'Europe/London'),
+        'enabled' => (bool) env('ACCOUNTING_DEPRECIATION_SCHEDULE', true),
+    ],
+
     // Marketplace / processor for opex netted from payout (fees deducted on settlement).
     'payout_channels' => [
         'amazon' => 'Amazon',

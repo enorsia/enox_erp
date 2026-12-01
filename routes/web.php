@@ -28,6 +28,7 @@ use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\Accounting\ExpenseCategoryController;
+use App\Http\Controllers\Accounting\AssetController;
 use App\Http\Controllers\Accounting\ExpenseController;
 use App\Http\Controllers\Accounting\FxRateController;
 use App\Http\Controllers\Accounting\OfficeController;
@@ -71,8 +72,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
             ->name('expenses.attachments.download');
         Route::delete('expenses/{expense}/attachments/{attachment}', [ExpenseController::class, 'destroyAttachment'])
             ->name('expenses.attachments.destroy');
+        Route::post('expenses/{expense}/capitalize', [ExpenseController::class, 'capitalize'])
+            ->name('expenses.capitalize');
         Route::resource('expenses', ExpenseController::class)
             ->parameters(['expenses' => 'expense']);
+        Route::get('assets/post-depreciation', [AssetController::class, 'postDepreciationForm'])
+            ->name('assets.post-depreciation.form');
+        Route::post('assets/post-depreciation', [AssetController::class, 'postDepreciation'])
+            ->name('assets.post-depreciation.store');
+        Route::resource('assets', AssetController::class)
+            ->only(['index', 'show'])
+            ->parameters(['assets' => 'asset']);
     });
     Route::resource('activity-logs', ActivityLogController::class)->only(['index', 'show']);
     Route::get('ecom-activity', [EcomActivityController::class, 'index'])->name('ecom-activity.index');

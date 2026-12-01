@@ -175,6 +175,19 @@
             </div>
         </div>
 
+        <div class="grid sm:grid-cols-2 gap-3 mb-5">
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+                <p class="text-[10px] uppercase text-slate-400">Total GBP (filtered)</p>
+                <p class="text-xl font-mono font-bold">{{ number_format($totalGbp ?? 0, 4) }}</p>
+                <p class="text-[11px] text-slate-400 mt-1">All rows including capitalized capex</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 border border-emerald-200/60 dark:border-emerald-800 rounded-xl p-4">
+                <p class="text-[10px] uppercase text-emerald-600">Operating GBP (filtered)</p>
+                <p class="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">{{ number_format($operatingGbp ?? 0, 4) }}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Excludes capitalized capex; includes depreciation</p>
+            </div>
+        </div>
+
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-[13px]">
