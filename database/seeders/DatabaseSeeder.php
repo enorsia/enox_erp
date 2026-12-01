@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             DailySaleSeeder::class,
             DailyReturnSeeder::class,
             DailyAdPerformanceSeeder::class,
+            AccOfficeSeeder::class,
         ]);
     }
 }

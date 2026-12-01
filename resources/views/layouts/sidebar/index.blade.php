@@ -297,5 +297,24 @@
             </div>
         @endcanany
 
+        {{-- Accounting --}}
+        @canany(avaiablePermissionsMap()['prefix']['accounting_'] ?? [])
+            <div class="sidebar-section" data-section="accounting">
+                <p class="menu-title">Accounting</p>
+
+                @can('accounting.offices.index')
+                    <a href="{{ route('admin.accounting.offices.index') }}"
+                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/offices*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 21h19.5m-16.5 0v-9.75A2.25 2.25 0 015.25 6.75h13.5a2.25 2.25 0 012.25 2.25v9.75m-9-13.5h.008v.008H9.75V8.25zm0 4.5h.008v.008H9.75v-.008zm0 3h.008v.008H9.75v-.008z" />
+                        </svg>
+                        Office Management
+                    </a>
+                @endcan
+            </div>
+        @endcanany
+
     </nav>
 </aside>

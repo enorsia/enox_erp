@@ -12,8 +12,12 @@ return [
             'ecommerce' => 'Ecommerce',
             'ecom_tracker' => 'Ecom Tracker',
             'settings' => 'Settings',
+            'accounting' => 'Accounting',
         ],
         'resources' => [
+            'accounting' => [
+                'offices' => 'Offices',
+            ],
             'ecommerce' => [
                 'wh_stock_in_out' => 'WH Stock In/Out',
                 'ctr_summary' => 'CTR Summary',
@@ -136,6 +140,14 @@ return [
             'platforms' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'delete'],
+            ],
+        ],
+
+        // ACCOUNTING MODULE
+        'accounting' => [
+            'offices' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system'],
             ],
         ],
 
