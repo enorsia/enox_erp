@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $types = config('accounting.expense_types', []);
+    $types = $expenseTypes ?? config('accounting.expense_types', []);
     $typeBadges = [
         'opex' => 'badge-blue',
         'capex' => 'badge-purple',
@@ -13,7 +13,7 @@
         'transfer' => 'badge-teal',
         'advance' => 'badge-blue',
     ];
-    $activeFilters = collect([request('q'), request('is_active')])->filter(fn ($v) => $v !== null && $v !== '')->count();
+    $activeFilters = collect([request('acc_office_id'), request('type'), request('q'), request('is_active')])->filter(fn ($v) => $v !== null && $v !== '')->count();
 @endphp
 <div id="accounting-expense-category-page-content"></div>
 
@@ -35,6 +35,15 @@
                         <option value="">All offices</option>
                         @foreach ($offices as $office)
                             <option value="{{ $office->id }}" @selected((string) $officeFilter === (string) $office->id)>{{ $office->name }} ({{ $office->code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Transaction type</p>
+                    <select name="type" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700" data-placeholder="All types">
+                        <option value="">All types</option>
+                        @foreach ($types as $key => $label)
+                            <option value="{{ $key }}" @selected($typeFilter === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -94,7 +103,7 @@
         @if ($is_filtered)
             <div class="mb-4 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 rounded-lg text-[12px] text-amber-700">
                 Search or status filter active — tree view disabled.
-                <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => $officeFilter])) }}" class="underline ml-1">Clear text/status filters</a>
+                <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => $officeFilter, 'type' => $typeFilter])) }}" class="underline ml-1">Clear text/status filters</a>
             </div>
         @endif
 

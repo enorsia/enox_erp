@@ -34,12 +34,12 @@ return [
     ],
 
     'expense_types' => [
-        'opex' => 'OPEX',
-        'capex' => 'CAPEX',
+        'opex' => 'Operating Expense',
+        'capex' => 'Capital Expenditure',
+        'tax' => 'Tax Payment',
         'deposit' => 'Deposit',
-        'tax' => 'Tax',
-        'transfer' => 'Transfer',
-        'advance' => 'Advance',
+        'advance' => 'Advance Payment',
+        'transfer' => 'Internal Transfer',
     ],
 
     'expense_settlements' => [

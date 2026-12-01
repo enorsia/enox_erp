@@ -96,11 +96,14 @@ class AccExpenseCategoryService
         $q = trim((string) ($filters['q'] ?? ''));
         $officeId = $filters['acc_office_id'] ?? null;
         $isActive = $filters['is_active'] ?? null;
+        $type = trim((string) ($filters['type'] ?? ''));
+        $allowedTypes = array_keys(config('accounting.expense_types', []));
 
         $categories = AccExpenseCategory::query()
             ->with(['office', 'parent'])
             ->when($officeId !== null && $officeId !== '', fn ($query) => $query->where('acc_office_id', $officeId))
             ->when($isActive !== null && $isActive !== '', fn ($query) => $query->where('is_active', (bool) $isActive))
+            ->when($type !== '' && in_array($type, $allowedTypes, true), fn ($query) => $query->where('type', $type))
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('name', 'like', '%' . $q . '%')
@@ -122,6 +125,36 @@ class AccExpenseCategoryService
         }
 
         return $categories;
+    }
+
+    /**
+     * Keep nodes matching the type plus ancestors needed for tree context.
+     *
+     * @param  array<int, AccExpenseCategory>  $flatList
+     * @return array<int, AccExpenseCategory>
+     */
+    public function filterFlatTreeByType(array $flatList, string $type): array
+    {
+        if ($flatList === []) {
+            return [];
+        }
+
+        $byId = collect($flatList)->keyBy('id');
+        $keepIds = [];
+
+        foreach ($flatList as $node) {
+            if ($node->type !== $type) {
+                continue;
+            }
+
+            $current = $node;
+            while ($current) {
+                $keepIds[$current->id] = true;
+                $current = $current->parent_id ? $byId->get($current->parent_id) : null;
+            }
+        }
+
+        return array_values(array_filter($flatList, fn (AccExpenseCategory $node) => isset($keepIds[$node->id])));
     }
 
     /**

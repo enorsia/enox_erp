@@ -27,6 +27,9 @@ class ExpenseCategoryController extends Controller
         $officeId = $request->input('acc_office_id');
         $officeId = is_numeric($officeId) ? (int) $officeId : null;
         $isActiveFilter = $request->input('is_active');
+        $typeKeys = array_keys(config('accounting.expense_types', []));
+        $typeFilter = $request->string('type')->trim()->toString();
+        $typeFilter = in_array($typeFilter, $typeKeys, true) ? $typeFilter : null;
 
         $isFiltered = $q !== '' || ($isActiveFilter !== null && $isActiveFilter !== '');
 
@@ -36,6 +39,9 @@ class ExpenseCategoryController extends Controller
         } else {
             $categories = null;
             $flatList = $this->categoryService->getFullTreeList($officeId);
+            if ($typeFilter !== null) {
+                $flatList = $this->categoryService->filterFlatTreeByType($flatList, $typeFilter);
+            }
         }
 
         return view('accounting.expense_categories.index', [
@@ -45,6 +51,8 @@ class ExpenseCategoryController extends Controller
             'stats' => $this->categoryService->getStats($officeId),
             'offices' => AccOffice::forExpenseCategories()->get(),
             'officeFilter' => $officeId,
+            'typeFilter' => $typeFilter,
+            'expenseTypes' => config('accounting.expense_types', []),
         ]);
     }
 
