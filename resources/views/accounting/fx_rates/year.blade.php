@@ -27,23 +27,17 @@
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">{{ $pageTitle }}</h1>
                 <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">{{ $pageDescription }}</p>
             </div>
-            @if ($mode === 'edit')
-                <div class="text-right max-w-xs">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-100 dark:border-accent-700/50">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        Year editor
-                    </span>
-                    <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-2">
-                        One month only?
-                        <a href="{{ $backUrl }}" class="text-accent-600 dark:text-accent-400 hover:underline font-medium">Pick a row</a>
-                        and edit there.
-                    </p>
-                </div>
-            @else
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-                    New year batch
+            <div class="text-right max-w-xs">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-100 dark:border-accent-700/50">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Year grid
                 </span>
-            @endif
+                <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-2">
+                    One month only?
+                    <a href="{{ $backUrl }}" class="text-accent-600 dark:text-accent-400 hover:underline font-medium">Pick a row</a>
+                    on the list and edit there.
+                </p>
+            </div>
         </div>
 
         @error('rates')
@@ -60,7 +54,7 @@
                 <svg class="w-4 h-4 text-accent-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 Currency &amp; year
             </div>
-            <p class="section-desc">Choose the period, then load saved rates for that year.</p>
+            <p class="section-desc">Reloads the grid below. Existing months are filled in; empty months stay blank for new rates.</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 items-end">
                 <div>
                     <label for="pick_currency" class="f-label">Currency <span class="f-required">*</span></label>
