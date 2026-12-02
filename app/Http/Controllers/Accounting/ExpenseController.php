@@ -34,7 +34,7 @@ class ExpenseController extends Controller
         Gate::authorize('accounting.expenses.index');
 
         $query = AccExpense::query()
-            ->with(['category.office', 'creator', 'depreciationLine'])
+            ->with(['category.office', 'creator', 'depreciationLine', 'relatedExpense'])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 

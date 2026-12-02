@@ -171,6 +171,34 @@ class AccExpense extends Model
             && str_contains((string) $this->reference, 'Depreciation');
     }
 
+    public function cashInOriginalExpenseId(): ?int
+    {
+        if (! $this->isCashIn() || ! $this->related_expense_id) {
+            return null;
+        }
+
+        return (int) $this->related_expense_id;
+    }
+
+    /**
+     * Reference text to show before the original-expense link on cash-in rows (index).
+     */
+    public function cashInReferenceText(): ?string
+    {
+        if (! $this->isCashIn()) {
+            return null;
+        }
+
+        $ownRef = $this->displayReference();
+        if ($this->relatedExpense !== null) {
+            $parentRef = $this->relatedExpense->displayReference();
+
+            return $parentRef ?? $ownRef;
+        }
+
+        return $ownRef;
+    }
+
     public function expenseTypeKey(): string
     {
         return $this->category?->type ?? 'opex';

@@ -327,10 +327,33 @@
                                                 <span class="font-mono">Asset #{{ $linkedAssetId }}</span>
                                             @endcan
                                         </p>
+                                    @elseif ($originalId = $row->cashInOriginalExpenseId())
+                                        @php $refText = $row->cashInReferenceText(); @endphp
+                                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 max-w-[200px] truncate"
+                                           title="{{ $refText ? $refText.' · Expense #'.$originalId : 'Cash in · Expense #'.$originalId }}">
+                                            <span class="text-slate-400">Ref:</span>
+                                            @if ($refText)
+                                                <span class="font-mono">{{ $refText }}</span>
+                                                <span class="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
+                                            @else
+                                                <span class="font-mono text-emerald-600 dark:text-emerald-400">Cash in</span>
+                                                <span class="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
+                                            @endif
+                                            @can('accounting.expenses.show')
+                                                <a href="{{ route('admin.accounting.expenses.show', $originalId) }}"
+                                                   class="font-mono text-accent-600 dark:text-accent-400 hover:underline">
+                                                    Expense #{{ $originalId }}
+                                                </a>
+                                            @else
+                                                <span class="font-mono">Expense #{{ $originalId }}</span>
+                                            @endcan
+                                        </p>
                                     @elseif ($ref = $row->displayReference())
                                         <p class="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 mt-1 truncate max-w-[140px]" title="{{ $ref }}">
                                             Ref: {{ $ref }}
                                         </p>
+                                    @elseif ($row->isCashIn())
+                                        <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1">Cash in</p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 max-w-[320px] text-slate-700 dark:text-slate-200">
