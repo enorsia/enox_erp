@@ -408,11 +408,17 @@ function refreshExpenseCategoryTomSelect() {
 }
 
 function boot() {
-    if (!document.getElementById('accounting-expense-form-content')) {
+    const hasExpenseForm = document.getElementById('accounting-expense-form-content');
+    const hasCapitalizeForm = document.getElementById('accounting-expense-capitalize-content');
+    if (!hasExpenseForm && !hasCapitalizeForm) {
         return;
     }
 
     window.initAccountingFlatpickr(document);
+    if (!hasExpenseForm) {
+        return;
+    }
+
     initExpenseOfficeSelect();
     refreshExpenseCategoryTomSelect();
     bindExpenseCategorySelect();

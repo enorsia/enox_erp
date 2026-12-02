@@ -40,7 +40,7 @@ if (has('#return-reason-type-page-content'))  import('./pages/reason-type');
 if (has('#sale-platform-page-content'))       import('./pages/sale-platform');
 if (has('#accounting-office-page-content'))   import('./pages/accounting-office');
 if (has('#accounting-expense-category-page-content')) import('./pages/accounting-expense-category');
-if (has('#accounting-expense-form-content') || has('#accounting-expense-show-capitalize')) import('./pages/accounting-expense');
+if (has('#accounting-expense-form-content') || has('#accounting-expense-capitalize-content')) import('./pages/accounting-expense');
 if (has('#daily-sales-page-content'))         import('./pages/daily-sales');
 if (has('#daily-returns-page-content'))       import('./pages/daily-returns');
 if (has('#monthly-budget-page-content'))      import('./pages/monthly-budgets');

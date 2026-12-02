@@ -3,7 +3,6 @@
 @section('title', 'Expense #'.$expense->id)
 
 @section('content')
-    <div id="accounting-expense-show-capitalize" class="hidden" aria-hidden="true"></div>
     @php
         $typeBadge = match ($expense->category->type) {
             'capex' => 'badge-purple',
@@ -89,6 +88,10 @@
 
                 @if ($expense->category->type === 'capex' && ! $expense->is_capitalized && (float) $expense->original_amount > 0 && $expense->source === 'manual')
                     @can('accounting.expenses.capitalize')
+                        @php
+                            $depreciationStartDefault = old('depreciation_start', $expense->expense_date->format('Y-m'));
+                        @endphp
+                        <div id="accounting-expense-capitalize-content" class="hidden" aria-hidden="true"></div>
                         <div class="section-card border border-purple-200 dark:border-purple-800">
                             <div class="section-title">Capitalize asset</div>
                             <p class="text-[12px] text-slate-500 mt-1 mb-4">Move this payment to the balance sheet and spread cost over monthly depreciation (opex).</p>
@@ -108,7 +111,7 @@
                                     <label for="depreciation_start" class="f-label">Depreciation start month</label>
                                     <div class="acc-flatpickr-field">
                                         <input type="text" name="depreciation_start" id="depreciation_start" autocomplete="off"
-                                               value="{{ old('depreciation_start', $expense->expense_date->format('Y-m')) }}"
+                                               value="{{ $depreciationStartDefault }}"
                                                data-placeholder="Select start month"
                                                aria-label="Depreciation start month"
                                                class="acc-flatpickr-month f-input w-full @error('depreciation_start') border-red-400 @enderror"/>
