@@ -372,4 +372,79 @@ final class SpreadsheetWriterProfile
             autoSizeColumnsFromContent: true,
         );
     }
+
+    /**
+     * @param  list<string>  $headings
+     */
+    public static function accountingOffices(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'accounting_offices',
+            columnCount: $columnCount,
+            mergeEndColumn: min(max(1, $columnCount - 1), 6),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 0,
+            moneyColumnStart: 0,
+            moneyColumnEnd: 0,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'ACCOUNTING OFFICES',
+            overflowSheetPrefix: 'Offices',
+            autoSizeColumnsFromContent: true,
+        );
+    }
+
+    /**
+     * @param  list<string>  $headings
+     */
+    public static function accountingExpenseCategories(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'accounting_expense_categories',
+            columnCount: $columnCount,
+            mergeEndColumn: min(max(1, $columnCount - 1), 7),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 0,
+            moneyColumnStart: 0,
+            moneyColumnEnd: 0,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'EXPENSE CATEGORIES',
+            overflowSheetPrefix: 'Categories',
+            autoSizeColumnsFromContent: true,
+        );
+    }
+
+    /**
+     * @param  list<string>  $headings
+     */
+    public static function accountingFxRates(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'accounting_fx_rates',
+            columnCount: $columnCount,
+            mergeEndColumn: min(max(1, $columnCount - 1), 4),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 0,
+            moneyColumnStart: 0,
+            moneyColumnEnd: 0,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'CONVERSION RATES',
+            overflowSheetPrefix: 'FX Rates',
+            autoSizeColumnsFromContent: true,
+        );
+    }
 }

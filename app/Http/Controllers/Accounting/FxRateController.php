@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccFxRate;
+use App\Services\Accounting\AccFxRateExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -40,6 +42,15 @@ class FxRateController extends Controller
 
         $fxRates = $query->paginate(20)->withQueryString();
         $currencies = config('accounting.fx_rate_currencies', []);
+        $monthFilter = $month >= 1 && $month <= 12 ? $month : null;
+        $yearFilter = $year >= 2022 && $year <= 2035 ? $year : null;
+        $currencyFilter = ($currency !== '' && in_array($currency, $allowed, true)) ? $currency : null;
+
+        $exportQuery = array_filter([
+            'currency' => $currencyFilter,
+            'year' => $yearFilter,
+            'month' => $monthFilter,
+        ], fn ($v) => $v !== null && $v !== '');
 
         return view('accounting.fx_rates.index', [
             'fxRates' => $fxRates,
@@ -47,10 +58,53 @@ class FxRateController extends Controller
             'currencies' => $currencies,
             'years' => $this->yearOptions(),
             'months' => config('constants.months', []),
-            'currencyFilter' => $currency,
-            'yearFilter' => $year > 0 ? $year : null,
-            'monthFilter' => $month >= 1 && $month <= 12 ? $month : null,
+            'currencyFilter' => $currencyFilter,
+            'yearFilter' => $yearFilter,
+            'monthFilter' => $monthFilter,
+            'exportUrl' => route('admin.accounting.fx-rates.export', $exportQuery),
         ]);
+    }
+
+    public function export(Request $request, AccFxRateExportService $exportService): BinaryFileResponse
+    {
+        Gate::authorize('accounting.fx_rates.export');
+
+        $allowed = AccFxRate::allowedCurrencies();
+        $currency = strtoupper($request->string('currency')->trim()->toString());
+        $year = $request->integer('year');
+        $month = $request->integer('month');
+        $months = config('constants.months', []);
+
+        $query = AccFxRate::query()->orderByDesc('period_month')->orderBy('currency');
+
+        if ($currency !== '' && in_array($currency, $allowed, true)) {
+            $query->where('currency', $currency);
+        }
+
+        if ($year >= 2022 && $year <= 2035) {
+            $query->whereYear('period_month', $year);
+        }
+
+        if ($month >= 1 && $month <= 12) {
+            $query->whereMonth('period_month', $month);
+        }
+
+        $rates = $query->get()->all();
+
+        $parts = [];
+        if ($currency !== '' && in_array($currency, $allowed, true)) {
+            $parts[] = 'Currency: '.$currency;
+        }
+        if ($year >= 2022 && $year <= 2035) {
+            $parts[] = 'Year: '.$year;
+        }
+        if ($month >= 1 && $month <= 12) {
+            $parts[] = 'Month: '.($months[$month] ?? $month);
+        }
+
+        $filterSummary = $parts === [] ? 'All conversion rates' : implode(' · ', $parts);
+
+        return $exportService->download($rates, $filterSummary);
     }
 
     public function create(Request $request): RedirectResponse

@@ -61,12 +61,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::resource('roles', RoleController::class);
     Route::resource('platforms', PlatformController::class);
     Route::prefix('accounting')->name('accounting.')->group(function () {
+        Route::get('offices/export', [OfficeController::class, 'export'])->name('offices.export');
         Route::get('dashboard', [AccountingDashboardController::class, 'index'])
             ->name('dashboard');
         Route::resource('offices', OfficeController::class)
             ->parameters(['offices' => 'office']);
+        Route::get('expense-categories/export', [ExpenseCategoryController::class, 'export'])->name('expense-categories.export');
         Route::resource('expense-categories', ExpenseCategoryController::class)
             ->parameters(['expense-categories' => 'expenseCategory']);
+        Route::get('fx-rates/export', [FxRateController::class, 'export'])->name('fx-rates.export');
         Route::get('fx-rates/year/edit', [FxRateController::class, 'editYear'])->name('fx-rates.year.edit');
         Route::post('fx-rates/year', [FxRateController::class, 'saveYear'])->name('fx-rates.year.store');
         Route::resource('fx-rates', FxRateController::class)
