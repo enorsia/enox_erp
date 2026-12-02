@@ -365,7 +365,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="px-4 py-12 text-center text-slate-400 dark:text-slate-500">
-                                    No expenses yet.
+                                    No expenses yet. <br/>
                                     @can('accounting.expenses.create')
                                         <a href="{{ route('admin.accounting.expenses.create') }}?return_url={{ $return_url }}" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-sm rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Record Expense</a>
                                     @endcan

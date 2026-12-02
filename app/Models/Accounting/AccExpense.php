@@ -122,4 +122,66 @@ class AccExpense extends Model
     {
         return config('accounting.expense_entry_rules.'.$type, config('accounting.expense_entry_rules.opex', []));
     }
+
+    /**
+     * Plain-language conversion details for the expense show page.
+     *
+     * @return array{
+     *     period_label: string,
+     *     rate_line: ?string,
+     *     formula_line: ?string,
+     *     note: string,
+     * }
+     */
+    public function conversionSummary(): array
+    {
+        $currency = strtoupper((string) $this->currency);
+        $periodLabel = $this->period_month->format('F Y');
+        $amountGbp = (float) $this->amount_gbp;
+        $amountBdt = (float) $this->amount_bdt;
+        $original = (float) $this->original_amount;
+
+        $bdtPerGbp = match ($currency) {
+            'BDT' => (float) $this->fx_rate,
+            'GBP' => $amountGbp > 0 ? $amountBdt / $amountGbp : null,
+            default => null,
+        };
+
+        $rateLine = $bdtPerGbp !== null && $bdtPerGbp > 0
+            ? '1 GBP = '.number_format($bdtPerGbp, 6).' BDT'
+            : null;
+
+        $formulaLine = null;
+        $note = '';
+
+        if ($currency === 'GBP') {
+            $note = 'You entered GBP. The GBP total is your original amount. The BDT figure uses the conversion rate for '.$periodLabel.'.';
+            if ($rateLine !== null && $amountGbp > 0) {
+                $formulaLine = number_format($amountGbp, 4).' GBP × '
+                    .number_format($bdtPerGbp, 6)
+                    .' = '.number_format($amountBdt, 4).' BDT';
+            }
+        } elseif ($currency === 'BDT') {
+            $note = 'You entered BDT. GBP is calculated by dividing your amount by how many BDT equal 1 GBP for '.$periodLabel.'.';
+            if ($rateLine !== null && $bdtPerGbp > 0) {
+                $formulaLine = number_format($original, 2).' BDT ÷ '
+                    .number_format($bdtPerGbp, 6)
+                    .' = '.number_format($amountGbp, 4).' GBP';
+            }
+        } else {
+            $note = 'Conversion uses the monthly rate stored for this expense ('.$periodLabel.').';
+            if ((float) $this->fx_rate > 0) {
+                $formulaLine = number_format($original, 2).' '.$currency.' ÷ '
+                    .number_format((float) $this->fx_rate, 6)
+                    .' = '.number_format($amountGbp, 4).' GBP';
+            }
+        }
+
+        return [
+            'period_label' => $periodLabel,
+            'rate_line' => $rateLine,
+            'formula_line' => $formulaLine,
+            'note' => $note,
+        ];
+    }
 }
