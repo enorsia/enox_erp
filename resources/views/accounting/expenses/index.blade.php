@@ -5,7 +5,7 @@
 @section('content')
 @php
     $return_url = urlencode(request()->fullUrl());
-    $activeFilters = collect([request('acc_office_id'), request('category_id'), request('year'), request('month'), request('currency'), request('settlement'), request('q')])->filter(fn ($v) => $v !== null && $v !== '')->count();
+    $activeFilters = collect([request('acc_office_id'), request('category_id'), request('year'), request('month'), request('currency'), request('settlement'), request('expense_type'), request('q')])->filter(fn ($v) => $v !== null && $v !== '')->count();
     $chipQuery = fn (array $except) => array_filter([
         'acc_office_id' => in_array('acc_office_id', $except, true) ? null : request('acc_office_id'),
         'category_id' => in_array('category_id', $except, true) ? null : request('category_id'),
@@ -13,6 +13,7 @@
         'month' => in_array('month', $except, true) ? null : request('month'),
         'currency' => in_array('currency', $except, true) ? null : request('currency'),
         'settlement' => in_array('settlement', $except, true) ? null : request('settlement'),
+        'expense_type' => in_array('expense_type', $except, true) ? null : request('expense_type'),
         'q' => in_array('q', $except, true) ? null : request('q'),
     ], fn ($v) => $v !== null && $v !== '');
     $officeName = $offices->firstWhere('id', (int) request('acc_office_id'))?->name;
@@ -270,6 +271,12 @@
                         <a href="{{ route('admin.accounting.expenses.index', $chipQuery(['settlement'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
                     </div>
                 @endif
+                @if (request('expense_type'))
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Type:</span> {{ $expenseTypes[request('expense_type')] ?? request('expense_type') }}
+                        <a href="{{ route('admin.accounting.expenses.index', $chipQuery(['expense_type'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
                 @if (request('q'))
                     <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
                         <span class="font-semibold">Search:</span> {{ request('q') }}
@@ -312,10 +319,48 @@
                                 <td class="px-4 py-3 text-slate-400 dark:text-slate-500">{{ $start + $i }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-slate-800 dark:text-slate-100">{{ $row->expense_date->format('d M Y') }}</p>
-                                    @if ($ref = $row->displayReference())
+                                    @if ($row->isDepreciationReference())
+                                        @php $linkedAssetId = $row->linkedAssetId(); @endphp
+                                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 max-w-[180px] truncate"
+                                           title="Depreciation · Asset #{{ $linkedAssetId }}">
+                                            <span class="text-slate-400">Ref:</span>
+                                            <span class="font-mono">Depreciation ·</span>
+                                            @can('accounting.assets.show')
+                                                <a href="{{ route('admin.accounting.assets.show', $linkedAssetId) }}"
+                                                   class="font-mono text-accent-600 dark:text-accent-400 hover:underline">
+                                                    Asset #{{ $linkedAssetId }}
+                                                </a>
+                                            @else
+                                                <span class="font-mono">Asset #{{ $linkedAssetId }}</span>
+                                            @endcan
+                                        </p>
+                                    @elseif ($originalId = $row->cashInOriginalExpenseId())
+                                        @php $refText = $row->cashInReferenceText(); @endphp
+                                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 max-w-[200px] truncate"
+                                           title="{{ $refText ? $refText.' · Expense #'.$originalId : 'Cash in · Expense #'.$originalId }}">
+                                            <span class="text-slate-400">Ref:</span>
+                                            @if ($refText)
+                                                <span class="font-mono">{{ $refText }}</span>
+                                                <span class="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
+                                            @else
+                                                <span class="font-mono text-emerald-600 dark:text-emerald-400">Cash in</span>
+                                                <span class="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
+                                            @endif
+                                            @can('accounting.expenses.show')
+                                                <a href="{{ route('admin.accounting.expenses.show', $originalId) }}"
+                                                   class="font-mono text-accent-600 dark:text-accent-400 hover:underline">
+                                                    Expense #{{ $originalId }}
+                                                </a>
+                                            @else
+                                                <span class="font-mono">Expense #{{ $originalId }}</span>
+                                            @endcan
+                                        </p>
+                                    @elseif ($ref = $row->displayReference())
                                         <p class="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 mt-1 truncate max-w-[140px]" title="{{ $ref }}">
                                             Ref: {{ $ref }}
                                         </p>
+                                    @elseif ($row->isCashIn())
+                                        <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1">Cash in</p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 max-w-[320px] text-slate-700 dark:text-slate-200">

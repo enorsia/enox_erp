@@ -239,14 +239,12 @@
                         <tr>
                             <th class="px-4 py-3">#</th>
                             <th class="px-4 py-3">Created</th>
-                            <th class="px-4 py-3">Asset</th>
+                            <th class="px-4 py-3 min-w-[160px]">Asset</th>
                             <th class="px-4 py-3">Office</th>
                             <th class="px-4 py-3">Category</th>
-                            <th class="px-4 py-3 text-right">Cost GBP</th>
-                            <th class="px-4 py-3 text-right">NBV GBP</th>
-                            <th class="px-4 py-3">Life</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 w-24 text-right">Actions</th>
+                            <th class="px-4 py-3 text-left">Cost GBP</th>
+                            <th class="px-4 py-3 text-left">NBV GBP</th>
+                            <th class="px-4 py-3 text-left min-w-[220px] lg:min-w-[28rem] xl:min-w-[34rem]">Depreciation</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
@@ -254,7 +252,26 @@
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors">
                                 <td class="px-4 py-3 text-slate-400 dark:text-slate-500">{{ $start + $i }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-slate-800 dark:text-slate-100">{{ $asset->created_at?->format('d M Y') ?? '—' }}</td>
-                                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $asset->name }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex items-baseline gap-1.5 min-w-0 max-w-[260px]">
+                                        <span class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 shrink-0 whitespace-nowrap"
+                                              title="Asset status">
+                                            {{ $statusLabels[$asset->status] ?? ucfirst(str_replace('_', ' ', $asset->status)) }}
+                                        </span>
+                                        <span class="text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">·</span>
+                                        <span class="font-medium leading-snug min-w-0 truncate">
+                                            @can('accounting.assets.show')
+                                                <a href="{{ route('admin.accounting.assets.show', $asset) }}"
+                                                   class="text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 hover:underline"
+                                                   title="{{ $asset->name }}">
+                                                    {{ $asset->name }}
+                                                </a>
+                                            @else
+                                                <span class="text-slate-800 dark:text-slate-100">{{ $asset->name }}</span>
+                                            @endcan
+                                        </span>
+                                    </div>
+                                </td>
                                 <td class="px-4 py-3 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $asset->office->name ?? '—' }}</td>
                                 <td class="px-4 py-3 max-w-[240px] text-slate-700 dark:text-slate-200">
                                     @php
@@ -262,23 +279,47 @@
                                     @endphp
                                     <span class="line-clamp-2" title="{{ $catPath ?? '—' }}">{{ $catPath ?? '—' }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $asset->capitalized_amount_gbp, 4) }}</td>
-                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $asset->nbv_gbp, 4) }}</td>
-                                <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $asset->useful_life_months }} mo</td>
-                                <td class="px-4 py-3 capitalize text-slate-700 dark:text-slate-200">{{ str_replace('_', ' ', $asset->status) }}</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        @can('accounting.assets.show')
-                                            <a href="{{ route('admin.accounting.assets.show', $asset) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-100 dark:hover:bg-slate-600 transition-colors" title="View">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                            </a>
-                                        @endcan
+                                <td class="px-4 py-3 text-left font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $asset->capitalized_amount_gbp, 4) }}</td>
+                                <td class="px-4 py-3 text-left font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $asset->nbv_gbp, 4) }}</td>
+                                <td class="px-4 py-3 text-left text-slate-700 dark:text-slate-200 min-w-[220px] lg:min-w-[28rem] xl:min-w-[34rem]">
+                                    @php
+                                        $lifeMonths = (int) $asset->useful_life_months;
+                                        $paidMonths = $asset->paidDepreciationMonthsCount();
+                                        $leftMonths = $asset->depreciationMonthsRemaining();
+                                        $lastLine = $asset->lastPostedDepreciationLine;
+                                    @endphp
+                                    <div class="flex flex-col gap-1 text-[11px] text-slate-500 dark:text-slate-400 lg:flex-row lg:flex-nowrap lg:items-center lg:gap-x-2 lg:whitespace-nowrap lg:text-[12px]">
+                                        <span class="text-[13px] font-medium text-slate-800 dark:text-slate-100 shrink-0">{{ $lifeMonths }} months life</span>
+                                        <span class="hidden lg:inline text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">·</span>
+                                        <span class="shrink-0">
+                                            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ $paidMonths }} paid</span>
+                                            <span class="text-slate-300 dark:text-slate-600 mx-1">·</span>
+                                            <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $leftMonths }} left</span>
+                                        </span>
+                                        @if ($lastLine?->acc_expense_id)
+                                            <span class="hidden lg:inline text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">·</span>
+                                            <span class="shrink-0 lg:inline">
+                                                <span class="text-slate-400">Last paid:</span>
+                                                @can('accounting.expenses.show')
+                                                    <a href="{{ route('admin.accounting.expenses.show', $lastLine->acc_expense_id) }}"
+                                                       class="text-accent-600 dark:text-accent-400 hover:underline font-mono">
+                                                        #{{ $lastLine->acc_expense_id }}
+                                                    </a>
+                                                @else
+                                                    <span class="font-mono text-slate-600 dark:text-slate-300">#{{ $lastLine->acc_expense_id }}</span>
+                                                @endcan
+                                                <span class="text-slate-400">({{ $lastLine->period_month->format('M Y') }})</span>
+                                            </span>
+                                        @elseif ($paidMonths === 0)
+                                            <span class="hidden lg:inline text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">·</span>
+                                            <span class="text-slate-400 shrink-0 lg:inline">No depreciation posted yet</span>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="px-4 py-12 text-center text-slate-400 dark:text-slate-500">
+                                <td colspan="8" class="px-4 py-12 text-center text-slate-400 dark:text-slate-500">
                                     No assets yet. Capitalize a capex payment from its expense page.
                                 </td>
                             </tr>

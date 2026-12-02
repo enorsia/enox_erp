@@ -169,6 +169,7 @@
         @canany(array_merge(
                 avaiablePermissionsMap()['prefix']['general_'] ?? [],
                 avaiablePermissionsMap()['prefix']['ecommerce_'] ?? [],
+                avaiablePermissionsMap()['prefix']['accounting_'] ?? [],
                 config('tracker.enabled') ? (avaiablePermissionsMap()['prefix']['ecom_tracker_'] ?? []) : []
             ))
             <div class="sidebar-section" data-section="insights">
@@ -294,81 +295,74 @@
                         </div>
                     </div>
                 @endcanany
-            </div>
-        @endcanany
 
-        {{-- Accounting --}}
-        @canany(avaiablePermissionsMap()['prefix']['accounting_'] ?? [])
-            <div class="sidebar-section" data-section="accounting">
-                <p class="menu-title">Accounting</p>
+                @php
+                    $isAccountingRoute = Request::is('admin/accounting*');
+                @endphp
+                @canany(avaiablePermissionsMap()['prefix']['accounting_'] ?? [])
+                    <div x-data="{ open: {{ $isAccountingRoute ? 'true' : 'false' }} }">
+                        <button @click="open = !open"
+                            class="w-full nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ $isAccountingRoute ? 'text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                            <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M2.25 18.75a5.25 5.25 0 10-5.25-5.25h15.75a5.25 5.25 0 10-5.25 5.25m-6-7.5h.008v.008H12v-.008z" />
+                            </svg>
+                            <span class="flex-1 text-left">Accounting</span>
+                            <svg class="sidebar-chevron w-3 h-3 ml-auto opacity-40 transition-transform duration-200"
+                                :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
 
-                @can('accounting.expenses.index')
-                    <a href="{{ route('admin.accounting.dashboard') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/dashboard') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H3.75a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H3.75a2.25 2.25 0 01-2.25-2.25v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
-                        </svg>
-                        Dashboard
-                    </a>
-                @endcan
+                        <div class="sidebar-submenu" x-show="open" x-collapse>
+                            <div class="ml-[18px] pl-4 border-l border-white/10 py-1 space-y-0.5">
+                                @can('accounting.expenses.index')
+                                    <a href="{{ route('admin.accounting.dashboard') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/dashboard') ? 'is-active' : '' }}">
+                                        Dashboard
+                                    </a>
+                                @endcan
 
-                @can('accounting.offices.index')
-                    <a href="{{ route('admin.accounting.offices.index') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/offices*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M2.25 21h19.5m-16.5 0v-9.75A2.25 2.25 0 015.25 6.75h13.5a2.25 2.25 0 012.25 2.25v9.75m-9-13.5h.008v.008H9.75V8.25zm0 4.5h.008v.008H9.75v-.008zm0 3h.008v.008H9.75v-.008z" />
-                        </svg>
-                        Office Management
-                    </a>
-                @endcan
+                                @can('accounting.offices.index')
+                                    <a href="{{ route('admin.accounting.offices.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/offices*') ? 'is-active' : '' }}">
+                                        Office Management
+                                    </a>
+                                @endcan
 
-                @can('accounting.expense_categories.index')
-                    <a href="{{ route('admin.accounting.expense-categories.index') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/expense-categories*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                        </svg>
-                        Expense Categories
-                    </a>
-                @endcan
+                                @can('accounting.expense_categories.index')
+                                    <a href="{{ route('admin.accounting.expense-categories.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/expense-categories*') ? 'is-active' : '' }}">
+                                        Expense Categories
+                                    </a>
+                                @endcan
 
-                @can('accounting.expenses.index')
-                    <a href="{{ route('admin.accounting.expenses.index') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/expenses*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M2.25 18.75a5.25 5.25 0 10-5.25-5.25h15.75a5.25 5.25 0 10-5.25 5.25m-6-7.5h.008v.008H12v-.008z" />
-                        </svg>
-                        Expenses
-                    </a>
-                @endcan
+                                @can('accounting.expenses.index')
+                                    <a href="{{ route('admin.accounting.expenses.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/expenses*') ? 'is-active' : '' }}">
+                                        Expenses
+                                    </a>
+                                @endcan
 
-                @can('accounting.assets.index')
-                    <a href="{{ route('admin.accounting.assets.index') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/assets*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10.5 11.25h3M5.25 7.5h13.5"/>
-                        </svg>
-                        Fixed assets
-                    </a>
-                @endcan
+                                @can('accounting.assets.index')
+                                    <a href="{{ route('admin.accounting.assets.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/assets*') ? 'is-active' : '' }}">
+                                        Fixed Assets
+                                    </a>
+                                @endcan
 
-                @can('accounting.fx_rates.index')
-                    <a href="{{ route('admin.accounting.fx-rates.index') }}"
-                        class="nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting/fx-rates*') ? 'nav-active text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
-                        <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5a3 3 0 001.95-5.303M21 7.5L16.5 3m0 0L12 7.5M16.5 3v13.5" />
-                        </svg>
-                        Conversion Rates
-                    </a>
-                @endcan
+                                @can('accounting.fx_rates.index')
+                                    <a href="{{ route('admin.accounting.fx-rates.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/fx-rates*') ? 'is-active' : '' }}">
+                                        Conversion Rates
+                                    </a>
+                                @endcan
+                            </div>
+                        </div>
+                    </div>
+                @endcanany
             </div>
         @endcanany
 
