@@ -11,8 +11,6 @@ use OpenSpout\Common\Entity\Style\Style;
 
 final class OpenSpoutSpreadsheetStyler
 {
-    private const HEADER_PINK = 'FFB6C1';
-
     private const NUMBER_FORMAT = '0.00';
 
     private const DISCOUNT_FORMAT = '0.00;-0.00;0.00';
@@ -42,10 +40,14 @@ final class OpenSpoutSpreadsheetStyler
 
         $headerAlignment = $layout->headerCenterAligned ? CellAlignment::CENTER : CellAlignment::LEFT;
 
+        $headerBackground = $this->layout->columnHeaderBackgroundRgb();
+        $headerFontColor = $this->layout->columnHeaderFontRgb();
+
         $this->columnHeaderStyle = (new Style)
             ->setFontBold()
             ->setFontSize(12)
-            ->setBackgroundColor(Color::toARGB(self::HEADER_PINK))
+            ->setFontColor($headerFontColor)
+            ->setBackgroundColor(Color::toARGB($headerBackground))
             ->setCellAlignment($headerAlignment)
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
             ->setBorder($this->outlineBorder());
@@ -97,7 +99,8 @@ final class OpenSpoutSpreadsheetStyler
         return $this->cellStyleCache['header-center'] = (new Style)
             ->setFontBold()
             ->setFontSize(12)
-            ->setBackgroundColor(Color::toARGB(self::HEADER_PINK))
+            ->setFontColor($this->layout->columnHeaderFontRgb())
+            ->setBackgroundColor(Color::toARGB($this->layout->columnHeaderBackgroundRgb()))
             ->setCellAlignment(CellAlignment::CENTER)
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
             ->setBorder($this->outlineBorder());

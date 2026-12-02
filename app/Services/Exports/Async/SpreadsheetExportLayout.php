@@ -55,6 +55,18 @@ final class SpreadsheetExportLayout
         return in_array($columnIndex, $this->quantityColumns, true);
     }
 
+    /** RGB hex (no #) — passed through Color::toARGB() in the styler. */
+    public function columnHeaderBackgroundRgb(): string
+    {
+        return '1D9E75';
+    }
+
+    /** Font color for the column title row (OpenSpout RGB hex). */
+    public function columnHeaderFontRgb(): string
+    {
+        return 'FFFFFF';
+    }
+
     /**
      * @param  array<int, string>  $headings
      */
