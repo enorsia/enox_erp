@@ -287,7 +287,7 @@
             <div class="bg-white dark:bg-slate-800 border border-emerald-200/60 dark:border-emerald-800 rounded-xl p-4">
                 <p class="text-[10px] uppercase text-emerald-600">Operating GBP (filtered)</p>
                 <p class="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">{{ number_format($operatingGbp ?? 0, 4) }}</p>
-                <p class="text-[11px] text-slate-400 mt-1">Excludes capitalized capex; includes depreciation</p>
+                <p class="text-[11px] text-slate-400 mt-1">Opex + system depreciation; excludes capex, deposit, advance, tax, transfer</p>
             </div>
         </div>
 
