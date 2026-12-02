@@ -101,6 +101,7 @@ class ExpenseController extends Controller
             'months' => config('constants.months', []),
             'currencies' => array_keys(config('accounting.currencies', [])),
             'settlements' => config('accounting.expense_settlements', []),
+            'expenseTypes' => config('accounting.expense_types', []),
             'officeFilter' => $officeId > 0 ? $officeId : null,
             'categoryTreesByOffice' => AccExpenseCategory::treeFilterOptionsByOffice(),
             'categoryFilter' => $categoryFilter > 0 ? $categoryFilter : null,

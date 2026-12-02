@@ -210,7 +210,7 @@
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Expenses</h1>
-                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Recorded payments with GBP and BDT conversion.</p>
+                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Each row shows reference (when set), transaction type, and whether money was <span class="text-emerald-600 dark:text-emerald-400 font-medium">cash in</span> or <span class="text-red-600 dark:text-red-400 font-medium">cash out</span> plus settlement.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap justify-end">
                 <button type="button" @click="drawerOpen = true"
@@ -298,26 +298,69 @@
                         <tr>
                             <th class="px-4 py-3">#</th>
                             <th class="px-4 py-3">Date</th>
-                            <th class="px-4 py-3">Office</th>
-                            <th class="px-4 py-3">Category</th>
-                            <th class="px-4 py-3 text-right">Original</th>
-                            <th class="px-4 py-3 text-right">GBP</th>
-                            <th class="px-4 py-3 text-right">BDT</th>
-                            <th class="px-4 py-3 w-32 text-right">Actions</th>
+                            <th class="px-4 py-3 min-w-[240px]">Expense</th>
+                            <th class="px-4 py-3 min-w-[180px]">Type &amp; settlement</th>
+                            <th class="px-4 py-3 text-left">Original</th>
+                            <th class="px-4 py-3 text-left">GBP</th>
+                            <th class="px-4 py-3 text-left">BDT</th>
+                            <th class="px-4 py-3 w-32 text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse ($expenses as $i => $row)
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors">
                                 <td class="px-4 py-3 text-slate-400 dark:text-slate-500">{{ $start + $i }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-slate-800 dark:text-slate-100">{{ $row->expense_date->format('d M Y') }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $row->category->office->name ?? '—' }}</td>
-                                <td class="px-4 py-3 max-w-[280px] text-slate-700 dark:text-slate-200">
-                                    <span class="line-clamp-2" title="{{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}">{{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}</span>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <p class="text-slate-800 dark:text-slate-100">{{ $row->expense_date->format('d M Y') }}</p>
+                                    @if ($ref = $row->displayReference())
+                                        <p class="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 mt-1 truncate max-w-[140px]" title="{{ $ref }}">
+                                            Ref: {{ $ref }}
+                                        </p>
+                                    @endif
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->original_amount, 2) }} {{ $row->currency }}</td>
-                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_gbp, 4) }}</td>
-                                <td class="px-4 py-3 text-right font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_bdt, 4) }}</td>
+                                <td class="px-4 py-3 max-w-[320px] text-slate-700 dark:text-slate-200">
+                                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate" title="{{ $row->category->office->name ?? '—' }}">
+                                        <span class="text-slate-400 dark:text-slate-500">Office:</span>
+                                        {{ $row->category->office->name ?? '—' }}
+                                    </p>
+                                    <p class="text-[13px] line-clamp-2 mt-0.5" title="{{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}">
+                                        {{ $categoryPaths[$row->id] ?? $row->category?->name ?? '—' }}
+                                    </p>
+                                    @if ($row->is_capitalized)
+                                        <span class="badge-custom badge-blue text-[9px] mt-1.5">Capitalized</span>
+                                    @elseif ($row->source === 'system')
+                                        <span class="badge-custom text-[9px] mt-1.5 bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">System</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                        <span class="badge-custom {{ $row->typeBadgeClass() }} text-[9px] leading-tight" title="Transaction type">
+                                            {{ $row->expenseTypeLabel() }}
+                                        </span>
+                                        @if ($row->isCashIn())
+                                            <span class="badge-custom badge-green text-[9px] leading-tight" title="Money received (negative amount)">
+                                                Cash in
+                                            </span>
+                                        @else
+                                            <span class="badge-custom badge-red text-[9px] leading-tight" title="Money paid out">
+                                                Cash out
+                                            </span>
+                                            @if ($row->settlement === 'netted_from_payout')
+                                                <span class="badge-custom badge-amber text-[9px] leading-tight" title="Settled from marketplace payout">
+                                                    {{ $row->settlementLabel() }}
+                                                </span>
+                                            @endif
+                                        @endif
+                                    </div>
+                                </td>
+                                @php
+                                    $origNegative = (float) $row->original_amount < 0;
+                                @endphp
+                                <td class="px-4 py-3 text-left font-mono tabular-nums {{ $origNegative ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-100' }}">
+                                    {{ number_format((float) $row->original_amount, 2) }} {{ $row->currency }}
+                                </td>
+                                <td class="px-4 py-3 text-left font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_gbp, 4) }}</td>
+                                <td class="px-4 py-3 text-left font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $row->amount_bdt, 4) }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-end gap-1.5">
                                         @can('accounting.expenses.show')
@@ -365,7 +408,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="px-4 py-12 text-center text-slate-400 dark:text-slate-500">
-                                    No expenses yet.
+                                    No expenses yet. <br/>
                                     @can('accounting.expenses.create')
                                         <a href="{{ route('admin.accounting.expenses.create') }}?return_url={{ $return_url }}" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-sm rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Record Expense</a>
                                     @endcan

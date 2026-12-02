@@ -19,6 +19,7 @@
             default => 'badge-teal',
         };
         $isNegative = (float) $expense->original_amount < 0;
+        $conversion = $expense->conversionSummary();
     @endphp
 
     <div class="max-w-5xl mx-auto px-5 py-6 pb-28">
@@ -42,7 +43,7 @@
                     <span class="badge-custom {{ $currencyBadge }} text-[10px]">{{ $expense->currency }}</span>
                     <span class="badge-custom {{ $settlementBadge }} text-[10px]">{{ $settlements[$expense->settlement] ?? $expense->settlement }}</span>
                     <span class="badge-custom {{ $typeBadge }} text-[10px]">{{ $expenseTypes[$expense->category->type] ?? $expense->category->type }}</span>
-                    <span class="badge-custom badge-teal text-[10px]">{{ $expense->category->office->code ?? '—' }}</span>
+                    <span class="badge-custom badge-teal text-[10px]">CD:{{ $expense->category->office->code ?? '—' }}</span>
                     <span class="badge-custom badge-blue text-[10px]">{{ ucfirst($expense->source) }}</span>
                 </div>
                 <p class="text-[12px] text-slate-400 mt-2">
@@ -68,9 +69,20 @@
                             <p class="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format((float) $expense->amount_bdt, 4) }}</p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-4 mt-4 text-[12px] text-slate-500 dark:text-slate-400">
-                        <span>FX rate: <code class="font-mono text-slate-700 dark:text-slate-300">{{ number_format((float) $expense->fx_rate, 6) }}</code></span>
-                        <span>Period: <strong class="text-slate-600 dark:text-slate-300">{{ $expense->period_month->format('F Y') }}</strong></span>
+                    <div class="mt-4 rounded-xl border border-slate-200/80 dark:border-slate-600/80 bg-white/60 dark:bg-slate-900/30 px-4 py-3.5">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Conversion rate — {{ $conversion['period_label'] }}</p>
+                        @if ($conversion['rate_line'])
+                            <p class="text-[14px] font-semibold text-slate-800 dark:text-slate-100 font-mono tabular-nums">{{ $conversion['rate_line'] }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Same convention as <strong class="font-medium text-slate-600 dark:text-slate-300">Conversion rates</strong>: BDT units per 1 British pound for that month.</p>
+                        @else
+                            <p class="text-[13px] text-slate-600 dark:text-slate-300">No BDT rate could be shown for this row.</p>
+                        @endif
+                        @if ($conversion['formula_line'])
+                            <p class="text-[12px] text-slate-600 dark:text-slate-300 mt-2.5 font-mono tabular-nums bg-slate-50 dark:bg-slate-800/80 rounded-lg px-3 py-2 border border-slate-100 dark:border-slate-700">
+                                {{ $conversion['formula_line'] }}
+                            </p>
+                        @endif
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-2.5 leading-relaxed">{{ $conversion['note'] }}</p>
                     </div>
                 </div>
 
