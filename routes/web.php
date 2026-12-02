@@ -31,6 +31,7 @@ use App\Http\Controllers\Accounting\ExpenseCategoryController;
 use App\Http\Controllers\Accounting\AssetController;
 use App\Http\Controllers\Accounting\ExpenseController;
 use App\Http\Controllers\Accounting\FxRateController;
+use App\Http\Controllers\Accounting\AccountingDashboardController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
 
@@ -61,6 +62,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::resource('platforms', PlatformController::class);
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::get('offices/export', [OfficeController::class, 'export'])->name('offices.export');
+        Route::get('dashboard', [AccountingDashboardController::class, 'index'])
+            ->name('dashboard');
         Route::resource('offices', OfficeController::class)
             ->parameters(['offices' => 'office']);
         Route::resource('expense-categories', ExpenseCategoryController::class)

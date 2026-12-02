@@ -94,20 +94,13 @@
                         <span class="bg-accent-400 text-white text-[9px] font-semibold min-w-[16px] h-4 rounded-full flex items-center justify-center px-1">{{ $activeFilters }}</span>
                     @endif
                 </button>
-                @can('accounting.fx_rates.edit')
+                @canany(['accounting.fx_rates.create', 'accounting.fx_rates.edit'])
                     <a href="{{ route('admin.accounting.fx-rates.year.edit', $editYearQuery) }}?return_url={{ $return_url }}"
-                       class="flex items-center gap-2 px-4 py-2 text-sm rounded-xl border border-accent-200 dark:border-accent-500/50 bg-accent-50/80 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100 dark:hover:bg-accent-900/35 font-semibold transition-colors shadow-sm">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        Edit Year
-                    </a>
-                @endcan
-                @can('accounting.fx_rates.create')
-                    <a href="{{ route('admin.accounting.fx-rates.create', $editYearQuery) }}?return_url={{ $return_url }}"
                        class="flex items-center gap-2 px-4 py-2 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-                        Set Year Rates
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Manage year rates
                     </a>
-                @endcan
+                @endcanany
             </div>
         </div>
 
@@ -187,9 +180,9 @@
                             <tr>
                                 <td colspan="6" class="px-4 py-12 text-center text-slate-400">
                                     No conversion rates yet.
-                                    @can('accounting.fx_rates.create')
-                                        <a href="{{ route('admin.accounting.fx-rates.create') }}" class="text-accent-600 hover:underline ml-1">Set year rates</a>
-                                    @endcan
+                                    @canany(['accounting.fx_rates.create', 'accounting.fx_rates.edit'])
+                                        <a href="{{ route('admin.accounting.fx-rates.year.edit') }}" class="text-accent-600 hover:underline ml-1">Manage year rates</a>
+                                    @endcanany
                                 </td>
                             </tr>
                         @endforelse

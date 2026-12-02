@@ -60,14 +60,17 @@ class AccExpense extends Model
     }
 
     /**
-     * Monthly operating P&L: excludes capitalized capex payments; includes system depreciation.
+     * Operating P&L: manual opex plus system depreciation; excludes capitalized capex
+     * and non-operating types (capex, deposit, advance, tax, transfer).
      */
     public function scopeOperatingPnl($query)
     {
-        return $query->where(function ($q): void {
-            $q->where('source', 'system')
-                ->orWhere('is_capitalized', false);
-        });
+        return $query
+            ->where('is_capitalized', false)
+            ->where(function ($q): void {
+                $q->where('source', 'system')
+                    ->orWhereHas('category', fn ($c) => $c->where('type', 'opex'));
+            });
     }
 
     public static function settlements(): array

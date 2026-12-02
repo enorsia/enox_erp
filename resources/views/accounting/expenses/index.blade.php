@@ -287,7 +287,7 @@
             <div class="bg-white dark:bg-slate-800 border border-emerald-200/60 dark:border-emerald-800 rounded-xl p-4">
                 <p class="text-[10px] uppercase text-emerald-600">Operating GBP (filtered)</p>
                 <p class="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">{{ number_format($operatingGbp ?? 0, 4) }}</p>
-                <p class="text-[11px] text-slate-400 mt-1">Excludes capitalized capex; includes depreciation</p>
+                <p class="text-[11px] text-slate-400 mt-1">Opex + system depreciation; excludes capex, deposit, advance, tax, transfer</p>
             </div>
         </div>
 
@@ -325,19 +325,39 @@
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             </a>
                                         @endcan
+                                        @php
+                                            $expenseLocked = $row->is_capitalized || $row->source === 'system';
+                                            $lockTooltip = $row->is_capitalized
+                                                ? 'Cannot change — already capitalized on the asset register.'
+                                                : ($row->source === 'system'
+                                                    ? 'Cannot change — system depreciation row.'
+                                                    : '');
+                                        @endphp
                                         @can('accounting.expenses.edit')
-                                            <a href="{{ route('admin.accounting.expenses.edit', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-100 dark:hover:bg-slate-600 transition-colors" title="Edit">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                            </a>
+                                            @if ($expenseLocked)
+                                                <span class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-300 dark:text-slate-600 cursor-not-allowed" title="{{ $lockTooltip }}" role="img" aria-label="{{ $lockTooltip }}">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                                </span>
+                                            @else
+                                                <a href="{{ route('admin.accounting.expenses.edit', $row) }}" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-100 dark:hover:bg-slate-600 transition-colors" title="Edit">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                                </a>
+                                            @endif
                                         @endcan
                                         @can('accounting.expenses.delete')
-                                            <form method="POST" action="{{ route('admin.accounting.expenses.destroy', $row) }}" class="inline" onsubmit="return confirm('Delete this expense? It can be restored from the database if needed.');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 dark:hover:text-red-400 dark:hover:bg-slate-600 transition-colors" title="Delete">
+                                            @if ($expenseLocked)
+                                                <span class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-300 dark:text-slate-600 cursor-not-allowed" title="{{ $lockTooltip }}" role="img" aria-label="{{ $lockTooltip }}">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </form>
+                                                </span>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.accounting.expenses.destroy', $row) }}" class="inline" onsubmit="return confirm('Delete this expense? It can be restored from the database if needed.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 dark:hover:text-red-400 dark:hover:bg-slate-600 transition-colors" title="Delete">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                    </button>
+                                                </form>
+                                            @endif
                                         @endcan
                                     </div>
                                 </td>

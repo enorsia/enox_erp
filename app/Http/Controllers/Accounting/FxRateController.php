@@ -53,46 +53,42 @@ class FxRateController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): RedirectResponse
     {
         Gate::authorize('accounting.fx_rates.create');
 
-        return $this->yearFormView($request, [
-            'mode' => 'create',
-            'pageTitle' => 'Set yearly conversion rates',
-            'pageDescription' => 'Enter many months for one currency and year in a single save. Blank months are skipped.',
-            'loadRoute' => route('admin.accounting.fx-rates.create'),
-            'saveRoute' => route('admin.accounting.fx-rates.store'),
-            'submitLabel' => 'Save all entered months',
-        ]);
+        $params = array_filter([
+            'currency' => $request->string('currency')->trim()->toString(),
+            'year' => $request->input('year'),
+            'return_url' => $request->input('return_url'),
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return redirect()->route('admin.accounting.fx-rates.year.edit', $params);
     }
 
     public function editYear(Request $request): View
     {
-        Gate::authorize('accounting.fx_rates.edit');
+        abort_unless(
+            Gate::any(['accounting.fx_rates.create', 'accounting.fx_rates.edit']),
+            403
+        );
 
-        return $this->yearFormView($request, [
-            'mode' => 'edit',
-            'pageTitle' => 'Edit yearly conversion rates',
-            'pageDescription' => 'Update any month for the selected currency and year. Blank rows are left unchanged.',
-            'loadRoute' => route('admin.accounting.fx-rates.year.edit'),
-            'saveRoute' => route('admin.accounting.fx-rates.year.store'),
-            'submitLabel' => 'Update all entered months',
-        ]);
+        return $this->yearFormView($request);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('accounting.fx_rates.create');
+        abort_unless(
+            Gate::any(['accounting.fx_rates.create', 'accounting.fx_rates.edit']),
+            403
+        );
 
         return $this->persistYearRates($request);
     }
 
     public function saveYear(Request $request): RedirectResponse
     {
-        Gate::authorize('accounting.fx_rates.edit');
-
-        return $this->persistYearRates($request);
+        return $this->store($request);
     }
 
     public function show(AccFxRate $fxRate): View
@@ -182,10 +178,7 @@ class FxRateController extends Controller
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $meta
-     */
-    private function yearFormView(Request $request, array $meta): View
+    private function yearFormView(Request $request): View
     {
         $currencies = config('accounting.fx_rate_currencies', []);
         $defaultCode = array_key_first($currencies) ?: 'BDT';
@@ -204,7 +197,12 @@ class FxRateController extends Controller
             ->get()
             ->keyBy(fn (AccFxRate $rate) => (int) $rate->period_month->format('n'));
 
-        return view('accounting.fx_rates.year', array_merge($this->formSharedData(), $meta, [
+        return view('accounting.fx_rates.year', array_merge($this->formSharedData(), [
+            'pageTitle' => 'Year conversion rates',
+            'pageDescription' => 'Choose currency and year, then Load year. Saved months appear in the grid — fill empty months or change existing values. Leave a month blank to skip it on save.',
+            'loadRoute' => route('admin.accounting.fx-rates.year.edit'),
+            'saveRoute' => route('admin.accounting.fx-rates.year.store'),
+            'submitLabel' => 'Save rates',
             'selectedCurrency' => $currency,
             'selectedYear' => $year,
             'existingRates' => $existingRates,
