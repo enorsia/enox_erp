@@ -123,6 +123,47 @@ class AccExpense extends Model
         return config('accounting.expense_entry_rules.'.$type, config('accounting.expense_entry_rules.opex', []));
     }
 
+    public function isCashIn(): bool
+    {
+        return (float) $this->original_amount < 0;
+    }
+
+    public function displayReference(): ?string
+    {
+        $reference = trim((string) ($this->reference ?? ''));
+
+        return $reference !== '' ? $reference : null;
+    }
+
+    public function expenseTypeKey(): string
+    {
+        return $this->category?->type ?? 'opex';
+    }
+
+    public function expenseTypeLabel(): string
+    {
+        $key = $this->expenseTypeKey();
+
+        return config('accounting.expense_types.'.$key, ucfirst($key));
+    }
+
+    public function typeBadgeClass(): string
+    {
+        return match ($this->expenseTypeKey()) {
+            'capex' => 'badge-blue',
+            'deposit' => 'badge-amber',
+            'tax' => 'badge-red',
+            'transfer' => 'badge-green',
+            'advance' => 'badge-blue',
+            default => 'badge-blue',
+        };
+    }
+
+    public function settlementLabel(): string
+    {
+        return config('accounting.expense_settlements.'.$this->settlement, $this->settlement ?? '');
+    }
+
     /**
      * Plain-language conversion details for the expense show page.
      *
