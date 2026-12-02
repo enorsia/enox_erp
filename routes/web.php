@@ -66,6 +66,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
             ->name('dashboard');
         Route::resource('offices', OfficeController::class)
             ->parameters(['offices' => 'office']);
+        Route::get('expense-categories/export', [ExpenseCategoryController::class, 'export'])->name('expense-categories.export');
         Route::resource('expense-categories', ExpenseCategoryController::class)
             ->parameters(['expense-categories' => 'expenseCategory']);
         Route::get('fx-rates/year/edit', [FxRateController::class, 'editYear'])->name('fx-rates.year.edit');

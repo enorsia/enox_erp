@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccExpenseCategory;
 use App\Models\Accounting\AccOffice;
+use App\Services\Accounting\AccExpenseCategoryExportService;
 use App\Services\Accounting\AccExpenseCategoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -50,6 +52,14 @@ class ExpenseCategoryController extends Controller
             }
         }
 
+        $exportQuery = array_filter([
+            'acc_office_id' => $officeId,
+            'type' => $typeFilter,
+            'settlement' => $settlementFilter,
+            'q' => $q !== '' ? $q : null,
+            'is_active' => ($isActiveFilter !== null && $isActiveFilter !== '') ? $isActiveFilter : null,
+        ], fn ($v) => $v !== null && $v !== '');
+
         return view('accounting.expense_categories.index', [
             'categories' => $categories,
             'flat_list' => $flatList,
@@ -61,7 +71,66 @@ class ExpenseCategoryController extends Controller
             'settlementFilter' => $settlementFilter,
             'expenseTypes' => config('accounting.expense_types', []),
             'expenseSettlements' => config('accounting.expense_settlements', []),
+            'exportUrl' => route('admin.accounting.expense-categories.export', $exportQuery),
         ]);
+    }
+
+    public function export(Request $request, AccExpenseCategoryExportService $exportService): BinaryFileResponse
+    {
+        Gate::authorize('accounting.expense_categories.export');
+
+        $q = $request->string('q')->trim()->toString();
+        $officeId = $request->input('acc_office_id');
+        $officeId = is_numeric($officeId) ? (int) $officeId : null;
+        $isActiveFilter = $request->input('is_active');
+        $typeKeys = array_keys(config('accounting.expense_types', []));
+        $typeFilter = $request->string('type')->trim()->toString();
+        $typeFilter = in_array($typeFilter, $typeKeys, true) ? $typeFilter : null;
+        $settlementKeys = array_keys(config('accounting.expense_settlements', []));
+        $settlementFilter = $request->string('settlement')->trim()->toString();
+        $settlementFilter = in_array($settlementFilter, $settlementKeys, true) ? $settlementFilter : null;
+
+        $isFiltered = $q !== '' || ($isActiveFilter !== null && $isActiveFilter !== '');
+
+        if ($isFiltered) {
+            $type = trim((string) $request->input('type', ''));
+            $settlement = trim((string) $request->input('settlement', ''));
+
+            $categories = AccExpenseCategory::query()
+                ->with(['office', 'parent'])
+                ->when($officeId !== null, fn ($query) => $query->where('acc_office_id', $officeId))
+                ->when($isActiveFilter !== null && $isActiveFilter !== '', fn ($query) => $query->where('is_active', (bool) $isActiveFilter))
+                ->when($type !== '' && in_array($type, $typeKeys, true), fn ($query) => $query->where('type', $type))
+                ->when($settlement !== '' && in_array($settlement, $settlementKeys, true), fn ($query) => $query->where('default_settlement', $settlement))
+                ->when($q !== '', function ($query) use ($q) {
+                    $query->where(function ($inner) use ($q) {
+                        $inner->where('name', 'like', '%'.$q.'%')
+                            ->orWhere('code', 'like', '%'.$q.'%');
+                    });
+                })
+                ->orderBy('sort')
+                ->orderBy('name')
+                ->get()
+                ->all();
+
+            foreach ($categories as $category) {
+                $category->depth = 0;
+            }
+
+            $filterSummary = $q !== '' ? 'Search: '.$q : 'Filtered categories';
+        } else {
+            $categories = $this->categoryService->getFullTreeList($officeId);
+            if ($typeFilter !== null) {
+                $categories = $this->categoryService->filterFlatTreeByType($categories, $typeFilter);
+            }
+            if ($settlementFilter !== null) {
+                $categories = $this->categoryService->filterFlatTreeBySettlement($categories, $settlementFilter);
+            }
+
+            $filterSummary = 'All categories (full hierarchy)';
+        }
+
+        return $exportService->download($categories, $filterSummary);
     }
 
     public function create(Request $request): View

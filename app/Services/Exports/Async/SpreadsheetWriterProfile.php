@@ -397,4 +397,29 @@ final class SpreadsheetWriterProfile
             autoSizeColumnsFromContent: true,
         );
     }
+
+    /**
+     * @param  list<string>  $headings
+     */
+    public static function accountingExpenseCategories(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'accounting_expense_categories',
+            columnCount: $columnCount,
+            mergeEndColumn: min(max(1, $columnCount - 1), 7),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 0,
+            moneyColumnStart: 0,
+            moneyColumnEnd: 0,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'EXPENSE CATEGORIES',
+            overflowSheetPrefix: 'Categories',
+            autoSizeColumnsFromContent: true,
+        );
+    }
 }
