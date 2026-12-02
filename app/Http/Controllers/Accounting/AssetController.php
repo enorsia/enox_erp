@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccAsset;
+use App\Models\Accounting\AccExpenseCategory;
 use App\Models\Accounting\AccOffice;
 use App\Services\Accounting\AccAssetDepreciationService;
 use Carbon\Carbon;
@@ -21,22 +22,59 @@ class AssetController extends Controller
     {
         Gate::authorize('accounting.assets.index');
 
-        $officeId = $request->integer('acc_office_id');
-        $status = $request->string('status')->trim()->toString();
+        $query = AccAsset::query()
+            ->with(['office', 'sourceExpense.category.office'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
-        $assets = AccAsset::query()
-            ->with(['office', 'sourceExpense.category'])
-            ->when($officeId > 0, fn ($q) => $q->where('acc_office_id', $officeId))
-            ->when($status !== '' && in_array($status, ['active', 'fully_depreciated', 'disposed'], true), fn ($q) => $q->where('status', $status))
-            ->orderByDesc('id')
-            ->paginate(20)
-            ->withQueryString();
+        $officeId = $request->integer('acc_office_id');
+        if ($officeId > 0) {
+            $query->where('acc_office_id', $officeId);
+        }
+
+        $categoryFilter = $request->integer('category_id');
+        if ($categoryFilter > 0) {
+            $categoryIds = AccExpenseCategory::expenseFilterCategoryIds($categoryFilter);
+            if ($categoryIds !== null) {
+                if ($officeId > 0) {
+                    $filterRoot = AccExpenseCategory::query()->find($categoryFilter);
+                    if ($filterRoot !== null && $filterRoot->acc_office_id === $officeId) {
+                        $query->whereHas('sourceExpense', fn ($q) => $q->whereIn('category_id', $categoryIds));
+                    }
+                } else {
+                    $query->whereHas('sourceExpense', fn ($q) => $q->whereIn('category_id', $categoryIds));
+                }
+            }
+        }
+
+        $status = $request->string('status')->trim()->toString();
+        if ($status !== '' && in_array($status, ['active', 'fully_depreciated', 'disposed'], true)) {
+            $query->where('status', $status);
+        }
+
+        $search = $request->string('q')->trim()->toString();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhereHas('sourceExpense', function ($exp) use ($search): void {
+                        $exp->where('reference', 'like', '%'.$search.'%')
+                            ->orWhere('notes', 'like', '%'.$search.'%')
+                            ->orWhereHas('category', fn ($c) => $c->where('name', 'like', '%'.$search.'%'));
+                    });
+            });
+        }
+
+        $assets = $query->paginate(20)->withQueryString();
 
         return view('accounting.assets.index', [
             'assets' => $assets,
+            'categoryPaths' => $this->categoryPathsForAssets($assets),
+            'start' => ($assets->currentPage() - 1) * $assets->perPage() + 1,
             'offices' => AccOffice::query()->whereIn('code', config('accounting.expense_category_office_codes', []))->orderBy('code')->get(),
             'officeFilter' => $officeId > 0 ? $officeId : null,
             'statusFilter' => $status !== '' ? $status : null,
+            'categoryTreesByOffice' => AccExpenseCategory::treeFilterOptionsByOffice(),
+            'categoryFilter' => $categoryFilter > 0 ? $categoryFilter : null,
         ]);
     }
 
@@ -87,5 +125,54 @@ class AssetController extends Controller
         );
 
         return redirect()->route('admin.accounting.assets.index');
+    }
+
+    /**
+     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, AccAsset>  $assets
+     * @return array<int, string>
+     */
+    private function categoryPathsForAssets($assets): array
+    {
+        $officeIds = collect($assets->items())
+            ->map(fn (AccAsset $asset) => $asset->sourceExpense?->category?->acc_office_id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($officeIds->isEmpty()) {
+            return [];
+        }
+
+        $byOfficeId = AccExpenseCategory::query()
+            ->whereIn('acc_office_id', $officeIds)
+            ->get()
+            ->groupBy('acc_office_id');
+
+        $paths = [];
+        foreach ($assets as $asset) {
+            $leaf = $asset->sourceExpense?->category;
+            if ($leaf === null) {
+                continue;
+            }
+            $byId = ($byOfficeId->get($leaf->acc_office_id) ?? collect())->keyBy('id');
+            $paths[$asset->id] = $this->categoryTreePath($leaf, $byId);
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, AccExpenseCategory>  $byId
+     */
+    private function categoryTreePath(AccExpenseCategory $leaf, $byId): string
+    {
+        $parts = [];
+        $current = $leaf;
+        while ($current) {
+            array_unshift($parts, $current->name);
+            $current = $current->parent_id ? $byId->get($current->parent_id) : null;
+        }
+
+        return implode(' › ', $parts);
     }
 }
