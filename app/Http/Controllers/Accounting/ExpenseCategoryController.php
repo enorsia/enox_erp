@@ -30,6 +30,9 @@ class ExpenseCategoryController extends Controller
         $typeKeys = array_keys(config('accounting.expense_types', []));
         $typeFilter = $request->string('type')->trim()->toString();
         $typeFilter = in_array($typeFilter, $typeKeys, true) ? $typeFilter : null;
+        $settlementKeys = array_keys(config('accounting.expense_settlements', []));
+        $settlementFilter = $request->string('settlement')->trim()->toString();
+        $settlementFilter = in_array($settlementFilter, $settlementKeys, true) ? $settlementFilter : null;
 
         $isFiltered = $q !== '' || ($isActiveFilter !== null && $isActiveFilter !== '');
 
@@ -42,6 +45,9 @@ class ExpenseCategoryController extends Controller
             if ($typeFilter !== null) {
                 $flatList = $this->categoryService->filterFlatTreeByType($flatList, $typeFilter);
             }
+            if ($settlementFilter !== null) {
+                $flatList = $this->categoryService->filterFlatTreeBySettlement($flatList, $settlementFilter);
+            }
         }
 
         return view('accounting.expense_categories.index', [
@@ -52,7 +58,9 @@ class ExpenseCategoryController extends Controller
             'offices' => AccOffice::forExpenseCategories()->get(),
             'officeFilter' => $officeId,
             'typeFilter' => $typeFilter,
+            'settlementFilter' => $settlementFilter,
             'expenseTypes' => config('accounting.expense_types', []),
+            'expenseSettlements' => config('accounting.expense_settlements', []),
         ]);
     }
 

@@ -459,6 +459,19 @@ class ExpenseController extends Controller
             $initialCategoryType = (string) AccExpenseCategory::query()->whereKey($categoryId)->value('type');
         }
 
+        $officeIds = $offices->pluck('id');
+        $categoriesMetaById = AccExpenseCategory::query()
+            ->whereIn('acc_office_id', $officeIds)
+            ->whereDoesntHave('children')
+            ->where('is_active', true)
+            ->where('is_system_fed', false)
+            ->get(['id', 'type', 'default_settlement'])
+            ->mapWithKeys(fn (AccExpenseCategory $category) => [(string) $category->id => [
+                'type' => $category->type,
+                'default_settlement' => $category->default_settlement,
+            ]])
+            ->all();
+
         return [
             'offices' => $offices,
             'officeFilter' => $officeId,
@@ -473,6 +486,7 @@ class ExpenseController extends Controller
             'paymentMethodsByOffice' => config('accounting.payment_methods', []),
             'expenseTypes' => config('accounting.expense_types', []),
             'expenseEntryRules' => config('accounting.expense_entry_rules', []),
+            'categoriesMetaById' => $categoriesMetaById,
             'payoutChannels' => config('accounting.payout_channels', []),
             'recoveryCandidates' => $officeId !== null
                 ? $this->recoveryLinkCandidates($officeId, null)
@@ -499,13 +513,26 @@ class ExpenseController extends Controller
             ->orderByDesc('id')
             ->limit(200)
             ->get()
-            ->map(fn (AccExpense $row) => [
-                'id' => $row->id,
-                'type' => $row->category->type,
-                'label' => '#'.$row->id.' · '.$row->expense_date->format('d M Y').' · '
-                    .number_format((float) $row->original_amount, 2).' '.$row->currency
-                    .($row->reference ? ' · '.$row->reference : ''),
-            ])
+            ->map(function (AccExpense $row) {
+                $original = (float) $row->original_amount;
+                $refunded = (float) AccExpense::query()
+                    ->where('related_expense_id', $row->id)
+                    ->where('original_amount', '<', 0)
+                    ->sum(DB::raw('ABS(original_amount)'));
+                $remaining = max(0, round($original - $refunded, 2));
+                $balanceHint = $refunded > 0
+                    ? ' · '.$remaining.' '.$row->currency.' remaining'
+                    : '';
+
+                return [
+                    'id' => $row->id,
+                    'type' => $row->category->type,
+                    'label' => '#'.$row->id.' · '.$row->expense_date->format('d M Y').' · '
+                        .number_format($original, 2).' '.$row->currency
+                        .($row->reference ? ' · '.$row->reference : '')
+                        .$balanceHint,
+                ];
+            })
             ->values()
             ->all();
     }
@@ -666,6 +693,39 @@ class ExpenseController extends Controller
                 if ($expense !== null && (int) $relatedExpenseId === $expense->id) {
                     throw ValidationException::withMessages([
                         'related_expense_id' => 'An expense cannot be linked to itself.',
+                    ]);
+                }
+
+                $parentCurrency = strtoupper((string) $parent->currency);
+                $refundCurrency = strtoupper($validated['currency']);
+                if ($refundCurrency !== $parentCurrency) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'Refund currency must match the original payment ('.$parentCurrency.').',
+                    ]);
+                }
+
+                $parentCap = (float) $parent->original_amount;
+                $thisRefund = abs($amount);
+
+                $alreadyRefunded = (float) AccExpense::query()
+                    ->where('related_expense_id', $parent->id)
+                    ->where('original_amount', '<', 0)
+                    ->when($expense !== null, fn ($q) => $q->whereKeyNot($expense->id))
+                    ->sum(DB::raw('ABS(original_amount)'));
+
+                if ($alreadyRefunded + $thisRefund > $parentCap + 0.0001) {
+                    $remaining = max(0, round($parentCap - $alreadyRefunded, 2));
+                    throw ValidationException::withMessages([
+                        'original_amount' => sprintf(
+                            'Refund is %s %s but only %s %s remains on payment #%d (already refunded %s %s).',
+                            number_format($thisRefund, 2),
+                            $refundCurrency,
+                            number_format($remaining, 2),
+                            $parentCurrency,
+                            $parent->id,
+                            number_format($alreadyRefunded, 2),
+                            $parentCurrency,
+                        ),
                     ]);
                 }
             } else {
