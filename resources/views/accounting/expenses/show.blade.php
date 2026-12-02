@@ -95,6 +95,15 @@
                         <div class="section-card border border-purple-200 dark:border-purple-800">
                             <div class="section-title">Capitalize asset</div>
                             <p class="text-[12px] text-slate-500 mt-1 mb-4">Move this payment to the balance sheet and spread cost over monthly depreciation (opex).</p>
+                            <div class="rounded-xl border border-amber-200/70 dark:border-amber-800/45 bg-amber-50/60 dark:bg-amber-950/25 px-3.5 py-3 flex gap-2.5 mb-4">
+                                <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                                </svg>
+                                <p class="text-[12px] text-amber-900/90 dark:text-amber-100/90 leading-relaxed">
+                                    <strong class="font-semibold">Review before you capitalize.</strong>
+                                    After you create the asset and depreciation schedule, this expense cannot be edited or deleted — changes are made from <strong class="font-medium">Fixed assets</strong>.
+                                </p>
+                            </div>
                             <form method="POST" action="{{ route('admin.accounting.expenses.capitalize', $expense) }}" class="grid sm:grid-cols-2 gap-4">
                                 @csrf
                                 <div class="sm:col-span-2">
