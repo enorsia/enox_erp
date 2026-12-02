@@ -28,7 +28,6 @@ class AccountingDashboardController extends Controller
             'years' => range((int) now()->format('Y') - 2, (int) now()->format('Y') + 1),
             'months' => config('constants.months', []),
             'periodPreset' => $request->string('period')->trim()->toString() ?: ($dashboard['period']['preset'] ?? 'this_month'),
-            'compareMode' => $request->string('compare')->trim()->toString() ?: 'prior_period',
             'yearFilter' => $request->integer('year') ?: null,
             'monthFilter' => $request->integer('month') ?: null,
         ]);

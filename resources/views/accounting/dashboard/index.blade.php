@@ -8,19 +8,24 @@
     $k = $d['kpis'];
     $moneyLabel = $d['moneyLabel'];
     $formatMoney = fn ($v) => number_format((float) $v, 4);
-    $trendMax = max(1, collect($d['trend'])->max('value') ?: 1);
+    $formatTrendAmount = fn ($v) => (float) $v === 0.0 ? '0' : number_format((float) $v, 2);
+    $formatWatchAmount = fn ($v) => (float) $v === 0.0 ? '0' : number_format(abs((float) $v), 2);
+    $watchTypeLabels = ['deposit' => 'Deposit', 'advance' => 'Advance'];
+    $trendMax = max((float) collect($d['trend'])->max('value'), 0.0);
+    $trendTotal = (float) collect($d['trend'])->sum('value');
+    $trendActiveMonths = collect($d['trend'])->where('value', '>', 0)->count();
     $typeMax = max(1, collect($d['typeMix'])->max('value') ?: 1);
     $catMax = max(1, collect($d['topCategories'])->max('value') ?: 1);
+    $catTotal = (float) collect($d['topCategories'])->sum('value');
     $officeName = $offices->firstWhere('id', (int) request('acc_office_id'))?->name;
-    $activeFilters = collect([request('acc_office_id'), request('period'), request('year'), request('month'), request('compare'), request('money')])
-        ->filter(fn ($v) => $v !== null && $v !== '' && $v !== 'this_month' && $v !== 'prior_period' && $v !== 'gbp')->count()
+    $activeFilters = collect([request('acc_office_id'), request('period'), request('year'), request('month'), request('money')])
+        ->filter(fn ($v) => $v !== null && $v !== '' && $v !== 'this_month' && $v !== 'gbp')->count()
         + (($periodPreset ?? 'this_month') !== 'this_month' ? 1 : 0);
     $chipQuery = fn (array $except) => array_filter([
         'acc_office_id' => in_array('acc_office_id', $except, true) ? null : request('acc_office_id'),
         'period' => in_array('period', $except, true) ? null : request('period'),
         'year' => in_array('year', $except, true) ? null : request('year'),
         'month' => in_array('month', $except, true) ? null : request('month'),
-        'compare' => in_array('compare', $except, true) ? null : request('compare'),
         'money' => in_array('money', $except, true) ? null : request('money'),
     ], fn ($v) => $v !== null && $v !== '');
     $expenseIndexUrl = fn (array $extra = []) => route('admin.accounting.expenses.index', array_filter(array_merge([
@@ -28,9 +33,6 @@
         'year' => $d['period']['start']->format('Y'),
         'month' => $d['period']['start']->format('n'),
     ], $extra)));
-    $delta = $k['operating_delta_pct'];
-    $deltaUp = $delta !== null && $delta > 0;
-    $deltaLabel = $delta === null ? 'No prior data' : (($delta >= 0 ? '+' : '').$delta.'%');
     $currentTrendMonth = $d['period']['end']->format('Y-m');
     $typeDot = [
         'opex' => 'bg-blue-500',
@@ -111,13 +113,6 @@
                 </select>
             </div>
             <div>
-                <label class="f-label">Compare to</label>
-                <select name="compare" class="tom-select f-input w-full">
-                    <option value="prior_period" @selected($compareMode === 'prior_period')>Prior period</option>
-                    <option value="same_month_last_year" @selected($compareMode === 'same_month_last_year')>Same month last year</option>
-                </select>
-            </div>
-            <div>
                 <label class="f-label">Display amounts</label>
                 <select name="money" class="tom-select f-input w-full">
                     <option value="gbp" @selected(($d['money'] ?? 'gbp') === 'gbp')>GBP</option>
@@ -135,7 +130,7 @@
         <div>
             <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-500 dark:text-accent-300 mb-1">Finance overview</p>
             <h1 class="text-2xl font-semibold text-slate-800 dark:text-slate-100 tracking-tight">Accounting dashboard</h1>
-            <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1">{{ $d['period']['label'] }} · vs {{ $d['compare']['label'] }}</p>
+            <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1">{{ $d['period']['label'] }}</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap justify-end">
             <button type="button" @click="drawerOpen = true"
@@ -196,20 +191,9 @@
                         {{ $formatMoney($k['operating']) }}
                     </span>
                     <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 pb-1">{{ $moneyLabel }}</span>
-                    @if ($delta !== null)
-                        <span class="acc-dash-delta mb-1 {{ $deltaUp ? 'acc-dash-delta--up' : 'acc-dash-delta--down' }}">
-                            @if ($deltaUp)
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
-                            @else
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
-                            @endif
-                            {{ $deltaLabel }}
-                        </span>
-                    @endif
                 </div>
                 <p class="text-[12px] text-slate-600 dark:text-slate-400 mt-3 max-w-xl leading-relaxed">
-                    Manual opex plus system depreciation. Compare period total:
-                    <strong class="font-mono text-slate-700 dark:text-slate-200">{{ $formatMoney($k['operating_compare']) }} {{ $moneyLabel }}</strong>
+                    Manual opex plus system depreciation for {{ $d['period']['label'] }}.
                 </p>
             </div>
             <div class="grid grid-cols-2 gap-2 sm:min-w-[220px]">
@@ -259,24 +243,51 @@
                         <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 3v18h18M7 16l4-4 4 4 5-6"/></svg>
                         Operating trend
                     </p>
-                    <p class="acc-dash-panel__sub">Last 12 months · {{ $moneyLabel }}</p>
+                    <p class="acc-dash-panel__sub">
+                        Last 12 months · {{ $moneyLabel }}
+                        · {{ $trendActiveMonths }} month(s) with spend
+                        · total {{ $formatTrendAmount($trendTotal) }}
+                    </p>
                 </div>
             </div>
-            <div class="acc-dash-trend">
-                @foreach ($d['trend'] as $point)
-                    @php
-                        $pct = max(4, min(100, round(($point['value'] / $trendMax) * 100)));
-                        $isCurrent = ($point['month'] ?? '') === $currentTrendMonth;
-                    @endphp
-                    <div class="acc-dash-trend__col {{ $isCurrent ? 'is-current' : '' }}" title="{{ $point['label'] }}: {{ $formatMoney($point['value']) }}">
-                        <div class="acc-dash-trend__bar-wrap">
-                            <div class="acc-dash-trend__bar" style="height: {{ $pct }}%"></div>
+            @if ($trendMax <= 0)
+                <p class="text-[13px] text-slate-500 dark:text-slate-400 py-6 text-center">No operating spend in the last 12 months.</p>
+            @else
+                <p class="text-[11px] text-slate-400 dark:text-slate-500 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>Scale: 0 – {{ $formatTrendAmount($trendMax) }} {{ $moneyLabel }}</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-sm bg-emerald-500"></span> Other months
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-sm bg-blue-500 ring-1 ring-blue-400/40"></span> Selected period
+                    </span>
+                </p>
+                <div class="acc-dash-trend-list" role="list">
+                    @foreach ($d['trend'] as $point)
+                        @php
+                            $value = (float) $point['value'];
+                            $pct = $trendMax > 0 ? min(100, round(($value / $trendMax) * 100, 2)) : 0;
+                            $isCurrent = ($point['month'] ?? '') === $currentTrendMonth;
+                            $monthLabel = isset($point['month'])
+                                ? \Carbon\Carbon::createFromFormat('Y-m', $point['month'])->format('M Y')
+                                : ($point['label'] ?? '—');
+                        @endphp
+                        <div class="acc-dash-trend-row {{ $isCurrent ? 'is-current' : '' }} {{ $value <= 0 ? 'is-zero' : '' }}"
+                             role="listitem"
+                             title="{{ $monthLabel }}: {{ $formatMoney($value) }} {{ $moneyLabel }} operating">
+                            <span class="acc-dash-trend-row__month">{{ $monthLabel }}</span>
+                            <div class="acc-dash-trend-row__track" aria-hidden="true">
+                                @if ($value > 0)
+                                    <div class="acc-dash-trend-row__fill" style="width: {{ $pct }}%"></div>
+                                @endif
+                            </div>
+                            <span class="acc-dash-trend-row__amount" title="{{ $formatMoney($value) }} {{ $moneyLabel }}">
+                                {{ $formatTrendAmount($value) }}
+                            </span>
                         </div>
-                        <span class="acc-dash-trend__label">{{ $point['label'] }}</span>
-                        <span class="acc-dash-trend__value">{{ $formatMoney($point['value']) }}</span>
-                    </div>
-                @endforeach
-            </div>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         {{-- Type mix --}}
@@ -290,19 +301,25 @@
                     <p class="acc-dash-panel__sub">Share of recorded {{ $moneyLabel }} in period</p>
                 </div>
             </div>
-            <div class="space-y-3.5 mt-1">
+            <div class="acc-dash-type-list mt-1">
                 @forelse ($d['typeMix'] as $row)
-                    @php $pctBar = min(100, round(($row['value'] / $typeMax) * 100)); @endphp
-                    <div>
-                        <div class="flex items-center justify-between gap-2 text-[12px] mb-1.5">
+                    @php
+                        $pctBar = min(100, round(($row['value'] / $typeMax) * 100));
+                        $typeKey = $row['type'] ?? 'opex';
+                    @endphp
+                    <div class="acc-dash-type-row">
+                        <div class="acc-dash-type-row__head">
                             <span class="flex items-center gap-2 text-slate-700 dark:text-slate-200 min-w-0">
-                                <span class="acc-dash-type-dot {{ $typeDot[$row['type']] ?? 'bg-slate-400' }}"></span>
-                                <span class="truncate">{{ $row['label'] }}</span>
+                                <span class="acc-dash-type-dot {{ $typeDot[$typeKey] ?? 'bg-slate-400' }}"></span>
+                                <span class="truncate text-[12px] font-medium">{{ $row['label'] }}</span>
                             </span>
-                            <span class="font-mono text-slate-500 shrink-0">{{ $formatMoney($row['value']) }} <span class="text-slate-400">({{ $row['pct'] }}%)</span></span>
+                            <span class="font-mono text-[12px] text-slate-600 dark:text-slate-300 shrink-0">
+                                {{ $formatTrendAmount($row['value']) }}
+                                <span class="text-slate-400 font-sans">({{ $row['pct'] }}%)</span>
+                            </span>
                         </div>
-                        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                            <div class="h-full rounded-full bg-gradient-to-r from-accent-400 to-accent-600 opacity-90" style="width: {{ $pctBar }}%"></div>
+                        <div class="acc-dash-type-row__track">
+                            <div class="acc-dash-type-row__fill acc-dash-type-row__fill--{{ $typeKey }}" style="width: {{ $pctBar }}%"></div>
                         </div>
                     </div>
                 @empty
@@ -313,28 +330,48 @@
     </div>
 
     <div class="acc-dash-panel mb-5">
-        <div class="acc-dash-panel__head">
+        <div class="acc-dash-panel__head flex flex-wrap items-start justify-between gap-3">
             <div>
                 <p class="acc-dash-panel__title">
                     <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75"/></svg>
                     Top operating categories
                 </p>
-                <p class="acc-dash-panel__sub">Largest opex line items in {{ $d['period']['label'] }}</p>
+                <p class="acc-dash-panel__sub">
+                    Top 10 opex categories in {{ $d['period']['label'] }}
+                    · showing {{ count($d['topCategories']) }}
+                    @if ($catTotal > 0)
+                        · {{ $formatTrendAmount($catTotal) }} {{ $moneyLabel }} in this list
+                    @endif
+                </p>
             </div>
+            @can('accounting.expenses.index')
+                <a href="{{ $expenseIndexUrl(['expense_type' => 'opex']) }}"
+                   class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 hover:underline shrink-0">
+                    View all expenses
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                </a>
+            @endcan
         </div>
-        <div class="space-y-3">
+        <div class="acc-dash-cat-list">
             @forelse ($d['topCategories'] as $i => $row)
-                @php $pctBar = min(100, round(($row['value'] / $catMax) * 100)); @endphp
-                <div class="group">
-                    <div class="flex justify-between gap-3 text-[12px] mb-1">
-                        <span class="text-slate-700 dark:text-slate-200 flex items-center gap-2 min-w-0">
-                            <span class="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-700 text-[10px] font-bold text-slate-500 flex items-center justify-center shrink-0">{{ $i + 1 }}</span>
-                            <span class="truncate">{{ $row['label'] }}</span>
-                        </span>
-                        <span class="font-mono text-slate-600 dark:text-slate-300 shrink-0">{{ $formatMoney($row['value']) }}</span>
-                    </div>
-                    <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                        <div class="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600 group-hover:from-blue-500 transition-colors" style="width: {{ $pctBar }}%"></div>
+                @php
+                    $pctBar = min(100, round(($row['value'] / $catMax) * 100));
+                    $rank = $i + 1;
+                    $rankClass = min($rank, 10);
+                @endphp
+                <div class="acc-dash-cat-item acc-dash-cat-item--rank-{{ $rankClass }}" title="{{ $row['label'] }}: {{ $formatMoney($row['value']) }} {{ $moneyLabel }} ({{ $row['pct'] }}% of top list)">
+                    <div class="acc-dash-cat-item__rank">{{ $rank }}</div>
+                    <div class="acc-dash-cat-item__body">
+                        <div class="acc-dash-cat-item__head">
+                            <span class="acc-dash-cat-item__label">{{ $row['label'] }}</span>
+                            <span class="acc-dash-cat-item__amount">
+                                {{ $formatTrendAmount($row['value']) }}
+                                <span class="acc-dash-cat-item__pct">{{ $row['pct'] }}%</span>
+                            </span>
+                        </div>
+                        <div class="acc-dash-cat-item__track">
+                            <div class="acc-dash-cat-item__fill" style="width: {{ $pctBar }}%"></div>
+                        </div>
                     </div>
                 </div>
             @empty
@@ -343,8 +380,8 @@
         </div>
     </div>
 
-    <div class="grid lg:grid-cols-3 gap-5 mb-5">
-        <div class="acc-dash-panel lg:col-span-1">
+    <div class="grid lg:grid-cols-3 gap-5 mb-5 items-stretch">
+        <div class="acc-dash-panel lg:col-span-1 h-full flex flex-col">
             <p class="acc-dash-panel__title mb-3">
                 <svg class="w-4 h-4 text-violet-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5"/></svg>
                 Fixed assets
@@ -367,143 +404,226 @@
             @endcan
         </div>
 
-        <div class="acc-dash-panel lg:col-span-2">
+        <div class="acc-dash-panel lg:col-span-2 h-full flex flex-col">
             <p class="acc-dash-panel__title mb-3">
                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
                 Quick actions
             </p>
-            <div class="grid sm:grid-cols-2 gap-2">
-                <a href="{{ $expenseIndexUrl() }}" class="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-3 hover:border-accent-300 dark:hover:border-accent-600 hover:bg-accent-50/50 dark:hover:bg-accent-950/20 transition-colors">
-                    <span class="w-9 h-9 rounded-lg bg-accent-100 dark:bg-accent-900/40 text-accent-600 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h10"/></svg>
-                    </span>
-                    <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">Browse this period</span>
-                </a>
-                @can('accounting.fx_rates.index')
-                    <a href="{{ route('admin.accounting.fx-rates.index') }}" class="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-3 hover:border-amber-300 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-colors">
-                        <span class="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5"/></svg>
+            @php
+                $quickCatCreateUrl = route('admin.accounting.expense-categories.create', array_filter([
+                    'acc_office_id' => request('acc_office_id'),
+                ]));
+            @endphp
+            <div class="acc-dash-quick-grid flex-1">
+                @can('accounting.expense_categories.index')
+                    <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => request('acc_office_id')])) }}" class="acc-dash-quick-item acc-dash-quick-item--teal">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
                         </span>
-                        <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">FX rates</span>
+                        <span class="acc-dash-quick-item__label">Exp Categories</span>
                     </a>
                 @endcan
-                @can('accounting.assets.post_depreciation')
-                    <a href="{{ route('admin.accounting.assets.post-depreciation.form') }}" class="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-3 hover:border-violet-300 hover:bg-violet-50/50 dark:hover:bg-violet-950/20 transition-colors">
-                        <span class="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-700 flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 6v12m6-6H6"/></svg>
+                @can('accounting.expense_categories.create')
+                    <a href="{{ $quickCatCreateUrl }}" class="acc-dash-quick-item acc-dash-quick-item--teal">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                         </span>
-                        <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">Post depreciation</span>
+                        <span class="acc-dash-quick-item__label">Add Category</span>
+                    </a>
+                @endcan
+                @can('accounting.expenses.index')
+                    <a href="{{ $expenseIndexUrl() }}" class="acc-dash-quick-item acc-dash-quick-item--accent">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm0 5.25h.007v.008H3.75v-.008zm0 5.25h.007v.008H3.75v-.008z"/></svg>
+                        </span>
+                        <span class="acc-dash-quick-item__label">Expenses</span>
                     </a>
                 @endcan
                 @can('accounting.expenses.create')
-                    <a href="{{ route('admin.accounting.expenses.create') }}" class="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-3 hover:border-accent-300 hover:bg-accent-50/50 transition-colors">
-                        <span class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                    <a href="{{ route('admin.accounting.expenses.create') }}" class="acc-dash-quick-item acc-dash-quick-item--accent">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                         </span>
-                        <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">Record expense</span>
+                        <span class="acc-dash-quick-item__label">Post Expense</span>
+                    </a>
+                @endcan
+                @can('accounting.assets.index')
+                    <a href="{{ route('admin.accounting.assets.index') }}" class="acc-dash-quick-item acc-dash-quick-item--violet">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M2.25 21h19.5M3.75 9.75V6.75A2.25 2.25 0 016 4.5h12A2.25 2.25 0 0120.25 6.75v3M3.75 9.75h16.5M6 21v-5.25m12 5.25v-5.25"/></svg>
+                        </span>
+                        <span class="acc-dash-quick-item__label">Assets</span>
+                    </a>
+                @endcan
+                @can('accounting.fx_rates.index')
+                    <a href="{{ route('admin.accounting.fx-rates.index') }}" class="acc-dash-quick-item acc-dash-quick-item--amber">
+                        <span class="acc-dash-quick-item__icon">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 3m0 0h-5.25M21 3v5.25"/></svg>
+                        </span>
+                        <span class="acc-dash-quick-item__label">FX Rate</span>
                     </a>
                 @endcan
             </div>
-            <p class="text-[11px] text-slate-400 mt-4">Exports (CSV / Excel) will appear here in the reporting phase.</p>
         </div>
     </div>
 
-    {{-- Watch tables --}}
+    {{-- Activity to review --}}
     <div class="acc-dash-panel mb-4">
-        <div class="acc-dash-panel__head">
+        <div class="acc-dash-panel__head mb-4">
             <div>
                 <p class="acc-dash-panel__title">Activity to review</p>
-                <p class="acc-dash-panel__sub">Largest items and open balances — click a row for detail</p>
+                <p class="acc-dash-panel__sub">Shortcuts for this period — each row opens the expense or asset.</p>
             </div>
+            <span class="acc-dash-watch-money-tag">{{ $moneyLabel }} amounts</span>
         </div>
 
-        <div class="grid lg:grid-cols-2 gap-6">
-            <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Largest operating expenses</p>
-                <table class="acc-dash-watch-table">
-                    <thead><tr><th>Expense</th><th class="text-right">Amount</th></tr></thead>
-                    <tbody>
-                        @forelse ($d['watch']['largest_opex'] as $row)
-                            @php $col = $d['money'] === 'bdt' ? 'amount_bdt' : 'amount_gbp'; @endphp
-                            <tr>
-                                <td>
-                                    <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="text-accent-600 hover:underline font-medium">
-                                        #{{ $row->id }}
-                                    </a>
-                                    <span class="text-slate-500"> · {{ $row->category->name ?? '—' }}</span>
-                                </td>
-                                <td class="text-right font-mono">{{ $formatMoney($row->{$col}) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-slate-400 py-3">None in period</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Open deposit / advance</p>
-                <table class="acc-dash-watch-table">
-                    <thead><tr><th>Original payment</th><th class="text-right">Open</th></tr></thead>
-                    <tbody>
-                        @forelse ($d['watch']['open_balances'] as $row)
-                            <tr>
-                                <td>
-                                    <a href="{{ route('admin.accounting.expenses.show', $row['expense_id']) }}" class="text-accent-600 hover:underline line-clamp-1">{{ $row['label'] }}</a>
-                                </td>
-                                <td class="text-right font-mono">{{ $formatMoney($row['open']) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-slate-400 py-3">No open balances</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Capitalized capex</p>
-                <table class="acc-dash-watch-table">
-                    <thead><tr><th>Payment</th><th class="text-right">Asset</th></tr></thead>
-                    <tbody>
-                        @forelse ($d['watch']['capitalized'] as $row)
-                            <tr>
-                                <td>
-                                    <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="text-accent-600 hover:underline">#{{ $row->id }}</a>
-                                    <span class="text-slate-500"> {{ $row->asset->name ?? '' }}</span>
-                                </td>
-                                <td class="text-right">
-                                    @if ($row->asset)
-                                        <a href="{{ route('admin.accounting.assets.show', $row->asset) }}" class="text-[11px] font-semibold text-slate-500 hover:text-accent-500">View</a>
-                                    @else
-                                        —
+        <div class="acc-dash-watch-grid">
+            {{-- Largest operating --}}
+            <section class="acc-dash-watch-card">
+                <header class="acc-dash-watch-card__head">
+                    <div>
+                        <h3 class="acc-dash-watch-card__title">Largest operating spend</h3>
+                        <p class="acc-dash-watch-card__hint">Top 5 by amount in period</p>
+                    </div>
+                    @can('accounting.expenses.index')
+                        <a href="{{ $expenseIndexUrl(['expense_type' => 'opex']) }}" class="acc-dash-watch-card__link">All expenses</a>
+                    @endcan
+                </header>
+                <div class="acc-dash-watch-list">
+                    @forelse ($d['watch']['largest_opex'] as $row)
+                        @php
+                            $col = $d['money'] === 'bdt' ? 'amount_bdt' : 'amount_gbp';
+                            $amt = (float) $row->{$col};
+                            $neg = $amt < 0;
+                        @endphp
+                        <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="acc-dash-watch-row">
+                            <div class="acc-dash-watch-row__main min-w-0">
+                                <p class="acc-dash-watch-row__title truncate">{{ $row->category->name ?? 'Uncategorised' }}</p>
+                                <p class="acc-dash-watch-row__meta">
+                                    <span class="font-mono">#{{ $row->id }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600">·</span>
+                                    {{ $row->expense_date?->format('d M Y') ?? '—' }}
+                                    @if ($row->category?->office?->name)
+                                        <span class="text-slate-300 dark:text-slate-600">·</span>
+                                        <span class="truncate">{{ $row->category->office->name }}</span>
                                     @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-slate-400 py-3">None in period</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Internal transfers</p>
-                <table class="acc-dash-watch-table">
-                    <thead><tr><th>Route</th><th class="text-right">Amount</th></tr></thead>
-                    <tbody>
-                        @forelse ($d['watch']['transfers'] as $row)
-                            @php $col = $d['money'] === 'bdt' ? 'amount_bdt' : 'amount_gbp'; @endphp
-                            <tr>
-                                <td>
-                                    <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="text-accent-600 hover:underline">
-                                        {{ $row->transferFromOffice->name ?? '?' }} → {{ $row->transferToOffice->name ?? '?' }}
-                                    </a>
-                                </td>
-                                <td class="text-right font-mono">{{ $formatMoney(abs($row->{$col})) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-slate-400 py-3">None in period</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                                </p>
+                            </div>
+                            <div class="acc-dash-watch-row__aside">
+                                <span class="acc-dash-watch-row__amount {{ $neg ? 'text-emerald-600 dark:text-emerald-400' : '' }}">
+                                    {{ $neg ? '−' : '' }}{{ $formatWatchAmount($amt) }}
+                                </span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="acc-dash-watch-empty">No operating expenses in this period.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- Open deposit / advance --}}
+            <section class="acc-dash-watch-card">
+                <header class="acc-dash-watch-card__head">
+                    <div>
+                        <h3 class="acc-dash-watch-card__title">Open deposits &amp; advances</h3>
+                        <p class="acc-dash-watch-card__hint">Original payment not fully settled</p>
+                    </div>
+                </header>
+                <div class="acc-dash-watch-list">
+                    @forelse ($d['watch']['open_balances'] as $row)
+                        <a href="{{ route('admin.accounting.expenses.show', $row['expense_id']) }}" class="acc-dash-watch-row">
+                            <div class="acc-dash-watch-row__main min-w-0">
+                                <p class="acc-dash-watch-row__title flex items-center gap-2 min-w-0">
+                                    <span class="acc-dash-watch-pill acc-dash-watch-pill--{{ $row['type'] }}">{{ $watchTypeLabels[$row['type']] ?? ucfirst($row['type']) }}</span>
+                                    <span class="truncate">{{ $row['category_name'] ?: '—' }}</span>
+                                </p>
+                                <p class="acc-dash-watch-row__meta truncate">
+                                    <span class="font-mono">#{{ $row['expense_id'] }}</span>
+                                    @if ($row['office_name'] !== '')
+                                        <span class="text-slate-300 dark:text-slate-600">·</span> {{ $row['office_name'] }}
+                                    @endif
+                                    @if ($row['reference'] !== '')
+                                        <span class="text-slate-300 dark:text-slate-600">·</span> {{ $row['reference'] }}
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="acc-dash-watch-row__aside">
+                                <span class="acc-dash-watch-row__label">Open</span>
+                                <span class="acc-dash-watch-row__amount">{{ $formatWatchAmount($row['open']) }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="acc-dash-watch-empty">Nothing open — all deposits and advances are settled.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- Capitalized --}}
+            <section class="acc-dash-watch-card">
+                <header class="acc-dash-watch-card__head">
+                    <div>
+                        <h3 class="acc-dash-watch-card__title">Capex → assets</h3>
+                        <p class="acc-dash-watch-card__hint">Payments capitalized in period</p>
+                    </div>
+                    @can('accounting.assets.index')
+                        <a href="{{ route('admin.accounting.assets.index') }}" class="acc-dash-watch-card__link">Assets</a>
+                    @endcan
+                </header>
+                <div class="acc-dash-watch-list">
+                    @forelse ($d['watch']['capitalized'] as $row)
+                        @php $col = $d['money'] === 'bdt' ? 'amount_bdt' : 'amount_gbp'; @endphp
+                        <div class="acc-dash-watch-row acc-dash-watch-row--split">
+                            <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="acc-dash-watch-row__main min-w-0 flex-1">
+                                <p class="acc-dash-watch-row__title truncate">{{ $row->asset->name ?? ($row->category->name ?? 'Capitalized payment') }}</p>
+                                <p class="acc-dash-watch-row__meta">
+                                    Expense <span class="font-mono">#{{ $row->id }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600">·</span>
+                                    {{ $formatWatchAmount($row->{$col}) }} {{ $moneyLabel }}
+                                </p>
+                            </a>
+                            @if ($row->asset)
+                                <a href="{{ route('admin.accounting.assets.show', $row->asset) }}" class="acc-dash-watch-row__cta">Asset</a>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="acc-dash-watch-empty">No capex capitalized in this period.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- Transfers --}}
+            <section class="acc-dash-watch-card">
+                <header class="acc-dash-watch-card__head">
+                    <div>
+                        <h3 class="acc-dash-watch-card__title">Inter-office transfers</h3>
+                        <p class="acc-dash-watch-card__hint">Internal moves in period</p>
+                    </div>
+                </header>
+                <div class="acc-dash-watch-list">
+                    @forelse ($d['watch']['transfers'] as $row)
+                        @php $col = $d['money'] === 'bdt' ? 'amount_bdt' : 'amount_gbp'; @endphp
+                        <a href="{{ route('admin.accounting.expenses.show', $row) }}" class="acc-dash-watch-row">
+                            <div class="acc-dash-watch-row__main min-w-0">
+                                <p class="acc-dash-watch-row__title truncate">
+                                    {{ $row->transferFromOffice->name ?? '?' }}
+                                    <span class="text-slate-400 font-normal"> → </span>
+                                    {{ $row->transferToOffice->name ?? '?' }}
+                                </p>
+                                <p class="acc-dash-watch-row__meta">
+                                    <span class="font-mono">#{{ $row->id }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600">·</span>
+                                    {{ $row->expense_date?->format('d M Y') ?? '—' }}
+                                </p>
+                            </div>
+                            <div class="acc-dash-watch-row__aside">
+                                <span class="acc-dash-watch-row__amount">{{ $formatWatchAmount($row->{$col}) }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="acc-dash-watch-empty">No inter-office transfers in this period.</p>
+                    @endforelse
+                </div>
+            </section>
         </div>
     </div>
 

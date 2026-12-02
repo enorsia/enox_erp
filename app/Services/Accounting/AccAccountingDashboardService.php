@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class AccAccountingDashboardService
 {
+    private const TOP_OPEX_CATEGORY_LIMIT = 10;
     /**
      * @return array<string, mixed>
      */
@@ -316,7 +317,7 @@ class AccAccountingDashboardService
             ->select('acc_expenses.category_id', DB::raw('SUM(acc_expenses.'.$amountColumn.') as total'))
             ->groupBy('acc_expenses.category_id')
             ->orderByDesc('total')
-            ->limit(10)
+            ->limit(self::TOP_OPEX_CATEGORY_LIMIT)
             ->get();
 
         $total = (float) $rows->sum('total');
@@ -363,7 +364,7 @@ class AccAccountingDashboardService
     }
 
     /**
-     * @return array<int, array{expense_id: int, type: string, label: string, open: float}>
+     * @return array<int, array{expense_id: int, type: string, open: float, office_name: string, category_name: string, reference: string}>
      */
     private function topOpenBalances(?int $officeId, string $amountColumn): array
     {
@@ -398,8 +399,10 @@ class AccAccountingDashboardService
                 $items[] = [
                     'expense_id' => $parent->id,
                     'type' => $type,
-                    'label' => ($parent->category->office->name ?? '').' — '.($parent->category->name ?? ''),
                     'open' => $open,
+                    'office_name' => (string) ($parent->category->office->name ?? ''),
+                    'category_name' => (string) ($parent->category->name ?? ''),
+                    'reference' => trim((string) ($parent->reference ?? '')),
                 ];
             }
         }

@@ -87,6 +87,12 @@ class ExpenseController extends Controller
             });
         }
 
+        $expenseType = strtolower($request->string('expense_type')->trim()->toString());
+        $expenseTypeLabels = config('accounting.expense_types', []);
+        if ($expenseType !== '' && array_key_exists($expenseType, $expenseTypeLabels)) {
+            $query->whereHas('category', fn ($c) => $c->where('type', $expenseType));
+        }
+
         $sumBase = clone $query;
         $expenses = $query->paginate(20)->withQueryString();
 
@@ -109,6 +115,7 @@ class ExpenseController extends Controller
             'monthFilter' => $month >= 1 && $month <= 12 ? $month : null,
             'currencyFilter' => $currency !== '' ? $currency : null,
             'settlementFilter' => $settlement !== '' ? $settlement : null,
+            'expenseTypeFilter' => $expenseType !== '' ? $expenseType : null,
         ]);
     }
 

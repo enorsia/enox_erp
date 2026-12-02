@@ -5,7 +5,7 @@
 @section('content')
 @php
     $return_url = urlencode(request()->fullUrl());
-    $activeFilters = collect([request('acc_office_id'), request('category_id'), request('year'), request('month'), request('currency'), request('settlement'), request('q')])->filter(fn ($v) => $v !== null && $v !== '')->count();
+    $activeFilters = collect([request('acc_office_id'), request('category_id'), request('year'), request('month'), request('currency'), request('settlement'), request('expense_type'), request('q')])->filter(fn ($v) => $v !== null && $v !== '')->count();
     $chipQuery = fn (array $except) => array_filter([
         'acc_office_id' => in_array('acc_office_id', $except, true) ? null : request('acc_office_id'),
         'category_id' => in_array('category_id', $except, true) ? null : request('category_id'),
@@ -13,6 +13,7 @@
         'month' => in_array('month', $except, true) ? null : request('month'),
         'currency' => in_array('currency', $except, true) ? null : request('currency'),
         'settlement' => in_array('settlement', $except, true) ? null : request('settlement'),
+        'expense_type' => in_array('expense_type', $except, true) ? null : request('expense_type'),
         'q' => in_array('q', $except, true) ? null : request('q'),
     ], fn ($v) => $v !== null && $v !== '');
     $officeName = $offices->firstWhere('id', (int) request('acc_office_id'))?->name;
@@ -268,6 +269,12 @@
                     <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
                         <span class="font-semibold">Settlement:</span> {{ $settlements[request('settlement')] ?? request('settlement') }}
                         <a href="{{ route('admin.accounting.expenses.index', $chipQuery(['settlement'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+                @if (request('expense_type'))
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Type:</span> {{ $expenseTypes[request('expense_type')] ?? request('expense_type') }}
+                        <a href="{{ route('admin.accounting.expenses.index', $chipQuery(['expense_type'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
                     </div>
                 @endif
                 @if (request('q'))
