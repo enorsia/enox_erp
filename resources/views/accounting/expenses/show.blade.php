@@ -225,7 +225,21 @@
                         @if ($expense->reference)
                             <div class="mt-3 flex items-start gap-2">
                                 <span class="badge-custom badge-blue text-[10px] shrink-0 mt-0.5">Ref</span>
-                                <p class="text-[13px] text-slate-700 dark:text-slate-200">{{ $expense->reference }}</p>
+                                <p class="text-[13px] text-slate-700 dark:text-slate-200">
+                                    @if ($expense->isDepreciationReference())
+                                        Depreciation ·
+                                        @can('accounting.assets.show')
+                                            <a href="{{ route('admin.accounting.assets.show', $expense->linkedAssetId()) }}"
+                                               class="text-accent-600 dark:text-accent-400 hover:underline font-mono">
+                                                Asset #{{ $expense->linkedAssetId() }}
+                                            </a>
+                                        @else
+                                            <span class="font-mono">Asset #{{ $expense->linkedAssetId() }}</span>
+                                        @endcan
+                                    @else
+                                        {{ $expense->reference }}
+                                    @endif
+                                </p>
                             </div>
                         @endif
                         @if ($expense->notes)

@@ -23,7 +23,10 @@ class AssetController extends Controller
         Gate::authorize('accounting.assets.index');
 
         $query = AccAsset::query()
-            ->with(['office', 'sourceExpense.category.office'])
+            ->with(['office', 'sourceExpense.category.office', 'lastPostedDepreciationLine'])
+            ->withCount([
+                'depreciationLines as paid_depreciation_count' => fn ($q) => $q->where('status', 'posted'),
+            ])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 

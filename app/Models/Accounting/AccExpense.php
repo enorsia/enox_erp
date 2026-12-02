@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AccExpense extends Model
@@ -118,6 +119,11 @@ class AccExpense extends Model
         return $this->belongsTo(AccAsset::class, 'acc_asset_id');
     }
 
+    public function depreciationLine(): HasOne
+    {
+        return $this->hasOne(AccAssetDepreciationLine::class, 'acc_expense_id');
+    }
+
     public static function entryRulesForType(string $type): array
     {
         return config('accounting.expense_entry_rules.'.$type, config('accounting.expense_entry_rules.opex', []));
@@ -133,6 +139,36 @@ class AccExpense extends Model
         $reference = trim((string) ($this->reference ?? ''));
 
         return $reference !== '' ? $reference : null;
+    }
+
+    public function linkedAssetId(): ?int
+    {
+        if ($this->relationLoaded('depreciationLine') && $this->depreciationLine !== null) {
+            return (int) $this->depreciationLine->acc_asset_id;
+        }
+
+        if ($this->source === 'system') {
+            $assetId = $this->depreciationLine()->value('acc_asset_id');
+            if ($assetId !== null) {
+                return (int) $assetId;
+            }
+        }
+
+        if (is_string($this->source_ref) && preg_match('/^asset:(\d+):/', $this->source_ref, $matches)) {
+            return (int) $matches[1];
+        }
+
+        if (preg_match('/Asset #(\d+)/', (string) $this->reference, $matches)) {
+            return (int) $matches[1];
+        }
+
+        return null;
+    }
+
+    public function isDepreciationReference(): bool
+    {
+        return $this->linkedAssetId() !== null
+            && str_contains((string) $this->reference, 'Depreciation');
     }
 
     public function expenseTypeKey(): string

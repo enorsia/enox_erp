@@ -44,17 +44,17 @@
         <table class="w-full text-[13px]">
             <thead class="bg-slate-50 dark:bg-slate-700/50 text-[10px] uppercase text-slate-500">
                 <tr>
-                    <th class="px-4 py-2">Period</th>
-                    <th class="px-4 py-2 text-right">GBP</th>
-                    <th class="px-4 py-2">Status</th>
-                    <th class="px-4 py-2">Expense</th>
+                    <th class="px-4 py-2 text-left">Period</th>
+                    <th class="px-4 py-2 text-left">GBP</th>
+                    <th class="px-4 py-2 text-left">Status</th>
+                    <th class="px-4 py-2 text-left">Expense</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                 @foreach ($asset->depreciationLines as $line)
                     <tr>
                         <td class="px-4 py-2">{{ $line->period_month->format('F Y') }}</td>
-                        <td class="px-4 py-2 text-right font-mono">{{ number_format((float) $line->amount_gbp, 4) }}</td>
+                        <td class="px-4 py-2 text-left font-mono">{{ number_format((float) $line->amount_gbp, 4) }}</td>
                         <td class="px-4 py-2 capitalize">{{ $line->status }}</td>
                         <td class="px-4 py-2">
                             @if ($line->acc_expense_id)

@@ -34,7 +34,7 @@ class ExpenseController extends Controller
         Gate::authorize('accounting.expenses.index');
 
         $query = AccExpense::query()
-            ->with(['category.office', 'creator'])
+            ->with(['category.office', 'creator', 'depreciationLine'])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
@@ -167,6 +167,7 @@ class ExpenseController extends Controller
             'transferFromOffice',
             'transferToOffice',
             'asset',
+            'depreciationLine',
         ]);
 
         $officeCode = $expense->category->office->code ?? null;

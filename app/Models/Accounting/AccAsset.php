@@ -5,6 +5,7 @@ namespace App\Models\Accounting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AccAsset extends Model
 {
@@ -57,5 +58,26 @@ class AccAsset extends Model
     public function depreciationLines(): HasMany
     {
         return $this->hasMany(AccAssetDepreciationLine::class, 'acc_asset_id');
+    }
+
+    public function lastPostedDepreciationLine(): HasOne
+    {
+        return $this->hasOne(AccAssetDepreciationLine::class, 'acc_asset_id')
+            ->ofMany(
+                ['period_month' => 'max'],
+                fn ($query) => $query->where('status', 'posted')
+            );
+    }
+
+    public function depreciationMonthsRemaining(): int
+    {
+        $paid = (int) ($this->paid_depreciation_count ?? $this->depreciationLines()->where('status', 'posted')->count());
+
+        return max(0, (int) $this->useful_life_months - $paid);
+    }
+
+    public function paidDepreciationMonthsCount(): int
+    {
+        return (int) ($this->paid_depreciation_count ?? $this->depreciationLines()->where('status', 'posted')->count());
     }
 }

@@ -312,7 +312,22 @@
                                 <td class="px-4 py-3 text-slate-400 dark:text-slate-500">{{ $start + $i }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-slate-800 dark:text-slate-100">{{ $row->expense_date->format('d M Y') }}</p>
-                                    @if ($ref = $row->displayReference())
+                                    @if ($row->isDepreciationReference())
+                                        @php $linkedAssetId = $row->linkedAssetId(); @endphp
+                                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 max-w-[180px] truncate"
+                                           title="Depreciation · Asset #{{ $linkedAssetId }}">
+                                            <span class="text-slate-400">Ref:</span>
+                                            <span class="font-mono">Depreciation ·</span>
+                                            @can('accounting.assets.show')
+                                                <a href="{{ route('admin.accounting.assets.show', $linkedAssetId) }}"
+                                                   class="font-mono text-accent-600 dark:text-accent-400 hover:underline">
+                                                    Asset #{{ $linkedAssetId }}
+                                                </a>
+                                            @else
+                                                <span class="font-mono">Asset #{{ $linkedAssetId }}</span>
+                                            @endcan
+                                        </p>
+                                    @elseif ($ref = $row->displayReference())
                                         <p class="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 mt-1 truncate max-w-[140px]" title="{{ $ref }}">
                                             Ref: {{ $ref }}
                                         </p>
