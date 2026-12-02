@@ -149,7 +149,8 @@ window.ensureAccountingFlatpickr = function (elementOrId) {
 };
 
 function boot() {
-    if (document.getElementById('accounting-expense-form-content')) {
+    if (document.getElementById('accounting-expense-form-content')
+        || document.getElementById('accounting-expense-show-capitalize')) {
         window.initAccountingFlatpickr(document);
     }
 }

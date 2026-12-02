@@ -3,6 +3,7 @@
 @section('title', 'Expense #'.$expense->id)
 
 @section('content')
+    <div id="accounting-expense-show-capitalize" class="hidden" aria-hidden="true"></div>
     @php
         $typeBadge = match ($expense->category->type) {
             'capex' => 'badge-purple',
@@ -104,9 +105,17 @@
                                            value="{{ old('useful_life_months', 60) }}"/>
                                 </div>
                                 <div>
-                                    <label class="f-label">Depreciation starts</label>
-                                    <input type="month" name="depreciation_start" class="f-input w-full"
-                                           value="{{ old('depreciation_start', $expense->expense_date->format('Y-m')) }}"/>
+                                    <label for="depreciation_start" class="f-label">Depreciation start month</label>
+                                    <div class="acc-flatpickr-field">
+                                        <input type="text" name="depreciation_start" id="depreciation_start" autocomplete="off"
+                                               value="{{ old('depreciation_start', $expense->expense_date->format('Y-m')) }}"
+                                               data-placeholder="Select start month"
+                                               aria-label="Depreciation start month"
+                                               class="acc-flatpickr-month f-input w-full @error('depreciation_start') border-red-400 @enderror"/>
+                                    </div>
+                                    @error('depreciation_start')
+                                        <p class="f-error">{{ $message }}</p>
+                                    @enderror
                                 </div>
                                 <div class="sm:col-span-2">
                                     <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm">Create asset &amp; schedule</button>
