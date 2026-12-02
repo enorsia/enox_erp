@@ -159,7 +159,7 @@ return [
             ],
             'fx_rates' => [
                 'guard' => 'web',
-                'actions' => ['index', 'create', 'edit', 'show', 'delete'],
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'export'],
             ],
             'expenses' => [
                 'guard' => 'web',
