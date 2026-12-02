@@ -60,6 +60,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::resource('roles', RoleController::class);
     Route::resource('platforms', PlatformController::class);
     Route::prefix('accounting')->name('accounting.')->group(function () {
+        Route::get('offices/export', [OfficeController::class, 'export'])->name('offices.export');
         Route::resource('offices', OfficeController::class)
             ->parameters(['offices' => 'office']);
         Route::resource('expense-categories', ExpenseCategoryController::class)

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccOffice;
+use App\Services\Accounting\AccOfficeExportService;
 use App\Services\Accounting\AccOfficeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -34,13 +36,47 @@ class OfficeController extends Controller
             $start = 1;
         }
 
+        $exportQuery = $q !== '' ? ['q' => $q] : [];
+
         return view('accounting.offices.index', [
             'offices' => $offices,
             'flat_list' => $flatList,
             'is_filtered' => $isFiltered,
             'stats' => $this->officeService->getStats(),
             'start' => $start,
+            'exportUrl' => route('admin.accounting.offices.export', $exportQuery),
         ]);
+    }
+
+    public function export(Request $request, AccOfficeExportService $exportService): BinaryFileResponse
+    {
+        Gate::authorize('accounting.offices.export');
+
+        $q = $request->string('q')->trim()->toString();
+
+        if ($q !== '') {
+            $offices = AccOffice::query()
+                ->with('parent')
+                ->where(function ($inner) use ($q) {
+                    $inner->where('name', 'like', '%'.$q.'%')
+                        ->orWhere('code', 'like', '%'.$q.'%')
+                        ->orWhere('country_code', 'like', '%'.$q.'%');
+                })
+                ->orderBy('code')
+                ->get()
+                ->all();
+
+            foreach ($offices as $office) {
+                $office->depth = 0;
+            }
+
+            $filterSummary = 'Search: '.$q;
+        } else {
+            $offices = $this->officeService->getFullTreeList();
+            $filterSummary = 'All offices (full hierarchy)';
+        }
+
+        return $exportService->download($offices, $filterSummary);
     }
 
     public function create(): View

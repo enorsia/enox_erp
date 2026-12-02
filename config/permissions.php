@@ -151,7 +151,7 @@ return [
         'accounting' => [
             'offices' => [
                 'guard' => 'web',
-                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system'],
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'manage_system', 'export'],
             ],
             'expense_categories' => [
                 'guard' => 'web',
