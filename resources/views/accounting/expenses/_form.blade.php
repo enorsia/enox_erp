@@ -1,5 +1,7 @@
 @php
     $expense = $expense ?? null;
+    $formOfficeReloadUrl = $formOfficeReloadUrl ?? route('admin.accounting.expenses.create');
+    $loadedOfficeId = $loadedOfficeId ?? ($officeFilter !== null ? (string) $officeFilter : '');
     $selectedCategory = (int) old('category_id', $expense?->category_id ?? 0);
     $selectedSettlement = old('settlement', $expense?->settlement ?? 'cash_out');
     $typeBadges = [
@@ -19,7 +21,10 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
         <div class="sm:col-span-2">
             <label for="acc_office_id" class="f-label">Office <span class="f-required">*</span></label>
-            <select id="acc_office_id" class="tom-select f-input" data-placeholder="Select office" x-model="officeId" required @change="changeOffice()">
+            <select id="acc_office_id" class="tom-select f-input w-full" required
+                    data-placeholder="Select office"
+                    data-office-reload-url="{{ $formOfficeReloadUrl }}"
+                    data-loaded-office-id="{{ $loadedOfficeId }}">
                 <option value="">Select office</option>
                 @foreach ($offices as $office)
                     <option value="{{ $office->id }}" @selected($officeFilter !== null && (int) $officeFilter === (int) $office->id)>{{ $office->name }} ({{ $office->code }})</option>
@@ -32,8 +37,8 @@
             <label for="category_id" class="f-label">Line item (category) <span class="f-required">*</span></label>
             <select name="category_id" id="category_id" class="tom-select f-input @error('category_id') border-red-400 @enderror" data-placeholder="Select line item" required
                     @disabled($officeFilter === null)
-                    @change="applyCategoryMeta($event.target)">
-                <option value="">Select line item</option>
+                    @change="typeof window.applyExpenseCategoryMeta === 'function' && window.applyExpenseCategoryMeta()">
+                <option value="">{{ $officeFilter === null ? 'Select office first' : 'Select line item' }}</option>
                 @foreach ($leafCategories as $item)
                     <option value="{{ $item['id'] }}"
                             data-settlement="{{ $item['default_settlement'] }}"
@@ -45,6 +50,9 @@
             @error('category_id')
                 <p class="f-error">{{ $message }}</p>
             @enderror
+            @if ($officeFilter !== null && count($leafCategories) === 0)
+                <p class="f-hint text-amber-600 dark:text-amber-400">No active line items for this office.</p>
+            @endif
             <div class="mt-2 flex items-center gap-2" x-show="categoryType" x-cloak>
                 <span class="text-[11px] uppercase tracking-wider text-slate-400">Transaction type</span>
                 <span class="badge-custom text-[10px]"
@@ -103,7 +111,7 @@
             <label for="original_amount" class="f-label">Original amount <span class="f-required">*</span></label>
             <input type="number" name="original_amount" id="original_amount" step="0.01" required
                    value="{{ old('original_amount', $expense?->original_amount) }}"
-                   x-on:input="originalAmount = $event.target.value"
+                   x-on:input="originalAmount = $event.target.value; $nextTick(() => syncRecoveryLinkSelect())"
                    class="f-input font-mono @error('original_amount') border-red-400 @enderror"/>
             <p class="f-hint" x-show="['deposit', 'advance', 'opex'].includes(categoryType)">Use a negative amount for refund or credit; link the original expense below.</p>
             <p class="f-hint" x-show="!['deposit', 'advance', 'opex'].includes(categoryType)">Negative values allowed for refunds or credits where applicable.</p>
@@ -149,12 +157,15 @@
         <div x-show="!isTransfer()" x-cloak>
             <label for="settlement" class="f-label">Settlement <span class="f-required">*</span></label>
             <select name="settlement" id="settlement" class="tom-select f-input @error('settlement') border-red-400 @enderror" data-placeholder="Select settlement" required
-                    :disabled="isTransfer()">
+                    :disabled="isTransfer()"
+                    @change="syncSettlementFromControl()">
                 @foreach ($settlements as $value => $label)
                     <option value="{{ $value }}" @selected($selectedSettlement === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <p class="f-hint" x-show="categoryType && !allowsNetted()">Netted from payout applies only to operating expenses.</p>
+            <p class="f-hint" x-show="settlementLockedToNetted()">This line item is netted from payout only — marketplace fields below are required.</p>
+            <p class="f-hint" x-show="categoryType && !allowsNetted() && !settlementLockedToNetted()">Netted from payout applies only to operating expenses.</p>
+            <p class="f-hint" x-show="allowsNetted() && categoryDefaultSettlement === 'cash_out' && categoryType === 'opex'">You can choose cash out or netted from payout. Most bank-paid bills use cash out.</p>
             @error('settlement')
                 <p class="f-error">{{ $message }}</p>
             @enderror
@@ -170,7 +181,6 @@
             <div>
                 <label for="payout_channel" class="f-label">Marketplace / processor <span class="f-required">*</span></label>
                 <select name="payout_channel" id="payout_channel"
-                        :disabled="!isNettedOpex()"
                         class="tom-select f-input @error('payout_channel') border-red-400 @enderror"
                         data-placeholder="Select marketplace">
                     <option value="">— Select —</option>
@@ -270,7 +280,6 @@
             <select name="related_expense_id" id="related_expense_id"
                     class="tom-select f-input @error('related_expense_id') border-red-400 @enderror"
                     data-placeholder="Select original payment"
-                    :disabled="!isRecovery()"
                     :required="isRecovery()">
                 <option value="">— Select original payment —</option>
                 @php $linkedId = (int) old('related_expense_id', $expense?->related_expense_id ?? 0); @endphp

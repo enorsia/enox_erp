@@ -98,12 +98,15 @@ class AccExpenseCategoryService
         $isActive = $filters['is_active'] ?? null;
         $type = trim((string) ($filters['type'] ?? ''));
         $allowedTypes = array_keys(config('accounting.expense_types', []));
+        $settlement = trim((string) ($filters['settlement'] ?? ''));
+        $allowedSettlements = array_keys(config('accounting.expense_settlements', []));
 
         $categories = AccExpenseCategory::query()
             ->with(['office', 'parent'])
             ->when($officeId !== null && $officeId !== '', fn ($query) => $query->where('acc_office_id', $officeId))
             ->when($isActive !== null && $isActive !== '', fn ($query) => $query->where('is_active', (bool) $isActive))
             ->when($type !== '' && in_array($type, $allowedTypes, true), fn ($query) => $query->where('type', $type))
+            ->when($settlement !== '' && in_array($settlement, $allowedSettlements, true), fn ($query) => $query->where('default_settlement', $settlement))
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('name', 'like', '%' . $q . '%')
@@ -144,6 +147,36 @@ class AccExpenseCategoryService
 
         foreach ($flatList as $node) {
             if ($node->type !== $type) {
+                continue;
+            }
+
+            $current = $node;
+            while ($current) {
+                $keepIds[$current->id] = true;
+                $current = $current->parent_id ? $byId->get($current->parent_id) : null;
+            }
+        }
+
+        return array_values(array_filter($flatList, fn (AccExpenseCategory $node) => isset($keepIds[$node->id])));
+    }
+
+    /**
+     * Keep nodes matching default settlement plus ancestors for tree context.
+     *
+     * @param  array<int, AccExpenseCategory>  $flatList
+     * @return array<int, AccExpenseCategory>
+     */
+    public function filterFlatTreeBySettlement(array $flatList, string $settlement): array
+    {
+        if ($flatList === []) {
+            return [];
+        }
+
+        $byId = collect($flatList)->keyBy('id');
+        $keepIds = [];
+
+        foreach ($flatList as $node) {
+            if ($node->default_settlement !== $settlement) {
                 continue;
             }
 

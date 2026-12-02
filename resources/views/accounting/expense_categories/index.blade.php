@@ -14,7 +14,15 @@
         'transfer' => 'badge-teal',
         'advance' => 'badge-blue',
     ];
-    $activeFilters = collect([request('acc_office_id'), request('type'), request('q'), request('is_active')])->filter(fn ($v) => $v !== null && $v !== '')->count();
+    $settlements = $expenseSettlements ?? config('accounting.expense_settlements', []);
+    $activeFilters = collect([request('acc_office_id'), request('type'), request('settlement'), request('q'), request('is_active')])->filter(fn ($v) => $v !== null && $v !== '')->count();
+    $filterQuery = fn (array $except = []) => array_filter([
+        'acc_office_id' => in_array('acc_office_id', $except, true) ? null : request('acc_office_id'),
+        'type' => in_array('type', $except, true) ? null : request('type'),
+        'settlement' => in_array('settlement', $except, true) ? null : request('settlement'),
+        'q' => in_array('q', $except, true) ? null : request('q'),
+        'is_active' => in_array('is_active', $except, true) ? null : request('is_active'),
+    ], fn ($v) => $v !== null && $v !== '');
 @endphp
 <div id="accounting-expense-category-page-content"></div>
 
@@ -62,6 +70,16 @@
                             <option value="{{ $key }}" @selected($typeFilter === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
+                </div>
+                <div>
+                    <p class="text-[10px] font-semibold tracking-[1.2px] uppercase text-slate-400 dark:text-slate-500 mb-2">Default settlement</p>
+                    <select name="settlement" class="tom-select w-full text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700" data-placeholder="All settlements">
+                        <option value="">All settlements</option>
+                        @foreach ($settlements as $key => $label)
+                            <option value="{{ $key }}" @selected(($settlementFilter ?? null) === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Category default when recording an expense on this line item.</p>
                 </div>
                 <div>
                     <p class="text-[10px] font-semibold tracking-[1.2px] uppercase text-slate-400 dark:text-slate-500 mb-2">Search</p>
@@ -139,12 +157,26 @@
             ])
         </div>
 
-        @if (request()->filled('q'))
+        @if ($activeFilters > 0 && (request()->filled('q') || request()->filled('type') || request()->filled('settlement') || request()->filled('is_active')))
             <div class="flex flex-wrap gap-2 mb-4">
-                <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
-                    <span class="font-semibold">Search:</span> {{ request('q') }}
-                    <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => $officeFilter, 'type' => $typeFilter, 'is_active' => request('is_active')])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
-                </div>
+                @if (request()->filled('type') && $typeFilter)
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Type:</span> {{ $types[$typeFilter] ?? $typeFilter }}
+                        <a href="{{ route('admin.accounting.expense-categories.index', $filterQuery(['type'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+                @if (request()->filled('settlement') && ($settlementFilter ?? null))
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Settlement:</span> {{ $settlements[$settlementFilter] ?? $settlementFilter }}
+                        <a href="{{ route('admin.accounting.expense-categories.index', $filterQuery(['settlement'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
+                @if (request()->filled('q'))
+                    <div class="flex items-center gap-1.5 bg-accent-50 dark:bg-accent-800/40 text-accent-600 dark:text-accent-200 text-[11px] font-medium px-3 py-1 rounded-full border border-accent-100 dark:border-accent-700">
+                        <span class="font-semibold">Search:</span> {{ request('q') }}
+                        <a href="{{ route('admin.accounting.expense-categories.index', $filterQuery(['q'])) }}" class="ml-0.5 opacity-60 hover:opacity-100 text-[13px] leading-none">&times;</a>
+                    </div>
+                @endif
             </div>
         @endif
 
@@ -152,7 +184,7 @@
             <div class="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-lg text-[12px] text-amber-700 dark:text-amber-400">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
                 Search or status filter active — tree view disabled.
-                <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => $officeFilter, 'type' => $typeFilter])) }}" class="underline underline-offset-2 ml-1">Clear text/status filters</a> to see full tree.
+                <a href="{{ route('admin.accounting.expense-categories.index', array_filter(['acc_office_id' => $officeFilter, 'type' => $typeFilter, 'settlement' => $settlementFilter ?? null])) }}" class="underline underline-offset-2 ml-1">Clear text/status filters</a> to see full tree.
             </div>
         @endif
 
