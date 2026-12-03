@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
+use App\Models\Accounting\AccAssetDepreciationLine;
 use App\Models\Accounting\AccExpense;
 use App\Models\Accounting\AccExpenseAttachment;
 use App\Models\Accounting\AccExpenseCategory;
@@ -10,6 +11,7 @@ use App\Models\Accounting\AccOffice;
 use Carbon\Carbon;
 use App\Services\Accounting\AccAssetDepreciationService;
 use App\Services\Accounting\AccExpenseService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -87,6 +89,8 @@ class ExpenseController extends Controller
             });
         }
 
+        $queryForTypeSummaries = clone $query;
+
         $expenseType = strtolower($request->string('expense_type')->trim()->toString());
         $expenseTypeLabels = config('accounting.expense_types', []);
         if ($expenseType !== '' && array_key_exists($expenseType, $expenseTypeLabels)) {
@@ -95,11 +99,18 @@ class ExpenseController extends Controller
 
         $sumBase = clone $query;
         $expenses = $query->paginate(20)->withQueryString();
+        $typeSummaries = $this->typeSummariesForFilteredQuery(
+            $queryForTypeSummaries,
+            $officeId > 0 ? $officeId : null,
+            $year >= 2022 && $year <= 2035 ? $year : null,
+            $month >= 1 && $month <= 12 ? $month : null,
+        );
 
         return view('accounting.expenses.index', [
             'expenses' => $expenses,
             'totalGbp' => (float) (clone $sumBase)->sum('amount_gbp'),
             'operatingGbp' => (float) (clone $sumBase)->operatingPnl()->sum('amount_gbp'),
+            'typeSummaries' => $typeSummaries,
             'categoryPaths' => $this->categoryPathsForExpenses($expenses),
             'start' => ($expenses->currentPage() - 1) * $expenses->perPage() + 1,
             'offices' => AccOffice::query()->whereIn('code', config('accounting.expense_category_office_codes', []))->orderBy('code')->get(),
@@ -806,5 +817,256 @@ class ExpenseController extends Controller
             'source_ref' => $expense?->source_ref,
             'created_by' => $expense?->created_by ?? Auth::id(),
         ];
+    }
+
+    /**
+     * Type totals for the expenses index (Recorded = SUM(|GBP|), same idea as dashboard spend-by-type).
+     *
+     * @return array<int, array{type: string, label: string, count: int, metrics: array<int, array{label: string, value: float, tone?: string, suffix?: string|null}>}>
+     */
+    private function typeSummariesForFilteredQuery(
+        Builder $query,
+        ?int $officeId,
+        ?int $year,
+        ?int $month,
+    ): array {
+        $labels = config('accounting.expense_types', []);
+        $rows = $this->expenseTypeAggregateRows($query);
+        $volumeSum = (float) $rows->sum(fn ($row) => (float) ($row->volume ?? 0));
+        $postedDepreciation = $this->depreciationLinesAggregate($officeId, $year, $month, 'posted');
+        if ($postedDepreciation === null) {
+            $postedDepreciation = $this->systemDepreciationAggregate($query);
+        }
+        $pendingDepreciation = $this->depreciationLinesAggregate($officeId, $year, $month, 'pending');
+        $systemDepreciationCategoryName = (string) config(
+            'accounting.depreciation_system_category_name',
+            'Depreciation expense (system)',
+        );
+        $systemDepreciationListUrl = route('admin.accounting.expenses.index', array_filter(array_merge(
+            request()->only(['acc_office_id', 'category_id', 'year', 'month', 'currency', 'settlement']),
+            ['expense_type' => 'opex', 'q' => $systemDepreciationCategoryName],
+        ), fn ($v) => $v !== null && $v !== ''));
+
+        $out = [];
+        foreach ($labels as $type => $label) {
+            $row = $rows->get($type);
+            $volume = round((float) ($row->volume ?? 0), 4);
+            $out[] = [
+                'type' => $type,
+                'label' => $label,
+                'count' => (int) ($row->row_count ?? 0),
+                'metrics' => $this->expenseTypeSummaryMetrics(
+                    $type,
+                    $row,
+                    $volume,
+                    $volumeSum,
+                    $postedDepreciation,
+                    $pendingDepreciation,
+                    $systemDepreciationListUrl,
+                    $systemDepreciationCategoryName,
+                ),
+            ];
+        }
+
+        return $out;
+    }
+
+    private function expenseTypeAggregateRows(Builder $query): \Illuminate\Support\Collection
+    {
+        return (clone $query)
+            ->reorder()
+            ->join('acc_expense_categories as cat', 'cat.id', '=', 'acc_expenses.category_id')
+            ->select(
+                'cat.type',
+                DB::raw('COUNT(*) as row_count'),
+                DB::raw('SUM(ABS(acc_expenses.amount_gbp)) as volume'),
+                DB::raw('SUM(acc_expenses.amount_gbp) as net_total'),
+                DB::raw('SUM(CASE WHEN acc_expenses.original_amount >= 0 THEN acc_expenses.amount_gbp ELSE 0 END) as cash_out'),
+                DB::raw('SUM(CASE WHEN acc_expenses.original_amount < 0 THEN ABS(acc_expenses.amount_gbp) ELSE 0 END) as cash_in'),
+                DB::raw('SUM(CASE WHEN acc_expenses.settlement = \'netted_from_payout\' THEN acc_expenses.amount_gbp ELSE 0 END) as netted'),
+                DB::raw('SUM(CASE WHEN acc_expenses.is_capitalized = 1 THEN acc_expenses.amount_gbp ELSE 0 END) as capitalized'),
+                DB::raw('SUM(CASE WHEN acc_expenses.is_capitalized = 1 THEN 1 ELSE 0 END) as capitalized_count'),
+                DB::raw('SUM(CASE WHEN acc_expenses.is_capitalized = 0 AND acc_expenses.original_amount > 0 AND cat.type = \'capex\' THEN acc_expenses.amount_gbp ELSE 0 END) as pending_capex'),
+                DB::raw('SUM(CASE WHEN acc_expenses.is_capitalized = 0 AND acc_expenses.original_amount > 0 AND cat.type = \'capex\' THEN 1 ELSE 0 END) as pending_capex_count'),
+            )
+            ->groupBy('cat.type')
+            ->get()
+            ->keyBy('type');
+    }
+
+    /**
+     * Totals from acc_asset_depreciation_lines (posted → expense, pending → not yet in ledger).
+     */
+    private function depreciationLinesAggregate(
+        ?int $officeId,
+        ?int $year,
+        ?int $month,
+        string $status,
+    ): ?object {
+        if (! in_array($status, ['posted', 'pending', 'skipped'], true)) {
+            return null;
+        }
+
+        $lineQuery = AccAssetDepreciationLine::query()
+            ->where('acc_asset_depreciation_lines.status', $status)
+            ->when($officeId !== null && $officeId > 0, fn ($q) => $q->whereHas(
+                'asset',
+                fn ($a) => $a->where('acc_office_id', $officeId),
+            ))
+            ->when($year !== null && $year >= 2022 && $year <= 2035, fn ($q) => $q->whereYear('period_month', $year))
+            ->when($month !== null && $month >= 1 && $month <= 12, fn ($q) => $q->whereMonth('period_month', $month));
+
+        if ($status === 'posted') {
+            $lineQuery->whereNotNull('acc_expense_id');
+        }
+
+        $row = $lineQuery->select(
+            DB::raw('COUNT(*) as row_count'),
+            DB::raw('SUM(ABS(amount_gbp)) as volume'),
+            DB::raw('SUM(amount_gbp) as net_total'),
+        )->first();
+
+        if ($row === null || (int) $row->row_count < 1) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * Fallback when schedule lines are missing but system expenses exist (legacy rows).
+     */
+    private function systemDepreciationAggregate(Builder $query): ?object
+    {
+        $systemName = (string) config('accounting.depreciation_system_category_name', 'Depreciation expense (system)');
+
+        $row = (clone $query)
+            ->reorder()
+            ->where('acc_expenses.source', 'system')
+            ->join('acc_expense_categories as cat', 'cat.id', '=', 'acc_expenses.category_id')
+            ->where(function ($q) use ($systemName) {
+                $q->where('cat.name', $systemName)
+                    ->orWhere('acc_expenses.reference', 'like', 'Depreciation%');
+            })
+            ->select(
+                DB::raw('COUNT(*) as row_count'),
+                DB::raw('SUM(ABS(acc_expenses.amount_gbp)) as volume'),
+                DB::raw('SUM(acc_expenses.amount_gbp) as net_total'),
+            )
+            ->first();
+
+        if ($row === null || (int) $row->row_count < 1) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * @return array<int, array{label: string, value: float, tone?: string, suffix?: string|null}>
+     */
+    private function expenseTypeSummaryMetrics(
+        string $type,
+        ?object $row,
+        float $volume,
+        float $volumeSum,
+        ?object $postedDepreciation = null,
+        ?object $pendingDepreciation = null,
+        ?string $systemDepreciationListUrl = null,
+        ?string $systemDepreciationCategoryName = null,
+    ): array {
+        $systemDepreciationCategoryName = $systemDepreciationCategoryName
+            ?: (string) config('accounting.depreciation_system_category_name', 'Depreciation expense (system)');
+
+        $count = (int) ($row?->row_count ?? 0);
+        if ($count === 0 && $volume <= 0) {
+            return [];
+        }
+
+        $n = static fn (string $key) => round((float) ($row?->{$key} ?? 0), 4);
+        $pct = $volumeSum > 0 ? round(($volume / $volumeSum) * 100, 1) : 0.0;
+
+        $metrics = [
+            [
+                'label' => 'Recorded',
+                'value' => $volume,
+                'tone' => 'net',
+                'suffix' => $volumeSum > 0 ? $pct.'%' : null,
+            ],
+        ];
+
+        if ($type !== 'capex') {
+            $cashOut = $n('cash_out');
+            $cashIn = $n('cash_in');
+            $net = $n('net_total');
+
+            if ($cashOut > 0) {
+                $metrics[] = ['label' => 'Cash out', 'value' => $cashOut];
+            }
+            if ($cashIn > 0) {
+                $metrics[] = ['label' => 'Cash in', 'value' => $cashIn, 'tone' => 'in'];
+            }
+            if (abs($net - $cashOut) > 0.0001 || $cashIn > 0) {
+                $metrics[] = ['label' => 'Net', 'value' => $net];
+            }
+        }
+
+        if ($type === 'opex') {
+            $netted = $n('netted');
+            if ($netted > 0) {
+                $metrics[] = ['label' => 'Netted payout', 'value' => $netted];
+            }
+            if ($postedDepreciation !== null) {
+                $depCount = (int) $postedDepreciation->row_count;
+                $depVol = round((float) $postedDepreciation->volume, 4);
+                if ($depCount > 0 && $depVol > 0) {
+                    $metrics[] = [
+                        'label' => $systemDepreciationCategoryName,
+                        'value' => $depVol,
+                        'suffix' => $depCount.' posted',
+                        'filter_url' => $systemDepreciationListUrl,
+                        'label_normal' => true,
+                        'hint' => 'Asset schedule lines (posted) linked to '.$systemDepreciationCategoryName,
+                    ];
+                }
+            }
+        }
+
+        if ($type === 'capex') {
+            $pending = $n('pending_capex');
+            $pendingCount = (int) ($row->pending_capex_count ?? 0);
+            if ($pendingCount > 0) {
+                $metrics[] = ['label' => 'Pending capitalize', 'value' => $pending, 'suffix' => (string) $pendingCount];
+            }
+            if ($postedDepreciation !== null) {
+                $depCount = (int) $postedDepreciation->row_count;
+                $depVol = round((float) $postedDepreciation->volume, 4);
+                if ($depCount > 0 && $depVol > 0) {
+                    $metrics[] = [
+                        'label' => $systemDepreciationCategoryName,
+                        'value' => $depVol,
+                        'suffix' => $depCount.' posted',
+                        'hint' => 'From acc_asset_depreciation_lines (posted) → expense ledger',
+                        'filter_url' => $systemDepreciationListUrl,
+                        'label_normal' => true,
+                    ];
+                }
+            }
+            if ($pendingDepreciation !== null) {
+                $pendCount = (int) $pendingDepreciation->row_count;
+                $pendVol = round((float) $pendingDepreciation->volume, 4);
+                if ($pendCount > 0 && $pendVol > 0) {
+                    $metrics[] = [
+                        'label' => 'Depreciation scheduled',
+                        'value' => $pendVol,
+                        'suffix' => $pendCount.' pending',
+                        'hint' => 'Schedule lines not yet posted to expenses',
+                        'label_normal' => true,
+                    ];
+                }
+            }
+        }
+
+        return $metrics;
     }
 }

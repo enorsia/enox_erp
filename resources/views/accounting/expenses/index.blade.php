@@ -22,6 +22,18 @@
         $categoryMatch = collect($categoryTreesByOffice[(int) request('acc_office_id')])->firstWhere('id', (int) request('category_id'));
         $categoryLabel = is_array($categoryMatch) ? ($categoryMatch['label'] ?? null) : null;
     }
+    $typeFilterUrl = fn (string $type) => route('admin.accounting.expenses.index', array_filter(array_merge(
+        request()->only(['acc_office_id', 'category_id', 'year', 'month', 'currency', 'settlement', 'q']),
+        ['expense_type' => $type],
+    ), fn ($v) => $v !== null && $v !== ''));
+    $typeAccent = [
+        'opex' => 'border-l-blue-500',
+        'capex' => 'border-l-violet-500',
+        'deposit' => 'border-l-orange-500',
+        'advance' => 'border-l-sky-500',
+        'tax' => 'border-l-red-500',
+        'transfer' => 'border-l-teal-500',
+    ];
 @endphp
 
 <div
@@ -285,16 +297,101 @@
                 @endif
             </div>
         @endif
-        <div class="grid sm:grid-cols-2 gap-3 mb-5">
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-                <p class="text-[10px] uppercase text-slate-400">Total GBP (filtered)</p>
-                <p class="text-xl font-mono font-bold">{{ number_format($totalGbp ?? 0, 4) }}</p>
-                <p class="text-[11px] text-slate-400 mt-1">All rows including capitalized capex</p>
+        <div class="mb-4 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden" aria-label="Expense summary">
+            <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700 bg-slate-50/80 dark:bg-slate-800/50">
+                <div class="px-3 py-3 sm:px-5 sm:py-4">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total GBP (filtered)</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-mono font-bold tabular-nums text-slate-800 dark:text-slate-100 break-all sm:break-normal">{{ number_format($totalGbp ?? 0, 4) }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">All rows including capitalized capex</p>
+                </div>
+                <div class="px-3 py-3 sm:px-5 sm:py-4">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Operating GBP (filtered)</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 break-all sm:break-normal">{{ number_format($operatingGbp ?? 0, 4) }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">Opex + system depreciation; excludes capex, deposit, advance, tax, transfer</p>
+                </div>
             </div>
-            <div class="bg-white dark:bg-slate-800 border border-emerald-200/60 dark:border-emerald-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase text-emerald-600">Operating GBP (filtered)</p>
-                <p class="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">{{ number_format($operatingGbp ?? 0, 4) }}</p>
-                <p class="text-[11px] text-slate-400 mt-1">Opex + system depreciation; excludes capex, deposit, advance, tax, transfer</p>
+            <div class="px-3 py-3 sm:px-5 sm:py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">By expense type</p>
+                <div class="w-full min-w-0">
+                <div class="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-5 sm:gap-y-4 w-full">
+                    @foreach ($typeSummaries ?? [] as $row)
+                        @php
+                            $typeKey = $row['type'];
+                            $activeType = request('expense_type') === $typeKey;
+                            $hasMetrics = count($row['metrics'] ?? []) > 0;
+                            $isEmpty = ! $hasMetrics && $row['count'] === 0;
+                        @endphp
+                        <div class="min-w-0 border-l-[3px] pl-3 pr-1 pb-4 border-b border-slate-100 dark:border-slate-700/80 min-[480px]:border-b-0 min-[480px]:pb-0 last:border-b-0 last:pb-0 xl:pb-0 {{ $typeAccent[$typeKey] ?? 'border-l-slate-300' }} {{ $activeType ? 'bg-accent-50/40 dark:bg-accent-900/15 -mx-1 px-3 sm:mx-0 sm:px-3 sm:pl-3.5 rounded-r' : '' }} {{ $isEmpty ? 'opacity-50' : '' }}">
+                            <a href="{{ $typeFilterUrl($typeKey) }}"
+                               class="block text-[13px] sm:text-sm font-semibold leading-snug text-accent-600 dark:text-accent-400 hover:underline {{ $activeType ? 'underline' : '' }}"
+                               title="{{ $row['label'] }}">{{ $row['label'] }}</a>
+                            <p class="text-[11px] text-slate-400 tabular-nums mt-1">{{ $row['count'] }} {{ $row['count'] === 1 ? 'row' : 'rows' }}</p>
+                            @if ($hasMetrics)
+                                @php
+                                    $recordedGroup = [];
+                                    $cashGroup = [];
+                                    $extraGroup = [];
+                                    $cashLabels = ['Cash out', 'Cash in', 'Net', 'Netted payout'];
+                                    foreach ($row['metrics'] as $metric) {
+                                        $label = $metric['label'] ?? '';
+                                        if ($label === 'Recorded') {
+                                            $recordedGroup[] = $metric;
+                                        } elseif (in_array($label, $cashLabels, true)) {
+                                            $cashGroup[] = $metric;
+                                        } else {
+                                            $extraGroup[] = $metric;
+                                        }
+                                    }
+                                    $metricGroups = array_values(array_filter(
+                                        [
+                                            ['key' => 'recorded', 'items' => $recordedGroup],
+                                            ['key' => 'cash', 'items' => $cashGroup],
+                                            ['key' => 'extra', 'items' => $extraGroup],
+                                        ],
+                                        fn ($g) => count($g['items']) > 0,
+                                    ));
+                                @endphp
+                                <div class="mt-2 divide-y divide-slate-200/80 dark:divide-slate-600/80">
+                                    @foreach ($metricGroups as $group)
+                                        <dl class="space-y-1.5 py-2.5 first:pt-0 last:pb-0">
+                                            @foreach ($group['items'] as $metric)
+                                                @php
+                                                    $tone = $metric['tone'] ?? null;
+                                                    $valueClass = match ($tone) {
+                                                        'in' => 'text-emerald-700 dark:text-emerald-400',
+                                                        'net' => 'font-semibold text-slate-800 dark:text-slate-100',
+                                                        default => 'text-slate-700 dark:text-slate-200',
+                                                    };
+                                                    $isRecorded = ($metric['label'] ?? '') === 'Recorded';
+                                                @endphp
+                                                <div @if (! empty($metric['hint'])) title="{{ $metric['hint'] }}" @endif>
+                                                    <dt class="text-[10px] uppercase tracking-wide text-slate-400 leading-snug {{ $isRecorded ? 'text-slate-500 dark:text-slate-400' : '' }}">
+                                                        @if (! empty($metric['filter_url']))
+                                                            <a href="{{ $metric['filter_url'] }}" class="normal-case text-xs font-medium tracking-normal text-accent-600 dark:text-accent-400 hover:underline line-clamp-2">{{ $metric['label'] }}</a>
+                                                        @elseif (! empty($metric['label_normal']))
+                                                            <span class="normal-case text-xs font-medium tracking-normal text-slate-500 dark:text-slate-400 line-clamp-2">{{ $metric['label'] }}</span>
+                                                        @else
+                                                            {{ $metric['label'] }}
+                                                        @endif
+                                                    </dt>
+                                                    <dd class="font-mono tabular-nums leading-tight mt-1 break-all sm:break-normal {{ $isRecorded ? 'text-base sm:text-[15px] font-bold' : 'text-[13px] sm:text-sm' }} {{ $valueClass }}">
+                                                        {{ number_format($metric['value'], 4) }}
+                                                        @if (! empty($metric['suffix']))
+                                                            <span class="font-sans text-[11px] text-slate-400 font-normal ml-0.5 block sm:inline mt-0.5 sm:mt-0">({{ $metric['suffix'] }})</span>
+                                                        @endif
+                                                    </dd>
+                                                </div>
+                                            @endforeach
+                                        </dl>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mt-2 text-xs text-slate-400">—</p>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
             </div>
         </div>
 
