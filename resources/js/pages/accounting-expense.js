@@ -220,6 +220,31 @@ function syncPaymentMethodTomSelectState() {
     }
 }
 
+function enableTransferOfficeTomSelects() {
+    const categoryId = readSelectValue(document.getElementById('category_id'));
+    const meta = window.__ACC_EXPENSE_CATEGORY_META__?.[categoryId];
+    if (meta?.type !== 'transfer') {
+        return;
+    }
+
+    ['transfer_from_office_id', 'transfer_to_office_id'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) {
+            return;
+        }
+        el.disabled = false;
+        refreshTom(el);
+        if (el.tomselect) {
+            el.tomselect.enable();
+            try {
+                el.tomselect.sync();
+            } catch (_) {
+                // ignore
+            }
+        }
+    });
+}
+
 function enablePayoutChannelTomSelect() {
     const payoutEl = document.getElementById('payout_channel');
     if (!payoutEl) {
@@ -295,6 +320,10 @@ function applyExpenseCategoryMeta() {
         }
         refreshTom(document.getElementById('payout_channel'));
         [0, 80, 250].forEach((ms) => setTimeout(enablePayoutChannelTomSelect, ms));
+    }
+
+    if (meta.type === 'transfer') {
+        [0, 80, 250].forEach((ms) => setTimeout(enableTransferOfficeTomSelects, ms));
     }
 
     const paymentEl = document.getElementById('payment_method');

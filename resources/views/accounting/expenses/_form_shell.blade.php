@@ -156,6 +156,30 @@
                 }
             }
         },
+        syncTransferOfficeFields() {
+            const active = this.isTransfer();
+            ['transfer_from_office_id', 'transfer_to_office_id'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (! el) {
+                    return;
+                }
+                el.disabled = ! active;
+                if (el.tomselect) {
+                    if (active) {
+                        el.tomselect.enable();
+                        try {
+                            el.tomselect.sync();
+                        } catch (_) {}
+                    } else {
+                        el.tomselect.disable();
+                        el.tomselect.clear(true);
+                    }
+                } else if (active && typeof window.initTomSelectElements === 'function') {
+                    window.initTomSelectElements(el);
+                    el.tomselect?.enable();
+                }
+            });
+        },
         syncPaymentMethodField() {
             const pm = document.getElementById('payment_method');
             if (! pm) {
@@ -183,6 +207,7 @@
         syncExpenseTomSelectState() {
             this.syncRecoveryLinkSelect();
             this.syncNettedPayoutFields();
+            this.syncTransferOfficeFields();
             this.syncPaymentMethodField();
         },
         rebuildRecoverySelectOptions(el) {
@@ -278,6 +303,15 @@
             }
             this.$nextTick(() => {
                 this.syncExpenseTomSelectState();
+                if (this.isTransfer()) {
+                    ['transfer_from_office_id', 'transfer_to_office_id'].forEach((id) => {
+                        const node = document.getElementById(id);
+                        if (node && typeof window.refreshTomSelectIn === 'function') {
+                            window.refreshTomSelectIn(node);
+                        }
+                    });
+                    this.syncTransferOfficeFields();
+                }
                 if (this.isNettedOpex()) {
                     ['payout_channel', 'payment_method'].forEach((id) => {
                         const node = document.getElementById(id);
@@ -339,7 +373,7 @@
           settlementValue = $event.detail.settlement || 'cash_out';
         }
         syncRecoveryLinkSelect();
-        $nextTick(() => { syncNettedPayoutFields(); syncPaymentMethodField(); });
+        $nextTick(() => { syncNettedPayoutFields(); syncTransferOfficeFields(); syncPaymentMethodField(); });
       "
       @expense-settlement-changed.window="syncSettlementFromControl(); syncRecoveryLinkSelect(); $nextTick(() => { syncNettedPayoutFields(); syncPaymentMethodField(); });"
       x-init="$nextTick(() => {
