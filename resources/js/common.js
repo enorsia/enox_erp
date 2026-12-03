@@ -193,11 +193,14 @@ window.initTomSelectElements = function (root) {
             }
         });
 
+        const preserveOrder = element.dataset.etdFilterPreserveOrder === 'true';
         const options = {
             create: false,
             allowEmptyOption: true,
             searchField: 'text',
-            sortField: [{ field: '$order' }, { field: '$score' }],
+            sortField: preserveOrder
+                ? [{ field: '$order' }]
+                : [{ field: '$order' }, { field: '$score' }],
             placeholder: element.dataset.placeholder || 'All',
             maxOptions: element.dataset.maxOptions ? Number(element.dataset.maxOptions) : 50,
         };

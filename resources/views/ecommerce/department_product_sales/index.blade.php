@@ -11,7 +11,7 @@
         ];
         $activePeriod = $data['period'] ?? $defaultPeriod;
         $rowTotal = $rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? (int) $rows->total() : 0;
-        $filtersActive = ($search ?? '') !== '' || ($departmentIds ?? []) !== [] || ($sortBy ?? 'total_sale') !== 'total_sale' || ($sortDir ?? 'desc') !== 'desc' || $activePeriod !== $defaultPeriod;
+        $filtersActive = ($search ?? '') !== '' || ($categoryFilterValues ?? []) !== [] || ($sortBy ?? 'total_sale') !== 'total_sale' || ($sortDir ?? 'desc') !== 'desc' || $activePeriod !== $defaultPeriod;
         $periodLabel = $data['periodLabel'] ?? 'Last 7 days';
         $sortUrl = function (string $column) use ($sortBy, $sortDir, $data): string {
             $nextDir = ($sortBy === $column && $sortDir === 'desc') ? 'asc' : 'desc';
@@ -122,7 +122,7 @@
                 <table class="etd-table etd-table--ctr-summary w-full text-[13px] border-collapse">
                     <thead>
                         <tr>
-                            <th class="whitespace-nowrap etd-ctr-summary-col--label">Department</th>
+                            <th class="whitespace-nowrap etd-ctr-summary-col--label">Category</th>
                             <th class="whitespace-nowrap etd-ctr-summary-col--label">Product code</th>
                             @foreach ($metricSortColumns as $sortKey => $sortLabel)
                                 @php
@@ -157,7 +157,17 @@
                     <tbody>
                         @forelse ($rows ?? [] as $row)
                             <tr class="etd-ctr-summary-row">
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--label etd-ctr-summary-col--dept" data-label="Department">{{ $row['department_name'] }}</td>
+                                <td class="etd-ctr-summary-col etd-ctr-summary-col--label align-top leading-snug" data-label="Category">
+                                    @if (($row['category_name_lines'] ?? []) === [])
+                                        —
+                                    @else
+                                        <ul class="m-0 p-0 list-none space-y-0.5">
+                                            @foreach ($row['category_name_lines'] as $categoryLine)
+                                                <li>{{ $categoryLine }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </td>
                                 <td class="etd-ctr-summary-col etd-ctr-summary-col--label etd-ctr-summary-col--product font-mono text-[12px]" data-label="Product code">{{ $row['product_code'] }}</td>
                                 <td class="etd-ctr-summary-col etd-ctr-summary-col--metric etd-ctr-summary-col--num tabular-nums max-sm:!text-left sm:!text-center" data-label="Total qty">{{ number_format((int) $row['total_qty']) }}</td>
                                 <td class="etd-ctr-summary-col etd-ctr-summary-col--metric etd-ctr-summary-col--num tabular-nums max-sm:!text-left sm:!text-center" data-label="Sold amount">£{{ number_format((float) $row['total_sale'], 2) }}</td>

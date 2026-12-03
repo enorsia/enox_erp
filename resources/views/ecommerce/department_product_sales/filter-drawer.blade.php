@@ -1,9 +1,9 @@
 @php
-    $selectedDepartments = array_values(array_filter(
-        array_map('strval', $departmentIds ?? []),
+    $selectedCategories = array_values(array_filter(
+        array_map('strval', $categoryFilterValues ?? []),
         fn (string $value) => $value !== '' && $value !== '__all__',
     ));
-    $departmentAllSelected = $selectedDepartments === [];
+    $categoryAllSelected = $selectedCategories === [];
     $activePeriod = $data['period'] ?? \App\Http\Controllers\EcommerceDepartmentProductSalesController::DEFAULT_PERIOD;
     $defaultPeriod = \App\Http\Controllers\EcommerceDepartmentProductSalesController::DEFAULT_PERIOD;
     $drawerResetUrl = $data['drawerResetUrl'] ?? ($data['resetUrl'] ?? route('admin.ecommerce.department-product-sales.index'));
@@ -24,7 +24,7 @@
             </span>
             <div>
                 <p class="etd-filter-panel__title">Filters</p>
-                <p class="etd-filter-panel__subtitle">Date range, product code, and department</p>
+                <p class="etd-filter-panel__subtitle">Date range, product code, and category (by department)</p>
             </div>
         </div>
         <button type="button" class="etd-filter-panel__close js-ecom-dashboard-filter-close" aria-label="Close filters">
@@ -123,25 +123,29 @@
             <hr class="etd-filter-divider"/>
 
             <section class="etd-activity-filter-section etd-activity-filter-section--full">
-                <label class="etd-filter-compact-field block" for="dept-product-sales-filter-department">
-                    <span class="etd-filter-compact-label">Department name</span>
-                    <select id="dept-product-sales-filter-department"
-                            name="department[]"
+                <label class="etd-filter-compact-field block" for="dept-product-sales-filter-category">
+                    <span class="etd-filter-compact-label">Category</span>
+                    <select id="dept-product-sales-filter-category"
+                            name="category[]"
                             multiple
                             class="tom-select etd-tom-select w-full"
-                            data-placeholder="All departments"
+                            data-placeholder="All categories"
                             data-dropdown-parent="body"
                             data-clearable="true"
-                            data-etd-filter-all-value="__all__">
-                        <option value="__all__" @selected($departmentAllSelected)>All</option>
-                        @foreach ($departmentOptions ?? [] as $option)
-                            <option value="{{ $option['id'] }}" @selected(in_array((string) $option['id'], $selectedDepartments, true))>
-                                {{ $option['name'] }}
-                            </option>
+                            data-etd-filter-all-value="__all__"
+                            data-etd-filter-preserve-order="true">
+                        <option value="__all__" @selected($categoryAllSelected)>All</option>
+                        @foreach ($categoryFilterGroups ?? [] as $group)
+                            @foreach ($group['options'] as $option)
+                                <option value="{{ $option['value'] }}"
+                                    @selected(in_array((string) $option['value'], $selectedCategories, true))>
+                                    {{ $group['department_name'] }} › {{ $option['label'] }}
+                                </option>
+                            @endforeach
                         @endforeach
                     </select>
-                    @if (($departmentOptions ?? []) === [])
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">No departments with sales in the selected date range.</span>
+                    @if (($categoryFilterGroups ?? []) === [])
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">No categories with sales in the selected date range.</span>
                     @endif
                 </label>
             </section>

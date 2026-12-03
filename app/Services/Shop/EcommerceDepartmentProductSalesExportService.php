@@ -11,7 +11,7 @@ class EcommerceDepartmentProductSalesExportService
 {
     /** @var list<string> */
     private const HEADINGS = [
-        'Department',
+        'Category',
         'Product code',
         'Total qty',
         'Sold amount',
@@ -36,8 +36,12 @@ class EcommerceDepartmentProductSalesExportService
 
         $spreadsheetRows = [];
         foreach ($rows as $row) {
+            $categoryCell = ($row['category_name_lines'] ?? []) !== []
+                ? implode("\n", $row['category_name_lines'])
+                : (string) ($row['category_names'] ?? '');
+
             $spreadsheetRows[] = [
-                (string) ($row['department_name'] ?? ''),
+                $categoryCell,
                 (string) ($row['product_code'] ?? ''),
                 (int) ($row['total_qty'] ?? 0),
                 round((float) ($row['total_sale'] ?? 0), 2),
