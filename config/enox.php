@@ -13,7 +13,7 @@ return [
 
     'base_url' => env('ENOX_API_BASE_URL'),
     'api_key' => env('ENOX_API_KEYS'),
-    'timeout' => 10,
+    'timeout' => 20,
     'ranking_products_export_timeout' => (int) env('ENOX_RANKING_EXPORT_TIMEOUT', 120),
     'retry' => 2,
     'headers' => [
@@ -30,6 +30,7 @@ return [
         'selling_chart_sizes_by_category' => 'selling-chart/get-sizes-by-category',
         'selling_chart_po_histories' => 'selling-chart/get-po-histories',
         'style_stock_report' => 'styles/stock',
+        'style_alert_detail' => 'styles/alert',
         'selling_chart_update_discount' => 'selling-chart/update-discount',
         'tracking_site_settings' => 'tracking/site-settings',
         'tracking_products_total_sold' => 'tracking/products/total-sold',
