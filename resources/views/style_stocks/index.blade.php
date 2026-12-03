@@ -292,21 +292,19 @@
                                                                 </a>
                                                             @endif
                                                             @can('ecommerce.department_product_sales.index')
-                                                                @php
-                                                                    $styleSoldProductCode = trim((string) ($product['sold_product_code'] ?? ''));
-                                                                @endphp
-                                                                @if ($styleSoldProductCode !== '')
-                                                                    <a href="{{ route('admin.ecommerce.department-product-sales.index', ['search' => $product['item_no'] ]) }}"
-                                                                        class="ssr-product-visit-web"
-                                                                        title="Style Sold (lifetime) for {{ $styleSoldProductCode }}"
-                                                                        aria-label="Style Sold for {{ $styleSoldProductCode }}">
-                                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                                                            stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                                d="M4 6h16M4 12h10M4 18h6" />
-                                                                        </svg>
-                                                                    </a>
-                                                                @endif
+
+
+                                                                <a href="{{ route('admin.ecommerce.department-product-sales.index', ['search' => $product['item_no'] ]) }}"
+                                                                    class="ssr-product-visit-web"
+                                                                    title="Style Sold (lifetime) for {{ $product['item_no']  }}"
+                                                                    aria-label="Style Sold for {{ $product['item_no']  }}">
+                                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                                        stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                                            d="M4 6h16M4 12h10M4 18h6" />
+                                                                    </svg>
+                                                                </a>
+
                                                             @endcan
                                                         </div>
                                                         <p class="ssr-product-meta">Ecom. Price: {{ $product['ecom_price'] }}</p>
