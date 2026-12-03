@@ -63,3 +63,4 @@ Avoid per-row PHP that calls `lastMarketingTouchForVisitorBefore()`; list column
 - `activity_ecom_orders` — revenue (`ordered_at`, `session_id`)
 - `activity_ecom_user_bot_context` — bot/human (`session_id` unique)
 - `visitor_last_paid_touch` / `attribution_touch_log` — ingest & conversion, not activity list filters
+- F(NOTHING)
