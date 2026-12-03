@@ -6,6 +6,7 @@ use App\Services\EcomActivityListService;
 use App\Services\Shop\EcommerceDepartmentProductSalesExportService;
 use App\Services\Shop\EcommerceDepartmentProductSalesService;
 use App\Support\TrackerTime;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -14,10 +15,11 @@ use Throwable;
 
 class EcommerceDepartmentProductSalesController extends Controller
 {
-    public const DEFAULT_PERIOD = '7d';
+    public const DEFAULT_PERIOD = 'lifetime';
 
     /** @var array<string, string> */
     public const PERIOD_PRESETS = [
+        'lifetime' => 'Lifetime',
         'yesterday' => 'Yesterday',
         '7d' => '7d',
         '30d' => '30d',
@@ -65,46 +67,57 @@ class EcommerceDepartmentProductSalesController extends Controller
         bool $forExport = false,
     ): array {
         $period = $this->resolvePeriod($request);
-        $range = EcomActivityListService::periodRange(
-            $period,
-            (string) $request->query('date_from', ''),
-            (string) $request->query('date_to', ''),
-        );
-        $fromDate = $range['from']->toDateString();
-        $toDate = $range['to']->toDateString();
+        if ($period === 'lifetime') {
+            $lifetimeDates = $salesService->lifetimeSalesDateRange();
+            $fromDate = $lifetimeDates['from'];
+            $toDate = $lifetimeDates['to'];
+            $range = [
+                'from' => Carbon::parse($fromDate)->startOfDay(),
+                'to' => Carbon::parse($toDate)->endOfDay(),
+                'period' => 'lifetime',
+            ];
+        } else {
+            $range = EcomActivityListService::periodRange(
+                $period,
+                (string) $request->query('date_from', ''),
+                (string) $request->query('date_to', ''),
+            );
+            $fromDate = $range['from']->toDateString();
+            $toDate = $range['to']->toDateString();
+        }
 
         [$sortKey, $sortDir] = $this->resolveSort($request);
         $search = trim((string) $request->query('search', ''));
-        $departmentIds = $this->departmentIdsFromRequest($request);
+        $categoryFilterValues = $this->categoryFiltersFromRequest($request);
 
         $filterQuery = array_filter([
             'period' => $period !== self::DEFAULT_PERIOD ? $period : null,
             'date_from' => $period === 'custom' ? $fromDate : null,
             'date_to' => $period === 'custom' ? $toDate : null,
             'search' => $search !== '' ? $search : null,
-            'department' => $departmentIds !== [] ? $departmentIds : null,
+            'category' => $categoryFilterValues !== [] ? $categoryFilterValues : null,
             'sort' => $sortKey !== 'total_sale' ? $sortKey : null,
             'dir' => $sortDir !== 'desc' ? $sortDir : null,
         ], fn ($value) => $value !== null && $value !== []);
 
         $catalogQuery = array_diff_key($filterQuery, array_flip(['period', 'date_from', 'date_to']));
-        $prevQuery = EcomActivityListService::shiftedPeriodQuery($range, -1);
-        $nextQuery = EcomActivityListService::shiftedPeriodQuery($range, 1);
+        $prevQuery = $period === 'lifetime' ? null : EcomActivityListService::shiftedPeriodQuery($range, -1);
+        $nextQuery = $period === 'lifetime' ? null : EcomActivityListService::shiftedPeriodQuery($range, 1);
 
         $perPage = $forExport ? 50_000 : self::PER_PAGE;
         $page = $forExport ? 1 : max(1, $request->integer('page', 1));
 
         $connectionError = null;
         $paginator = null;
-        $departmentOptions = [];
+        $categoryFilterGroups = [];
 
         try {
-            $departmentOptions = $salesService->departmentFilterOptions($fromDate, $toDate);
+            $categoryFilterGroups = $salesService->categoryFilterGroups($fromDate, $toDate);
             $paginator = $salesService->paginate(
                 $fromDate,
                 $toDate,
                 $search,
-                $departmentIds,
+                $categoryFilterValues,
                 $sortKey,
                 $sortDir,
                 $perPage,
@@ -148,7 +161,13 @@ class EcommerceDepartmentProductSalesController extends Controller
         if ($forExport) {
             return [
                 'rows' => $rows,
-                'filterSummary' => $this->buildFilterSummary($search, $departmentIds, $departmentOptions, $range),
+                'filterSummary' => $this->buildFilterSummary(
+                    $period,
+                    $search,
+                    $categoryFilterValues,
+                    $salesService->categoryFilterLabels($fromDate, $toDate, $categoryFilterValues),
+                    $range,
+                ),
                 'dateFrom' => $fromDate,
                 'dateTo' => $toDate,
             ];
@@ -159,8 +178,8 @@ class EcommerceDepartmentProductSalesController extends Controller
             'sortBy' => $sortKey,
             'sortDir' => $sortDir,
             'search' => $search,
-            'departmentIds' => $departmentIds,
-            'departmentOptions' => $departmentOptions,
+            'categoryFilterValues' => $categoryFilterValues,
+            'categoryFilterGroups' => $categoryFilterGroups,
             'connectionError' => $connectionError,
             'data' => $data,
         ];
@@ -178,6 +197,7 @@ class EcommerceDepartmentProductSalesController extends Controller
     private function periodLabel(string $period): string
     {
         return match ($period) {
+            'lifetime' => 'Lifetime',
             'yesterday' => 'Yesterday',
             '7d' => 'Last 7 days',
             '30d' => 'Last 30 days',
@@ -202,48 +222,63 @@ class EcommerceDepartmentProductSalesController extends Controller
     }
 
     /**
-     * @return list<int>
+     * @return list<string>
      */
-    private function departmentIdsFromRequest(Request $request): array
+    private function categoryFiltersFromRequest(Request $request): array
     {
-        $ids = [];
-        foreach ((array) $request->query('department', []) as $value) {
+        $values = [];
+        foreach ((array) $request->query('category', []) as $value) {
             $value = trim((string) $value);
-            if ($value === '' || $value === '__all__' || ! ctype_digit($value)) {
+            if ($value === '' || $value === '__all__') {
                 continue;
             }
-            $ids[] = (int) $value;
+
+            if (ctype_digit($value)) {
+                $values[] = $value;
+
+                continue;
+            }
+
+            $deptAllPrefix = EcommerceDepartmentProductSalesService::DEPT_ALL_PREFIX;
+            if (str_starts_with($value, $deptAllPrefix)) {
+                $departmentId = substr($value, strlen($deptAllPrefix));
+                if ($departmentId !== '' && ctype_digit($departmentId)) {
+                    $values[] = $deptAllPrefix.$departmentId;
+                }
+            }
         }
 
-        return array_values(array_unique($ids));
+        return array_values(array_unique($values));
     }
 
     /**
-     * @param  list<int>  $departmentIds
-     * @param  list<array{id: int, name: string}>  $departmentOptions
+     * @param  list<string>  $categoryFilterValues
+     * @param  array<string, string>  $categoryFilterLabels
      * @param  array{from: \Carbon\Carbon, to: \Carbon\Carbon}  $range
      */
     private function buildFilterSummary(
+        string $period,
         string $search,
-        array $departmentIds,
-        array $departmentOptions,
+        array $categoryFilterValues,
+        array $categoryFilterLabels,
         array $range,
     ): string {
         $parts = [
-            'Dates: '.TrackerTime::formatLocalDateRangeLabel($range['from'], $range['to']),
+            $period === 'lifetime'
+                ? 'Dates: Lifetime'
+                : 'Dates: '.TrackerTime::formatLocalDateRangeLabel($range['from'], $range['to']),
         ];
 
         if ($search !== '') {
             $parts[] = 'Search: '.$search;
         }
 
-        if ($departmentIds !== []) {
-            $labelsById = collect($departmentOptions)->pluck('name', 'id');
+        if ($categoryFilterValues !== []) {
             $labels = [];
-            foreach ($departmentIds as $departmentId) {
-                $labels[] = $labelsById[$departmentId] ?? (string) $departmentId;
+            foreach ($categoryFilterValues as $value) {
+                $labels[] = $categoryFilterLabels[$value] ?? $value;
             }
-            $parts[] = 'Departments: '.implode(', ', $labels);
+            $parts[] = 'Categories: '.implode(', ', $labels);
         }
 
         return implode(' · ', $parts);
