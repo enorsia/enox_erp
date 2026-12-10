@@ -169,6 +169,7 @@
         @canany(array_merge(
                 avaiablePermissionsMap()['prefix']['general_'] ?? [],
                 avaiablePermissionsMap()['prefix']['ecommerce_'] ?? [],
+                avaiablePermissionsMap()['prefix']['accounting_'] ?? [],
                 config('tracker.enabled') ? (avaiablePermissionsMap()['prefix']['ecom_tracker_'] ?? []) : []
             ))
             <div class="sidebar-section" data-section="insights">
@@ -288,6 +289,36 @@
                                     <a href="{{ route('admin.ecom-tracker.dashboard') }}"
                                         class="sidebar-sub-link block px-3 rounded-md transition-colors {{ $isTrackingRoute ? 'is-active' : '' }}">
                                         Enox Tracking
+                                    </a>
+                                @endcan
+                            </div>
+                        </div>
+                    </div>
+                @endcanany
+
+                @canany(avaiablePermissionsMap()['prefix']['accounting_'] ?? [])
+                    <div x-data="{ open: {{ Request::is('admin/accounting*') ? 'true' : 'false' }} }">
+                        <button @click="open = !open"
+                            class="w-full nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/accounting*') ? 'text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                            <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round"
+                                    d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span class="flex-1 text-left">Accounting</span>
+                            <svg class="sidebar-chevron w-3 h-3 ml-auto opacity-40 transition-transform duration-200"
+                                :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div class="sidebar-submenu" x-show="open" x-collapse>
+                            <div class="ml-[18px] pl-4 border-l border-white/10 py-1 space-y-0.5">
+                                @can('accounting.offices.index')
+                                    <a href="{{ route('admin.accounting.offices.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/offices*') ? 'is-active' : '' }}">
+                                        Office
                                     </a>
                                 @endcan
                             </div>
