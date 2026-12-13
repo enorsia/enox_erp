@@ -5,7 +5,7 @@
     </td>
     <td class="px-2 py-2 min-w-[6.5rem]">
         <select name="accounts[{{ $index }}][account_type]" required
-            class="coa-inline-select coa-account-type w-full tom-select ">
+            class="coa-inline-select coa-account-type w-full tom-select f-input">
             <option value="">— Select type —</option>
             @foreach ($account_base_types as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>

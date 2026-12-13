@@ -18,14 +18,25 @@ $(function () {
 
     function setParentOptions($select, parents) {
         const previous = $select.val();
+        const selectEl = $select[0];
+
+        if (selectEl?.tomselect) {
+            const ts = selectEl.tomselect;
+            ts.clearOptions();
+            ts.addOption({ value: '', text: parentPlaceholder });
+            parents.forEach((parent) => {
+                ts.addOption({ value: String(parent.id), text: parent.label });
+            });
+            ts.refreshOptions(false);
+            ts.setValue(previous || '', true);
+            return;
+        }
 
         $select.empty();
         $select.append($('<option>', { value: '', text: parentPlaceholder }));
-
         parents.forEach((parent) => {
             $select.append($('<option>', { value: String(parent.id), text: parent.label }));
         });
-
         if (previous && $select.find(`option[value="${previous}"]`).length) {
             $select.val(previous);
         }
@@ -48,7 +59,6 @@ $(function () {
             data: { account_type: accountType },
             dataType: 'json',
         }).done((data) => {
-            console.log(data);
             setParentOptions($select, data.parents || []);
         });
     }
@@ -64,7 +74,11 @@ $(function () {
     function addRow() {
         const html = $template.html().replaceAll('__INDEX__', String(nextRowIndex));
         nextRowIndex += 1;
-        $rows.append($.trim(html));
+        const $newRow = $($.trim(html));
+        $rows.append($newRow);
+        if (typeof window.refreshTomSelectIn === 'function') {
+            window.refreshTomSelectIn($newRow[0]);
+        }
         renumberRows();
     }
 

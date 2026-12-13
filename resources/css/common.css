@@ -623,6 +623,8 @@ button {
 }
 .ts-wrapper.single {
     position: relative;
+    display: block !important;
+    min-height: 0 !important;
     padding: 0 !important;
     border: 1px solid #e2e8f0;
     border-radius: 0.5rem;
@@ -652,12 +654,11 @@ button {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 .ts-wrapper:not(.multi) .ts-control {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    overflow: hidden !important;
     min-height: 2.05rem !important;
-    /* min-height: 2.05rem !important;
-    height: 2.05rem !important;
-    max-height: 2.05rem !important;
-    padding: 0.4rem 0.75rem !important;
-    max-height: 2.05rem !important; */
     padding: 0.5rem 0.75rem !important;
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
@@ -669,7 +670,6 @@ button {
     color: #334155 !important;
     box-shadow: none !important;
     font-family: 'DM Sans', sans-serif;
-    cursor: text;
 }
 
 .ts-wrapper.multi:not(.has-items) .ts-control {
@@ -742,6 +742,42 @@ button {
     margin: 0 !important;
     padding: 0 !important;
     flex: 0 0 0 !important;
+}
+
+/* Single: label + caret on one line when focused (dropdown closed) */
+.ts-wrapper.single.has-items.input-active:not(.dropdown-active) .ts-control > .item,
+.ts-wrapper.single.has-items.input-active:not(.dropdown-active) .ts-control > [data-value] {
+    display: block !important;
+    flex: 0 1 auto !important;
+}
+
+.ts-wrapper.single.has-items.input-active:not(.dropdown-active) .ts-control > input {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0.25rem !important;
+    max-width: 100% !important;
+    height: 1.25rem !important;
+    align-self: center !important;
+}
+
+.ts-wrapper.single:not(.input-active) .ts-control {
+    cursor: pointer;
+}
+
+.ts-wrapper.single:not(.input-active) .ts-control > input {
+    pointer-events: none !important;
+}
+
+select.tom-select.tomselected {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
 }
 
 .ts-wrapper.single.input-active.dropdown-active .ts-control > .item,
@@ -1551,6 +1587,11 @@ button {
 .coa-create-table .coa-cell-inactive .coa-inline-select {
     opacity: 0.45;
     pointer-events: none;
+}
+
+/* COA bulk create: stable column widths in table */
+.coa-create-table table {
+    table-layout: fixed;
 }
 
 .create_selling_chart_tbl .size-field select.tom-select {
