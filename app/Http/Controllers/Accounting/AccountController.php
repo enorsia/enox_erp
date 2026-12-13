@@ -51,7 +51,6 @@ class AccountController extends Controller
 
         $data['account_base_types'] = AccAccount::TYPES;
         $data['offices'] = AccOffice::getActiveOffices();
-
         return view('accounting.accounts.create', $data);
     }
 

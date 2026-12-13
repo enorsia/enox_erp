@@ -63,6 +63,7 @@ $(function () {
         }
 
         clearParentSelect($select);
+        syncPostingFields($row);
 
         if (!accountType) {
             return;
@@ -75,7 +76,34 @@ $(function () {
             dataType: 'json',
         }).done((data) => {
             setParentOptions($select, data.parents || []);
+            syncPostingFields($row);
         });
+    }
+
+    function syncPostingFields($row) {
+        const accountType = $row.find('.coa-account-type').val();
+        const hasType = Boolean(accountType);
+        const hasParent = Boolean($row.find('.coa-parent-field').val());
+        const postable = $row.find('.coa-is-postable').is(':checked');
+        const postingReady = hasType && hasParent && postable;
+
+        const officeOn = postingReady;
+        const $officeCell = $row.find('.coa-office-field-cell');
+        const $office = $row.find('.coa-office-field');
+        $office.prop('disabled', !officeOn);
+        $officeCell.toggleClass('coa-cell-inactive', !officeOn);
+        if (!officeOn) {
+            $office.val('');
+        }
+
+        const cashOn = postingReady && accountType === 'asset';
+        const $cashCell = $row.find('.coa-cash-bank-field');
+        const $cash = $row.find('.coa-cash-field');
+        $cash.prop('disabled', !cashOn);
+        $cashCell.toggleClass('coa-cell-inactive', !cashOn);
+        if (!cashOn) {
+            $cash.val('');
+        }
     }
 
     function renumberRows() {
@@ -94,6 +122,7 @@ $(function () {
         if (typeof window.refreshTomSelectIn === 'function') {
             window.refreshTomSelectIn($newRow[0]);
         }
+        syncPostingFields($newRow);
         renumberRows();
     }
 
@@ -113,6 +142,14 @@ $(function () {
 
     $rows.on('change', '.coa-account-type', function () {
         loadParentsForRow($(this).closest('[data-coa-row]'), $(this).val());
+    });
+
+    $rows.on('change', '.coa-parent-field, .coa-is-postable', function () {
+        syncPostingFields($(this).closest('[data-coa-row]'));
+    });
+
+    $rows.find('[data-coa-row]').each(function () {
+        syncPostingFields($(this));
     });
 
     renumberRows();

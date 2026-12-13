@@ -35,7 +35,7 @@ class AccOffice extends BaseModel
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('code')
-            ->get(['id', 'code', 'name']);
+            ->get(['id', 'code', 'name','country_code']);
     }
 
     public static function nextCode(): int
