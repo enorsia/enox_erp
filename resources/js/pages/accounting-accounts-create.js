@@ -41,7 +41,7 @@ $(function () {
             ts.clearOptions();
             ts.addOption({ value: '', text: parentPlaceholder });
             parents.forEach((parent) => {
-                ts.addOption({ value: String(parent.id), text: parent.label });
+                ts.addOption({ value: String(parent.id), text: parent.tree_path });
             });
             ts.refreshOptions(false);
             ts.setValue('', true);
@@ -51,7 +51,7 @@ $(function () {
         $select.empty();
         $select.append($('<option>', { value: '', text: parentPlaceholder }));
         parents.forEach((parent) => {
-            $select.append($('<option>', { value: String(parent.id), text: parent.label }));
+            $select.append($('<option>', { value: String(parent.id), text: parent.tree_path }));
         });
         $select.val('');
     }

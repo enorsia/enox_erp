@@ -38,25 +38,18 @@ class AccountController extends Controller
 
         if ($request->filled('account_type') && $request->expectsJson()) {
             $type = $request->string('account_type')->toString();
-
             if (! array_key_exists($type, AccAccount::TYPES)) {
                 return response()->json(['parents' => []]);
             }
-
             $parents = AccAccount::treeBuilder(
                 AccAccount::parentAccounts()->where('account_type', $type)->values()
             );
-
             return response()->json([
-                'parents' => $parents->map(fn (AccAccount $account) => [
-                    'id' => $account->id,
-                    'label' => $account->parentOptionLabel(),
-                ])->values(),
+                'parents' => $parents
             ]);
         }
 
         $data['account_base_types'] = AccAccount::TYPES;
-        $data['parent_account_with_tree'] = AccAccount::treeBuilder(AccAccount::parentAccounts());
         $data['offices'] = AccOffice::getActiveOffices();
 
         return view('accounting.accounts.create', $data);

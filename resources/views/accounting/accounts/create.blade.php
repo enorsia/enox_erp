@@ -54,7 +54,7 @@
             </p>
 
             <template id="coa-row-template">
-                {!! view('accounting.accounts.partials.create-row-template', ['parents' => $parent_account_with_tree, 'offices' => $offices, 'types' => $account_base_types])->render() !!}
+                {!! view('accounting.accounts.partials.create-row-template', ['offices' => $offices, 'types' => $account_base_types])->render() !!}
             </template>
 
             <div class="mt-3 flex items-center gap-3">

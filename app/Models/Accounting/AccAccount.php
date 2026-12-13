@@ -79,7 +79,7 @@ class AccAccount extends BaseModel
         return $parents;
     }
 
-    public static function treeBuilder(Collection $accounts): Collection
+    public static function treeBuilder(Collection $accounts, bool $includeAccountCode = true): Collection
     {
         if ($accounts->isEmpty()) {
             return $accounts;
@@ -108,11 +108,36 @@ class AccAccount extends BaseModel
         }
 
         foreach ($accounts as $account) {
-            $account->setAttribute('tree_path', static::treePathForAccount($account, $byId));
+            $breadCoumb = static::treePathForAccount($account, $byId);
+            if($includeAccountCode) $breadCoumb = $account->account_code . ' - ' . $breadCoumb;
+            $account->setAttribute('tree_path', $breadCoumb);
         }
 
         return $accounts;
     }
+
+    public static function treePathForAccount(self $account, array $ancestorsById = []): string
+    {
+        $segments = [$account->account_name];
+        $parentId = $account->parent_id;
+
+        while ($parentId) {
+            $parent = $ancestorsById[$parentId] ?? static::query()
+                ->whereKey($parentId)
+                ->first(['id', 'account_name', 'parent_id']);
+
+            if (! $parent) {
+                break;
+            }
+
+            $ancestorsById[$parent->id] = $parent;
+            array_unshift($segments, $parent->account_name);
+            $parentId = $parent->parent_id;
+        }
+
+        return implode(' > ', $segments);
+    }
+
     // CODE ORGANIZATION;
 
 
@@ -285,27 +310,7 @@ class AccAccount extends BaseModel
     /**
      * @param  array<int, self>  $ancestorsById
      */
-    public static function treePathForAccount(self $account, array $ancestorsById = []): string
-    {
-        $segments = [$account->account_name];
-        $parentId = $account->parent_id;
 
-        while ($parentId) {
-            $parent = $ancestorsById[$parentId] ?? static::query()
-                ->whereKey($parentId)
-                ->first(['id', 'account_name', 'parent_id']);
-
-            if (! $parent) {
-                break;
-            }
-
-            $ancestorsById[$parent->id] = $parent;
-            array_unshift($segments, $parent->account_name);
-            $parentId = $parent->parent_id;
-        }
-
-        return implode(' > ', $segments);
-    }
 
     /**
      * Parent dropdown label: account code plus ancestor names (e.g. 100-010-000-000 - Assets>Liquid>Bank).
