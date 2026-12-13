@@ -42,6 +42,7 @@ if (has('#daily-sales-page-content'))         import('./pages/daily-sales');
 if (has('#daily-returns-page-content'))       import('./pages/daily-returns');
 if (has('#monthly-budget-page-content'))      import('./pages/monthly-budgets');
 if (has('#analytics-dashboard-content'))      import('./pages/analytics-dashboard');
+if(has('#accounting-accounts-create')) import('./pages/accounting-accounts-create');
 const loadEcomTrackerPage = (selector, loader) => {
     const run = () => {
         if (has(selector)) {
@@ -67,3 +68,5 @@ if (has('#ads-performance-report-content'))  import('./pages/ads-performance-rep
 
 if (has('#enox_style_stock_report'))  import('./pages/style-stock-report');
 if (has('#enox_home'))                import('./pages/dashboard-home');
+
+

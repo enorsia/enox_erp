@@ -27,6 +27,7 @@ return [
             ],
             'accounting' => [
                 'offices' => 'Offices',
+                'accounts' => 'Chart of Accounts',
             ],
         ],
     ],
@@ -146,6 +147,10 @@ return [
         // ACCOUNTING MODULE
         'accounting' => [
             'offices' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'show'],
+            ],
+            'accounts' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'show'],
             ],

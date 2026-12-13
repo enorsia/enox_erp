@@ -321,6 +321,12 @@
                                         Office
                                     </a>
                                 @endcan
+                                @can('accounting.accounts.index')
+                                    <a href="{{ route('admin.accounting.accounts.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/accounts*') ? 'is-active' : '' }}">
+                                        Chart of Accounts
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>

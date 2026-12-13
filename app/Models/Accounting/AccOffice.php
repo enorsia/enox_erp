@@ -29,6 +29,15 @@ class AccOffice extends BaseModel
         ];
     }
 
+    public static function getActiveOffices()
+    {
+        return self::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+    }
+
     public static function nextCode(): int
     {
         $max = static::query()->max('code');

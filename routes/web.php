@@ -27,6 +27,7 @@ use App\Http\Controllers\EcommerceRankingProductsController;
 use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
+use App\Http\Controllers\Accounting\AccountController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
 
@@ -167,5 +168,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
 
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::resource('offices', OfficeController::class)->except(['destroy']);
+        Route::resource('accounts', AccountController::class)->except(['destroy']);
     });
 });
