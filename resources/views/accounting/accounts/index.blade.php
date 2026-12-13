@@ -44,7 +44,7 @@
                         class="w-full pl-8 pr-2.5 h-9 text-[12px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
                 </div>
                 <div class="flex-1 min-w-0 w-[calc(50%-0.25rem)] basis-[calc(50%-0.25rem)] md:basis-0 md:min-w-[7rem] md:w-auto">
-                    <select name="account_type" class="tom-select w-full h-9" data-placeholder="All types">
+                    <select name="account_type" class="tom-select w-full h-9 f-input" data-placeholder="All types">
                         <option value="">All types</option>
                         @foreach (\App\Models\Accounting\AccAccount::typeOptions() as $value => $label)
                             <option value="{{ $value }}" @selected(request('account_type') === $value)>{{ $label }}</option>

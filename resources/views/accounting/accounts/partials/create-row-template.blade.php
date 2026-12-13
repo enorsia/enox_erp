@@ -4,7 +4,7 @@
         <span class="coa-row-number">1</span>
     </td>
     <td class="px-2 py-2 min-w-[6.5rem]">
-        <select name="accounts[__INDEX__][account_type]" required class="coa-inline-select coa-account-type w-full">
+        <select name="accounts[__INDEX__][account_type]" required class="coa-inline-select coa-account-type w-full tom-select">
             <option value="" selected>— Select type —</option>
             @foreach ($types as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>
@@ -12,7 +12,7 @@
         </select>
     </td>
     <td class="px-2 py-2 min-w-[16rem]">
-        <select name="accounts[__INDEX__][parent_id]" class="coa-inline-select coa-parent-field w-full">
+        <select name="accounts[__INDEX__][parent_id]" class="coa-inline-select coa-parent-field w-full tom-select">
             <option value="">— Select parent —</option>
         </select>
     </td>
