@@ -16,19 +16,35 @@ $(function () {
     const parentPlaceholder = '— Select parent —';
     let nextRowIndex = $rows.find('[data-coa-row]').length;
 
+    function clearParentSelect($select) {
+        const selectEl = $select[0];
+        if (selectEl?.tomselect) {
+            const ts = selectEl.tomselect;
+            ts.clear(true);
+            ts.clearOptions();
+            ts.addOption({ value: '', text: parentPlaceholder });
+            ts.refreshOptions(false);
+            ts.setValue('', true);
+            return;
+        }
+        $select.empty();
+        $select.append($('<option>', { value: '', text: parentPlaceholder }));
+        $select.val('');
+    }
+
     function setParentOptions($select, parents) {
-        const previous = $select.val();
         const selectEl = $select[0];
 
         if (selectEl?.tomselect) {
             const ts = selectEl.tomselect;
+            ts.clear(true);
             ts.clearOptions();
             ts.addOption({ value: '', text: parentPlaceholder });
             parents.forEach((parent) => {
                 ts.addOption({ value: String(parent.id), text: parent.label });
             });
             ts.refreshOptions(false);
-            ts.setValue(previous || '', true);
+            ts.setValue('', true);
             return;
         }
 
@@ -37,9 +53,7 @@ $(function () {
         parents.forEach((parent) => {
             $select.append($('<option>', { value: String(parent.id), text: parent.label }));
         });
-        if (previous && $select.find(`option[value="${previous}"]`).length) {
-            $select.val(previous);
-        }
+        $select.val('');
     }
 
     function loadParentsForRow($row, accountType) {
@@ -48,8 +62,9 @@ $(function () {
             return;
         }
 
+        clearParentSelect($select);
+
         if (!accountType) {
-            setParentOptions($select, []);
             return;
         }
 
