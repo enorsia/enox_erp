@@ -29,6 +29,7 @@ return [
                 'offices' => 'Offices',
                 'accounts' => 'Chart of Accounts',
                 'financial_years' => 'Financial calendar',
+                'exchange_rates' => 'Exchange rates',
             ],
         ],
     ],
@@ -158,6 +159,10 @@ return [
             'financial_years' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'show', 'manage'],
+            ],
+            'exchange_rates' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'approve'],
             ],
         ],
 

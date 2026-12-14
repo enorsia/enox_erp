@@ -28,6 +28,7 @@ use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\Accounting\AccountController;
+use App\Http\Controllers\Accounting\ExchangeRateController;
 use App\Http\Controllers\Accounting\FinancialYearController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
@@ -177,5 +178,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::post('fiscal-periods/{fiscal_period}/close', [FinancialYearController::class, 'closePeriod'])->name('fiscal-periods.close');
         Route::post('fiscal-periods/{fiscal_period}/reopen', [FinancialYearController::class, 'reopenPeriod'])->name('fiscal-periods.reopen');
         Route::post('fiscal-periods/{fiscal_period}/lock', [FinancialYearController::class, 'lockPeriod'])->name('fiscal-periods.lock');
+        Route::resource('exchange-rates', ExchangeRateController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+        Route::post('exchange-rates/{exchange_rate}/approve', [ExchangeRateController::class, 'approve'])->name('exchange-rates.approve');
     });
 });
