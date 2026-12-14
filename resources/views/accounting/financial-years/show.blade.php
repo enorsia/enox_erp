@@ -62,12 +62,13 @@
         </div>
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-x-auto mt-1">
-            <table class="w-full text-[13px] border-collapse min-w-[640px]">
+            <table class="w-full text-[13px] border-collapse min-w-[760px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700">
                         <th class="px-4 py-3 text-left align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold w-14">#</th>
                         <th class="px-4 py-3 text-left align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Period</th>
                         <th class="px-4 py-3 text-left align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Dates</th>
+                        <th class="px-4 py-3 text-center align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold">BDT per £1</th>
                         <th class="px-4 py-3 text-center align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Status</th>
                         @can('accounting.financial_years.manage')
                             <th class="px-4 py-3 text-center align-middle text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Actions</th>
@@ -81,6 +82,33 @@
                             <td class="px-4 py-3 text-left align-middle font-medium text-slate-800 dark:text-slate-100">{{ $period->name }}</td>
                             <td class="px-4 py-3 text-left align-middle text-slate-600 dark:text-slate-300">
                                 {{ $period->start_date->format('j M') }} – {{ $period->end_date->format('j M Y') }}
+                            </td>
+                            <td class="px-4 py-3 text-center align-middle">
+                                @php $exchangeRate = $period->bdtExchangeRate; @endphp
+                                @if ($exchangeRate)
+                                    <div class="inline-flex flex-col items-center gap-0.5">
+                                        @can('accounting.exchange_rates.edit')
+                                            <a href="{{ route('admin.accounting.exchange-rates.edit', $exchangeRate) }}"
+                                                class="font-mono text-slate-800 dark:text-slate-100 hover:text-accent-600"
+                                                title="Edit exchange rate">
+                                                {{ $exchangeRate->bdtPerGbpDisplay() }}
+                                            </a>
+                                        @else
+                                            <span class="font-mono text-slate-800 dark:text-slate-100">{{ $exchangeRate->bdtPerGbpDisplay() }}</span>
+                                        @endcan
+                                        @if ($exchangeRate->isApproved())
+                                            <span class="badge-custom badge-green text-[9px]">Approved</span>
+                                        @else
+                                            <span class="badge-custom badge-amber text-[9px]">Pending</span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                    @can('accounting.exchange_rates.create')
+                                        <a href="{{ route('admin.accounting.exchange-rates.create') }}"
+                                            class="block text-[10px] text-accent-500 hover:text-accent-600 mt-0.5">Add rate</a>
+                                    @endcan
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-center align-middle">
                                 @include('accounting.financial-years.partials.status-badge', ['status' => $period->status])

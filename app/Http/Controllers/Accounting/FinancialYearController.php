@@ -75,7 +75,7 @@ class FinancialYearController extends Controller
     {
         Gate::authorize('accounting.financial_years.show');
 
-        $financialYear->load('periods');
+        $financialYear->load(['periods.bdtExchangeRate']);
 
         return view('accounting.financial-years.show', ['year' => $financialYear]);
     }

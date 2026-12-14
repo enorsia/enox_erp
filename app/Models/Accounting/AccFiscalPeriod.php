@@ -39,6 +39,12 @@ class AccFiscalPeriod extends BaseModel
         return $this->belongsTo(AccFinancialYear::class, 'financial_year_id');
     }
 
+    public function bdtExchangeRate()
+    {
+        return $this->hasOne(AccExchangeRate::class, 'fiscal_period_id')
+            ->where('currency_code', AccExchangeRate::CURRENCY_BDT);
+    }
+
     /** Find the period that contains a voucher date (for vouchers and reports). */
     public static function findForDate(Carbon|string $date): ?self
     {
