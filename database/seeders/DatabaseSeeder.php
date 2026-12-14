@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             AccOfficeSeeder::class,
             AccChartOfAccountsSeeder::class,
             AccFinancialCalendarSeeder::class,
+            AccExchangeRateSeeder::class,
         ]);
     }
 }
