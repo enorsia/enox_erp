@@ -28,6 +28,7 @@ use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\Accounting\AccountController;
+use App\Http\Controllers\Accounting\FinancialYearController;
 use App\Http\Controllers\Accounting\OfficeController;
 use Illuminate\Support\Facades\Auth;
 
@@ -169,5 +170,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::resource('offices', OfficeController::class)->except(['destroy']);
         Route::resource('accounts', AccountController::class)->except(['destroy']);
+        Route::resource('financial-years', FinancialYearController::class)->only(['index', 'create', 'store', 'show']);
+        Route::post('financial-years/{financial_year}/close', [FinancialYearController::class, 'closeYear'])->name('financial-years.close');
+        Route::post('financial-years/{financial_year}/reopen', [FinancialYearController::class, 'reopenYear'])->name('financial-years.reopen');
+        Route::post('financial-years/{financial_year}/lock', [FinancialYearController::class, 'lockYear'])->name('financial-years.lock');
+        Route::post('fiscal-periods/{fiscal_period}/close', [FinancialYearController::class, 'closePeriod'])->name('fiscal-periods.close');
+        Route::post('fiscal-periods/{fiscal_period}/reopen', [FinancialYearController::class, 'reopenPeriod'])->name('fiscal-periods.reopen');
+        Route::post('fiscal-periods/{fiscal_period}/lock', [FinancialYearController::class, 'lockPeriod'])->name('fiscal-periods.lock');
     });
 });

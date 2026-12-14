@@ -28,6 +28,7 @@ return [
             'accounting' => [
                 'offices' => 'Offices',
                 'accounts' => 'Chart of Accounts',
+                'financial_years' => 'Financial calendar',
             ],
         ],
     ],
@@ -153,6 +154,10 @@ return [
             'accounts' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'show'],
+            ],
+            'financial_years' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'show', 'manage'],
             ],
         ],
 

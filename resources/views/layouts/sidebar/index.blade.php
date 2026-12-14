@@ -327,6 +327,12 @@
                                         Chart of Accounts
                                     </a>
                                 @endcan
+                                @can('accounting.financial_years.index')
+                                    <a href="{{ route('admin.accounting.financial-years.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/financial-years*') ? 'is-active' : '' }}">
+                                        Financial calendar
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>

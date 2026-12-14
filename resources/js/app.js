@@ -43,6 +43,7 @@ if (has('#daily-returns-page-content'))       import('./pages/daily-returns');
 if (has('#monthly-budget-page-content'))      import('./pages/monthly-budgets');
 if (has('#analytics-dashboard-content'))      import('./pages/analytics-dashboard');
 if(has('#accounting-accounts-create')) import('./pages/accounting-accounts-create');
+if(has('#accounting-financial-years-show')) import('./pages/accounting-financial-years');
 const loadEcomTrackerPage = (selector, loader) => {
     const run = () => {
         if (has(selector)) {
