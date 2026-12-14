@@ -51,22 +51,16 @@ class AccAccount extends BaseModel
         'liability' => 'Liability',
         'equity' => 'Equity',
         'income' => 'Income',
-        'expense' => 'Expense'
+        'expense' => 'Expense',
     ];
 
-    public static function getTypeRootCodes(): array
-    {
-        return array_combine(
-            array_keys(self::TYPES),
-            [
-                '100-000-000-000',
-                '200-000-000-000',
-                '300-000-000-000',
-                '400-000-000-000',
-                '500-000-000-000',
-            ]
-        );
-    }
+    public const TYPE_ROOT_CODES = [
+        'asset' => '100-000-000-000',
+        'liability' => '200-000-000-000',
+        'equity' => '300-000-000-000',
+        'income' => '400-000-000-000',
+        'expense' => '500-000-000-000',
+    ];
 
     public static function parentAccounts(?self $exclude = null): Collection
     {
@@ -108,9 +102,11 @@ class AccAccount extends BaseModel
         }
 
         foreach ($accounts as $account) {
-            $breadCoumb = static::treePathForAccount($account, $byId);
-            if($includeAccountCode) $breadCoumb = $account->account_code . ' - ' . $breadCoumb;
-            $account->setAttribute('tree_path', $breadCoumb);
+            $breadcrumb = static::treePathForAccount($account, $byId);
+            if ($includeAccountCode) {
+                $breadcrumb = $account->account_code.' - '.$breadcrumb;
+            }
+            $account->setAttribute('tree_path', $breadcrumb);
         }
 
         return $accounts;
@@ -138,26 +134,6 @@ class AccAccount extends BaseModel
         return implode(' > ', $segments);
     }
 
-    // CODE ORGANIZATION;
-
-
-
-    // fixing
-
-
-
-    public const TYPE_ROOT_CODES = [
-        'asset' => '100-000-000-000',
-        'liability' => '200-000-000-000',
-        'equity' => '300-000-000-000',
-        'income' => '400-000-000-000',
-        'expense' => '500-000-000-000',
-    ]; /// used
-
-
-
-
-
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
@@ -176,16 +152,6 @@ class AccAccount extends BaseModel
     public static function defaultNormalBalance(string $accountType): string
     {
         return in_array($accountType, ['liability', 'equity', 'income'], true) ? 'credit' : 'debit';
-    }
-
-    public function voucherLines()
-    {
-        return $this->hasMany(AccVoucherLine::class, 'account_id');
-    }
-
-    public function journalLines()
-    {
-        return $this->hasMany(AccJournalLine::class, 'account_id');
     }
 
     public function hasPostedLines(): bool
@@ -214,18 +180,6 @@ class AccAccount extends BaseModel
             'is_active' => $request->input('is_active'),
             'office_id' => $request->input('office_id'),
         ];
-    }
-
-    /**
-     * @param  array{search?: string, account_type?: mixed, is_group?: mixed, is_active?: mixed, office_id?: mixed}  $filters
-     */
-    public static function hasListFilters(array $filters): bool
-    {
-        return ($filters['search'] ?? '') !== ''
-            || filled($filters['account_type'] ?? null)
-            || filled($filters['is_group'] ?? null)
-            || filled($filters['is_active'] ?? null)
-            || filled($filters['office_id'] ?? null);
     }
 
     /**
@@ -318,11 +272,6 @@ class AccAccount extends BaseModel
     }
 
     /**
-     * @param  array<int, self>  $ancestorsById
-     */
-
-
-    /**
      * Parent dropdown label: account code plus ancestor names (e.g. 100-010-000-000 - Assets>Liquid>Bank).
      */
     public function parentOptionLabel(): string
@@ -343,15 +292,7 @@ class AccAccount extends BaseModel
      */
     public static function groupParentsForSelect(?self $exclude = null): Collection
     {
-        $parents = static::query()
-            ->where('is_group', true)
-            ->when($exclude, fn (Builder $q) => $q->where('id', '!=', $exclude->id))
-            ->orderBy('account_code')
-            ->get(['id', 'account_code', 'account_name', 'account_type', 'level', 'parent_id']);
-
-            dd($parents->toArray());
-
-        return static::attachTreePaths($parents);
+        return static::attachTreePaths(static::parentAccounts($exclude));
     }
 
     public static function typeLabelFor(string $accountType): string
@@ -372,7 +313,7 @@ class AccAccount extends BaseModel
     public static function typeOptions(): array
     {
         $options = [];
-        foreach (self::TYPES as $type) {
+        foreach (array_keys(self::TYPES) as $type) {
             $options[$type] = self::typeLabelFor($type);
         }
 
@@ -454,18 +395,6 @@ class AccAccount extends BaseModel
         }
 
         return $segments;
-    }
-
-    /**
-     * @param  list<string>  $segments
-     */
-    public static function formatAccountCode(array $segments): string
-    {
-        if (count($segments) !== self::CODE_SEGMENT_COUNT) {
-            throw new InvalidArgumentException('Account code requires four segments.');
-        }
-
-        return implode('-', $segments);
     }
 
     private static function nextSegmentValueForParent(int $parentId, int $level): int

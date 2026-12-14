@@ -40,36 +40,23 @@
     background-color: #f8fafc;
 }
 
-.coa-create-table .coa-inline-input.is-invalid,
-.coa-create-table select.is-invalid + .ts-wrapper,
-.coa-create-table .ts-wrapper.is-invalid {
-    border: 1px solid #ef4444 !important;
+/* Tom Select in COA create rows — match coa-inline-input size (global control border) */
+.coa-create-table select.coa-inline-select.tom-select + .ts-wrapper.single .ts-control {
+    min-height: 2.25rem !important;
+    height: 2.25rem !important;
+    padding: 0 1.75rem 0 0.625rem !important;
+    font-size: 0.75rem !important;
+}
+
+.coa-create-table .coa-inline-input.is-invalid {
+    border-color: #ef4444 !important;
     background: #fef2f2 !important;
-    box-shadow: none !important;
     margin-bottom: 1px;
 }
 
-.coa-create-table .ts-wrapper.is-invalid .ts-control,
-.coa-create-table select.is-invalid + .ts-wrapper .ts-control {
-    background: transparent !important;
-}
-
-.coa-create-table .ts-wrapper.is-invalid.focus,
-.coa-create-table .ts-wrapper.is-invalid .ts-control:focus-within {
-    border-color: #ef4444 !important;
-    box-shadow: none !important;
-}
-
-.dark .coa-create-table .coa-inline-input.is-invalid,
-.dark .coa-create-table select.is-invalid + .ts-wrapper,
-.dark .coa-create-table .ts-wrapper.is-invalid {
-    border: 1px solid #f87171 !important;
-    background: rgba(127, 29, 29, 0.15) !important;
-}
-
-.dark .coa-create-table .ts-wrapper.is-invalid.focus,
-.dark .coa-create-table .ts-wrapper.is-invalid .ts-control:focus-within {
+.dark .coa-create-table .coa-inline-input.is-invalid {
     border-color: #f87171 !important;
+    background: rgba(127, 29, 29, 0.15) !important;
 }
 
 .coa-create-table td {
