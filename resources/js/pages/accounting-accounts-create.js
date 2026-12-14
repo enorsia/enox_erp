@@ -1,3 +1,5 @@
+import 'jquery-validation';
+
 $(function () {
     const $root = $('#accounting-accounts-create');
     if (!$root.length) {
@@ -153,4 +155,79 @@ $(function () {
     });
 
     renumberRows();
+
+    /* ===== COA accounts create form save — start ===== */
+
+    const $form = $('#coa-create-form');
+    const csrf = $('meta[name="csrf-token"]').attr('content');
+
+    function ajaxSaveCoaCreateForm() {
+        const validator = $form.data('validator');
+        const $btn = $form.find('[type="submit"]');
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            data: $form.serialize(),
+            dataType: 'json',
+            headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+        })
+            .done((res) => {
+                if (res.message && window.iziToast) {
+                    iziToast.success({ title: 'Success', message: res.message, position: 'topRight', timeout: 2000 });
+                }
+                window.location.href = res.redirect || $root.data('indexUrl');
+            })
+            .fail((xhr) => {
+                const res = xhr.responseJSON || {};
+                const fieldErrors = {};
+                Object.entries(res.errors || {}).forEach(([key, val]) => {
+                    const p = key.split('.');
+                    if (p.length > 1) fieldErrors[p[0] + p.slice(1).map((x) => `[${x}]`).join('')] = [].concat(val)[0];
+                });
+                Object.keys(fieldErrors).length
+                    ? validator.showErrors(fieldErrors)
+                    : window.iziToast?.error({ title: 'Error', message: res.message || 'Save failed.', position: 'topRight' });
+            })
+            .always(() => {
+                $btn.prop('disabled', false);
+            });
+    }
+
+    $form.validate({
+        ignore: ':disabled',
+        errorClass: 'error',
+        errorElement: 'p',
+        errorPlacement(error, element) {
+            error.addClass('f-field-error coa-inline-error');
+            const $el = $(element);
+            const $ts = $el.next('.ts-wrapper').length ? $el.next('.ts-wrapper') : $el.closest('.ts-wrapper');
+            error.insertAfter($ts.length ? $ts : $el);
+        },
+        highlight(el) {
+            const $el = $(el);
+            const $ts = $el.next('.ts-wrapper').length ? $el.next('.ts-wrapper') : $el.closest('.ts-wrapper');
+            $el.addClass('is-invalid');
+            $ts.addClass('is-invalid');
+        },
+        unhighlight(el) {
+            const $el = $(el);
+            const $ts = $el.next('.ts-wrapper').length ? $el.next('.ts-wrapper') : $el.closest('.ts-wrapper');
+            $el.removeClass('is-invalid');
+            $ts.removeClass('is-invalid');
+        },
+        submitHandler() {
+            ajaxSaveCoaCreateForm();
+        },
+    });
+
+    $form.on('input change', 'input, select', function () {
+        const validator = $form.data('validator');
+        if (validator) {
+            validator.element(this);
+        }
+    });
+
+    /* ===== COA accounts create form save — end ===== */
 });

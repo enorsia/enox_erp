@@ -390,7 +390,7 @@ class AccAccount extends BaseModel
      */
     public static function generateAccountCode(?int $parentId, string $accountType): string
     {
-        if (! in_array($accountType, self::TYPES, true)) {
+        if (! array_key_exists($accountType, self::TYPES)) {
             throw new InvalidArgumentException('Invalid account type.');
         }
 

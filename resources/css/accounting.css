@@ -40,8 +40,49 @@
     background-color: #f8fafc;
 }
 
-.coa-create-table .coa-field-error {
+.coa-create-table .coa-inline-input.is-invalid,
+.coa-create-table select.is-invalid + .ts-wrapper,
+.coa-create-table .ts-wrapper.is-invalid {
+    border: 1px solid #ef4444 !important;
+    background: #fef2f2 !important;
+    box-shadow: none !important;
+    margin-bottom: 1px;
+}
+
+.coa-create-table .ts-wrapper.is-invalid .ts-control,
+.coa-create-table select.is-invalid + .ts-wrapper .ts-control {
+    background: transparent !important;
+}
+
+.coa-create-table .ts-wrapper.is-invalid.focus,
+.coa-create-table .ts-wrapper.is-invalid .ts-control:focus-within {
+    border-color: #ef4444 !important;
+    box-shadow: none !important;
+}
+
+.dark .coa-create-table .coa-inline-input.is-invalid,
+.dark .coa-create-table select.is-invalid + .ts-wrapper,
+.dark .coa-create-table .ts-wrapper.is-invalid {
+    border: 1px solid #f87171 !important;
+    background: rgba(127, 29, 29, 0.15) !important;
+}
+
+.dark .coa-create-table .ts-wrapper.is-invalid.focus,
+.dark .coa-create-table .ts-wrapper.is-invalid .ts-control:focus-within {
     border-color: #f87171 !important;
+}
+
+.coa-create-table td {
+    vertical-align: top;
+}
+
+.coa-create-table .coa-inline-error,
+.coa-create-table p.error {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dark .coa-create-table .coa-inline-input,
