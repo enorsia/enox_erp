@@ -33,6 +33,7 @@ class DatabaseSeeder extends Seeder
             DailyAdPerformanceSeeder::class,
             AccOfficeSeeder::class,
             AccChartOfAccountsSeeder::class,
+            AccFinancialCalendarSeeder::class,
         ]);
     }
 }
