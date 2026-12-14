@@ -61,35 +61,45 @@ class AccountController extends Controller
         Gate::authorize('accounting.accounts.create');
 
         $wantsJson = $request->ajax() || $request->wantsJson();
+        $validated = $this->validateAccounts($request);
 
-        // Step 1: check each input field (required, max length, valid type, etc.)
-        $createValidation = $this->createAccountValidation();
-        $validated = $request->validate($createValidation['rules'], $createValidation['messages']);
-        $rows = array_values($validated['accounts']);
-
-        // Step 2: check parent / hierarchy rules (not covered by basic validate())
-        $errors = [];
-        foreach ($rows as $index => $row) {
-            $rows[$index] = $this->normalizeAccountRow($row);
-            $parentError = $this->parentBusinessError($rows[$index]);
-            if ($parentError) {
-                $errors["accounts.{$index}.parent_id"] = $parentError;
-            }
-        }
-        if ($errors !== []) {
-            return $wantsJson
-                ? response()->json(['errors' => $errors], 422)
-                : back()->withInput()->withErrors($errors);
-        }
-
-        // Step 3: save rows in database
         try {
-            $created = DB::transaction(function () use ($rows) {
+            $created = DB::transaction(function () use ($validated) {
                 $count = 0;
-                foreach ($rows as $row) {
-                    $data = $this->accountPayloadFromRow($row);
-                    $data['account_code'] = acc_generate_account_code($row['parent_id'], $row['account_type']);
-                    $account = AccAccount::query()->create($data);
+
+                foreach (array_values($validated['accounts']) as $row) {
+                    $parentId = filled($row['parent_id'] ?? null) ? (int) $row['parent_id'] : null;
+                    $isGroup = ! (bool) ($row['is_postable'] ?? false);
+                    $accountType = $row['account_type'];
+                    $officeId = null;
+                    $cashBank = null;
+
+                    if (! $isGroup) {
+                        $officeId = $row['office_id'] ?? null;
+                        if ($accountType === 'asset' && ! empty($row['cash_bank_type'])) {
+                            $cashBank = $row['cash_bank_type'];
+                        }
+                    }
+
+                    $level = 1;
+                    if ($parentId) {
+                        $parent = AccAccount::query()->find($parentId);
+                        $level = $parent ? ((int) $parent->level + 1) : 1;
+                    }
+
+                    $account = AccAccount::query()->create([
+                        'account_name' => $row['account_name'],
+                        'parent_id' => $parentId,
+                        'account_type' => $accountType,
+                        'account_code' => AccAccount::generateAccountCode($parentId, $accountType),
+                        'normal_balance' => AccAccount::defaultNormalBalance($accountType),
+                        'level' => $level,
+                        'is_group' => $isGroup,
+                        'cash_bank_type' => $cashBank,
+                        'office_id' => $officeId,
+                        'description' => $row['description'] ?? null,
+                        'is_active' => (bool) ($row['is_active'] ?? true),
+                    ]);
 
                     activity()
                         ->causedBy(Auth::user())
@@ -134,6 +144,36 @@ class AccountController extends Controller
         }
     }
 
+    private function validateAccounts(Request $request): array
+    {
+        return $request->validate(
+            [
+                'accounts' => ['required', 'array', 'min:1'],
+                'accounts.*.account_name' => ['required', 'string', 'max:150'],
+                'accounts.*.parent_id' => ['nullable', 'integer', 'exists:acc_accounts,id'],
+                'accounts.*.account_type' => ['required', Rule::in(array_keys(AccAccount::TYPES))],
+                'accounts.*.is_postable' => ['nullable', 'boolean'],
+                'accounts.*.cash_bank_type' => ['nullable', Rule::in(['cash', 'bank'])],
+                'accounts.*.office_id' => ['nullable', 'integer', 'exists:acc_offices,id'],
+                'accounts.*.description' => ['nullable', 'string', 'max:5000'],
+                'accounts.*.is_active' => ['nullable', 'boolean'],
+            ],
+            [
+                'accounts.required' => 'Add at least one row.',
+                'accounts.min' => 'Add at least one row.',
+                'accounts.*.account_name.required' => 'Required.',
+                'accounts.*.account_name.max' => 'Max 150 chars.',
+                'accounts.*.account_type.required' => 'Required.',
+                'accounts.*.account_type.in' => 'Invalid type.',
+                'accounts.*.parent_id.integer' => 'Invalid parent.',
+                'accounts.*.parent_id.exists' => 'Invalid parent.',
+                'accounts.*.cash_bank_type.in' => 'Invalid cash/bank.',
+                'accounts.*.office_id.exists' => 'Invalid office.',
+                'accounts.*.description.max' => 'Max 5000 chars.',
+            ]
+        );
+    }
+
     public function show(AccAccount $account): View
     {
         Gate::authorize('accounting.accounts.show');
@@ -163,33 +203,59 @@ class AccountController extends Controller
     {
         Gate::authorize('accounting.accounts.edit');
 
-        $editValidation = $this->editAccountValidation($account);
-        $validated = $this->normalizeAccountRow(
-            $request->validate($editValidation['rules'], $editValidation['messages'])
-        );
-
-        if (! $account->is_system && ($parentError = $this->parentBusinessError($validated, $account))) {
-            return back()->withInput()->withErrors(['parent_id' => $parentError]);
-        }
-
-        if (! $account->is_system && array_key_exists('is_group', $validated)) {
-            if (! $validated['is_group'] && $account->hasChildren()) {
-                return back()->withInput()->withErrors([
-                    'is_postable' => 'Remove or move child accounts before marking this as postable.',
-                ]);
-            }
-            if ($validated['is_group'] && $account->hasPostedLines()) {
-                return back()->withInput()->withErrors([
-                    'is_postable' => 'Accounts with posted lines must remain postable.',
-                ]);
-            }
-        }
+        $validated = $this->validateAccountUpdate($request, $account);
 
         try {
             if ($account->is_system) {
-                $payload = $this->systemAccountPayload($request, $validated);
+                $account->fill([
+                    'account_name' => $validated['account_name'],
+                    'description' => $validated['description'] ?? null,
+                    'is_active' => $request->boolean('is_active'),
+                ]);
             } else {
-                $payload = $this->accountPayload($request, $validated, $account);
+                $parentId = filled($validated['parent_id'] ?? null) ? (int) $validated['parent_id'] : null;
+                $isGroup = ! (bool) ($validated['is_postable'] ?? false);
+                $accountType = $validated['account_type'];
+
+                if (! $isGroup && $account->hasChildren()) {
+                    return back()->withInput()->withErrors([
+                        'is_postable' => 'Remove or move child accounts before marking this as postable.',
+                    ]);
+                }
+                if ($isGroup && $account->hasPostedLines()) {
+                    return back()->withInput()->withErrors([
+                        'is_postable' => 'Accounts with posted lines must remain postable.',
+                    ]);
+                }
+
+                $officeId = null;
+                $cashBank = null;
+                if (! $isGroup) {
+                    $officeId = $validated['office_id'] ?? null;
+                    if ($accountType === 'asset' && ! empty($validated['cash_bank_type'])) {
+                        $cashBank = $validated['cash_bank_type'];
+                    }
+                }
+
+                $level = 1;
+                if ($parentId) {
+                    $parent = AccAccount::query()->find($parentId);
+                    $level = $parent ? ((int) $parent->level + 1) : 1;
+                }
+
+                $payload = [
+                    'account_name' => $validated['account_name'],
+                    'parent_id' => $parentId,
+                    'account_type' => $accountType,
+                    'normal_balance' => AccAccount::defaultNormalBalance($accountType),
+                    'level' => $level,
+                    'is_group' => $isGroup,
+                    'cash_bank_type' => $cashBank,
+                    'office_id' => $officeId,
+                    'description' => $validated['description'] ?? null,
+                    'is_active' => $request->boolean('is_active'),
+                ];
+
                 if ($account->hasPostedLines()) {
                     $payload['account_type'] = $account->account_type;
                     $payload['normal_balance'] = $account->normal_balance;
@@ -198,9 +264,10 @@ class AccountController extends Controller
                     $payload['is_group'] = $account->is_group;
                     $payload['level'] = $account->level;
                 }
+
+                $account->fill($payload);
             }
 
-            $account->fill($payload);
             $account->save();
 
             activity()
@@ -222,39 +289,7 @@ class AccountController extends Controller
         }
     }
 
-    /** Bulk create form: rules + messages together. */
-    private function createAccountValidation(): array
-    {
-        return [
-            'rules' => [
-                'accounts' => ['required', 'array', 'min:1'],
-                'accounts.*.account_name' => ['required', 'string', 'max:150'],
-                'accounts.*.parent_id' => ['nullable', 'integer', 'exists:acc_accounts,id'],
-                'accounts.*.account_type' => ['required', Rule::in(array_keys(AccAccount::TYPES))],
-                'accounts.*.is_postable' => ['nullable', 'boolean'],
-                'accounts.*.cash_bank_type' => ['nullable', Rule::in(['cash', 'bank'])],
-                'accounts.*.office_id' => ['nullable', 'integer', 'exists:acc_offices,id'],
-                'accounts.*.description' => ['nullable', 'string', 'max:5000'],
-                'accounts.*.is_active' => ['nullable', 'boolean'],
-            ],
-            'messages' => [
-                'accounts.required' => 'Add at least one row.',
-                'accounts.min' => 'Add at least one row.',
-                'accounts.*.account_name.required' => 'Required.',
-                'accounts.*.account_name.max' => 'Max 150 chars.',
-                'accounts.*.account_type.required' => 'Required.',
-                'accounts.*.account_type.in' => 'Invalid type.',
-                'accounts.*.parent_id.integer' => 'Invalid parent.',
-                'accounts.*.parent_id.exists' => 'Invalid parent.',
-                'accounts.*.cash_bank_type.in' => 'Invalid cash/bank.',
-                'accounts.*.office_id.exists' => 'Invalid office.',
-                'accounts.*.description.max' => 'Max 5000 chars.',
-            ],
-        ];
-    }
-
-    /** Edit form: rules + messages together. */
-    private function editAccountValidation(AccAccount $account): array
+    private function validateAccountUpdate(Request $request, AccAccount $account): array
     {
         $messages = [
             'account_name.required' => 'Required.',
@@ -269,18 +304,18 @@ class AccountController extends Controller
         ];
 
         if ($account->is_system) {
-            return [
-                'rules' => [
+            return $request->validate(
+                [
                     'account_name' => ['required', 'string', 'max:150'],
                     'description' => ['nullable', 'string', 'max:5000'],
                     'is_active' => ['nullable', 'boolean'],
                 ],
-                'messages' => $messages,
-            ];
+                $messages
+            );
         }
 
-        return [
-            'rules' => [
+        return $request->validate(
+            [
                 'account_name' => ['required', 'string', 'max:150'],
                 'parent_id' => ['nullable', 'integer', 'exists:acc_accounts,id'],
                 'account_type' => ['required', Rule::in(array_keys(AccAccount::TYPES))],
@@ -290,25 +325,8 @@ class AccountController extends Controller
                 'description' => ['nullable', 'string', 'max:5000'],
                 'is_active' => ['nullable', 'boolean'],
             ],
-            'messages' => $messages,
-        ];
-    }
-
-    /**
-     * Extra parent / hierarchy checks after Laravel validate().
-     * Returns error text, or null when the row is OK.
-     */
-    private function parentBusinessError(array $row, ?AccAccount $account = null): ?string
-    {
-        if ($error = $this->validateHierarchyRules($row, $account)) {
-            return $error;
-        }
-
-        if ($account === null) {
-            return $this->validateRootParentRule($row);
-        }
-
-        return null;
+            $messages
+        );
     }
 
     private function formLookups(?AccAccount $exclude = null): array
@@ -322,150 +340,5 @@ class AccountController extends Controller
             ->get(['id', 'code', 'name']);
 
         return compact('parents', 'offices');
-    }
-
-    private function validateHierarchyRules(array $validated, ?AccAccount $account = null): ?string
-    {
-        $parentId = $validated['parent_id'] ?? null;
-        $accountType = $validated['account_type'] ?? $account?->account_type;
-        $isGroup = (bool) ($validated['is_group'] ?? $account?->is_group ?? false);
-
-        if ($parentId && $account && (int) $parentId === (int) $account->id) {
-            return 'Invalid parent.';
-        }
-
-        if ($parentId && $account && $this->wouldCreateCycle($account->id, (int) $parentId)) {
-            return 'Circular parent.';
-        }
-
-        if ($parentId) {
-            $parent = AccAccount::query()->find($parentId);
-            if (! $parent || ! $parent->is_group) {
-                return 'Not a group parent.';
-            }
-            if ($accountType && $parent->account_type !== $accountType) {
-                return 'Type mismatch.';
-            }
-        }
-
-        if ($isGroup && ! empty($validated['office_id'])) {
-            return 'Group: no office.';
-        }
-
-        if ($isGroup && ! empty($validated['cash_bank_type'])) {
-            return 'Group: no cash/bank.';
-        }
-
-        $cashBank = $validated['cash_bank_type'] ?? null;
-        if ($cashBank) {
-            if ($isGroup || $accountType !== 'asset') {
-                return 'Cash/bank: assets only.';
-            }
-            if (empty($validated['office_id'])) {
-                return 'Office required.';
-            }
-        }
-
-        return null;
-    }
-
-    private function validateRootParentRule(array $validated): ?string
-    {
-        $accountType = $validated['account_type'];
-        $parentId = $validated['parent_id'] ?? null;
-        $rootCode = AccAccount::typeRootCode($accountType);
-        $rootExists = AccAccount::query()->where('account_code', $rootCode)->exists();
-
-        if (! $rootExists && $parentId) {
-            return 'Empty parent for root.';
-        }
-
-        if ($rootExists && ! $parentId) {
-            return 'Parent required.';
-        }
-
-        return null;
-    }
-
-    private function wouldCreateCycle(int $accountId, int $parentId): bool
-    {
-        $current = $parentId;
-
-        while ($current) {
-            if ($current === $accountId) {
-                return true;
-            }
-            $current = AccAccount::query()->whereKey($current)->value('parent_id');
-        }
-
-        return false;
-    }
-
-    /** Turn form checkbox “postable” into DB fields is_group + parent_id. */
-    private function normalizeAccountRow(array $row): array
-    {
-        $row['is_group'] = ! (bool) ($row['is_postable'] ?? false);
-        $row['parent_id'] = filled($row['parent_id'] ?? null) ? (int) $row['parent_id'] : null;
-
-        return $row;
-    }
-
-    private function accountPayload(Request $request, array $validated, ?AccAccount $account = null): array
-    {
-        $payload = $this->accountPayloadFromRow($validated);
-        $payload['is_active'] = $request->boolean('is_active');
-
-        return $payload;
-    }
-
-    /** Columns we pass to AccAccount::create() / fill(). */
-    private function accountPayloadFromRow(array $validated): array
-    {
-        $isGroup = (bool) ($validated['is_group'] ?? true);
-        $accountType = $validated['account_type'];
-        $parentId = $validated['parent_id'] ?? null;
-
-        $officeId = null;
-        $cashBank = null;
-
-        if (! $isGroup) {
-            $officeId = $validated['office_id'] ?? null;
-            if ($accountType === 'asset' && ! empty($validated['cash_bank_type'])) {
-                $cashBank = $validated['cash_bank_type'];
-            }
-        }
-
-        return [
-            'account_name' => $validated['account_name'],
-            'parent_id' => $parentId,
-            'account_type' => $accountType,
-            'normal_balance' => AccAccount::defaultNormalBalance($accountType),
-            'level' => $this->computeLevel($parentId),
-            'is_group' => $isGroup,
-            'cash_bank_type' => $cashBank,
-            'office_id' => $officeId,
-            'description' => $validated['description'] ?? null,
-            'is_active' => (bool) ($validated['is_active'] ?? true),
-        ];
-    }
-
-    private function systemAccountPayload(Request $request, array $validated): array
-    {
-        return [
-            'account_name' => $validated['account_name'],
-            'description' => $validated['description'] ?? null,
-            'is_active' => $request->boolean('is_active'),
-        ];
-    }
-
-    private function computeLevel(?int $parentId): int
-    {
-        if (! $parentId) {
-            return 1;
-        }
-
-        $parent = AccAccount::query()->find($parentId);
-
-        return $parent ? ((int) $parent->level + 1) : 1;
     }
 }

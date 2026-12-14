@@ -393,11 +393,7 @@ class AccAccount extends BaseModel
         return self::TYPE_ROOT_CODES[$accountType];
     }
 
-    /**
-     * Generate the next account code under a parent, or the type root when parent is null.
-     *
-     * @throws InvalidArgumentException
-     */
+    /** Next code: type root when no parent, else next child segment under parent. */
     public static function generateAccountCode(?int $parentId, string $accountType): string
     {
         if (! array_key_exists($accountType, self::TYPES)) {
@@ -406,46 +402,35 @@ class AccAccount extends BaseModel
 
         if ($parentId === null) {
             $code = self::typeRootCode($accountType);
-            if (static::query()->where('account_code', $code)->exists()) {
-                throw new InvalidArgumentException('The type root account already exists. Choose a parent group.');
+            if (static::where('account_code', $code)->exists()) {
+                throw new InvalidArgumentException('Type root already exists. Choose a parent.');
             }
 
             return $code;
         }
 
-        /** @var self|null $parent */
-        $parent = static::query()->find($parentId);
-        if (! $parent) {
-            throw new InvalidArgumentException('Parent account not found.');
+        $parent = static::find($parentId);
+        if (! $parent?->is_group || $parent->account_type !== $accountType) {
+            throw new InvalidArgumentException('Parent must be a group of the same type.');
         }
 
-        if ($parent->account_type !== $accountType) {
-            throw new InvalidArgumentException('Account type must match the parent account type.');
+        $level = (int) $parent->level + 1;
+        if ($level > self::CODE_SEGMENT_COUNT) {
+            throw new InvalidArgumentException('Maximum chart depth reached.');
         }
 
-        if (! $parent->is_group) {
-            throw new InvalidArgumentException('Parent must be a group account.');
-        }
-
-        $newLevel = (int) $parent->level + 1;
-        if ($newLevel > self::CODE_SEGMENT_COUNT) {
-            throw new InvalidArgumentException('Maximum chart depth reached for this branch.');
-        }
-
-        $segments = self::parseAccountCode($parent->account_code);
-        $nextValue = self::nextSegmentValueForParent($parentId, $newLevel);
-
-        if ($nextValue > 999) {
+        $next = self::nextSegmentValueForParent($parentId, $level);
+        if ($next > 999) {
             throw new InvalidArgumentException('No account codes left at this level.');
         }
 
-        $segments[$newLevel - 1] = sprintf('%03d', $nextValue);
-
-        for ($index = $newLevel; $index < self::CODE_SEGMENT_COUNT; $index++) {
-            $segments[$index] = '000';
+        $segments = self::parseAccountCode($parent->account_code);
+        $segments[$level - 1] = sprintf('%03d', $next);
+        for ($i = $level; $i < self::CODE_SEGMENT_COUNT; $i++) {
+            $segments[$i] = '000';
         }
 
-        return self::formatAccountCode($segments);
+        return implode('-', $segments);
     }
 
     /**
