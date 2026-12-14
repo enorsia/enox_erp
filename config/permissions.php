@@ -30,6 +30,7 @@ return [
                 'accounts' => 'Chart of Accounts',
                 'financial_years' => 'Financial calendar',
                 'exchange_rates' => 'Exchange rates',
+                'vouchers' => 'Vouchers',
             ],
         ],
     ],
@@ -163,6 +164,10 @@ return [
             'exchange_rates' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'approve'],
+            ],
+            'vouchers' => [
+                'guard' => 'web',
+                'actions' => ['types', 'manage'],
             ],
         ],
 

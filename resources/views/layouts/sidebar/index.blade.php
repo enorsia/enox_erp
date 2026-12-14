@@ -339,6 +339,12 @@
                                         Exchange rates
                                     </a>
                                 @endcan
+                                @can('accounting.vouchers.types')
+                                    <a href="{{ route('admin.accounting.vouchers.types') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/vouchers/types*') ? 'is-active' : '' }}">
+                                        Voucher types
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>
