@@ -327,6 +327,18 @@
                                         Chart of Accounts
                                     </a>
                                 @endcan
+                                @can('accounting.financial_years.index')
+                                    <a href="{{ route('admin.accounting.financial-years.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/financial-years*') ? 'is-active' : '' }}">
+                                        Financial calendar
+                                    </a>
+                                @endcan
+                                @can('accounting.exchange_rates.index')
+                                    <a href="{{ route('admin.accounting.exchange-rates.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/exchange-rates*') ? 'is-active' : '' }}">
+                                        Exchange rates
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>

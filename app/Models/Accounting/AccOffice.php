@@ -45,6 +45,21 @@ class AccOffice extends BaseModel
         return $max ? (int) $max + 1 : 10001;
     }
 
+    public function vouchers()
+    {
+        return $this->hasMany(AccVoucher::class, 'office_id');
+    }
+
+    public function voucherSequences()
+    {
+        return $this->hasMany(AccVoucherSequence::class, 'office_id');
+    }
+
+    public function journals()
+    {
+        return $this->hasMany(AccJournal::class, 'office_id');
+    }
+
     public function hasTransactions(): bool
     {
         if (! Schema::hasTable('acc_vouchers')) {
