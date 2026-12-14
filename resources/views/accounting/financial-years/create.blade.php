@@ -3,11 +3,13 @@
 @section('title', 'Add financial year')
 
 @section('content')
-    <div class="p-5 lg:p-6 max-w-xl">
-        <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-1">Add financial year</h1>
-        <p class="text-sm text-slate-400 dark:text-slate-500 mb-6">
-            The year runs 1 October to 30 September. Saving creates all 12 monthly periods automatically.
-        </p>
+    <div class="max-w-xl mx-auto p-5 lg:p-6">
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Add financial year</h1>
+            <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">
+                The year runs 1 October to 30 September. Saving creates all 12 monthly periods automatically.
+            </p>
+        </div>
 
         <form method="POST" action="{{ route('admin.accounting.financial-years.store') }}" class="section-card p-5 space-y-4">
             @csrf
