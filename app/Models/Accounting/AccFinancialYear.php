@@ -38,6 +38,21 @@ class AccFinancialYear extends BaseModel
         return $this->hasMany(AccFiscalPeriod::class, 'financial_year_id')->orderBy('period_number');
     }
 
+    public function vouchers()
+    {
+        return $this->hasMany(AccVoucher::class, 'financial_year_id');
+    }
+
+    public function journals()
+    {
+        return $this->hasMany(AccJournal::class, 'financial_year_id');
+    }
+
+    public function voucherSequences()
+    {
+        return $this->hasMany(AccVoucherSequence::class, 'financial_year_id');
+    }
+
     /**
      * Create one financial year and its 12 monthly periods (October–September).
      *

@@ -178,6 +178,16 @@ class AccAccount extends BaseModel
         return in_array($accountType, ['liability', 'equity', 'income'], true) ? 'credit' : 'debit';
     }
 
+    public function voucherLines()
+    {
+        return $this->hasMany(AccVoucherLine::class, 'account_id');
+    }
+
+    public function journalLines()
+    {
+        return $this->hasMany(AccJournalLine::class, 'account_id');
+    }
+
     public function hasPostedLines(): bool
     {
         if (! Schema::hasTable('acc_journal_lines')) {
