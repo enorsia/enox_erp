@@ -339,10 +339,15 @@
                                         Exchange rates
                                     </a>
                                 @endcan
-                                @can('accounting.vouchers.index')
+                                @can('accounting.vouchers.create')
+                                    <a href="{{ route('admin.accounting.vouchers.create') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/vouchers/create*') || Request::is('admin/accounting/vouchers') ? 'is-active' : '' }}">
+                                        Vouchers
+                                    </a>
+                                @elsecan('accounting.vouchers.index')
                                     <a href="{{ route('admin.accounting.vouchers.index') }}"
-                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/vouchers') || Request::is('admin/accounting/vouchers/create*') ? 'is-active' : '' }}">
-                                        Vouchers (prototype)
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/vouchers') ? 'is-active' : '' }}">
+                                        Vouchers
                                     </a>
                                 @endcan
                                 @can('accounting.vouchers.types')

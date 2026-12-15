@@ -57,9 +57,14 @@ class VoucherController extends Controller
 
     // --- UI prototype only (no save). Safe to stash if not used. ---
 
-    public function index(): View
+    /** Future voucher list; creators go straight to step 1. */
+    public function index(): RedirectResponse|View
     {
         Gate::authorize('accounting.vouchers.index');
+
+        if (Gate::allows('accounting.vouchers.create')) {
+            return redirect()->route('admin.accounting.vouchers.create');
+        }
 
         return view('accounting.vouchers.index');
     }
