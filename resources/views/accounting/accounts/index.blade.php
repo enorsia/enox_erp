@@ -40,38 +40,38 @@
                         <circle cx="11" cy="11" r="7" />
                         <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
                     </svg>
-                    <input type="text" name="search" placeholder="Code or name…" value="{{ $search }}"
+                    <input type="text" name="search" placeholder="Code or name…" value="{{ $filters['search'] }}"
                         class="w-full pl-8 pr-2.5 h-9 text-[12px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
                 </div>
                 <div class="flex-1 min-w-0 w-[calc(50%-0.25rem)] basis-[calc(50%-0.25rem)] md:basis-0 md:min-w-[7rem] md:w-auto">
-                    <select name="account_type" class="tom-select w-full h-9 f-input" data-placeholder="All types">
+                    <select name="account_type" class="tom-select w-full h-9" data-placeholder="All types">
                         <option value="">All types</option>
-                        @foreach (\App\Models\Accounting\AccAccount::typeOptions() as $value => $label)
-                            <option value="{{ $value }}" @selected(request('account_type') === $value)>{{ $label }}</option>
+                        @foreach ($accountTypeOptions as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters['account_type'] ?? '') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="flex-1 min-w-0 w-[calc(50%-0.25rem)] basis-[calc(50%-0.25rem)] md:basis-0 md:min-w-[7rem] md:w-auto">
                     <select name="is_group" class="tom-select w-full h-9" data-placeholder="Group & posting">
                         <option value="">All</option>
-                        <option value="1" @selected(request('is_group') === '1')>Groups only</option>
-                        <option value="0" @selected(request('is_group') === '0')>Posting only</option>
+                        <option value="1" @selected(($filters['is_group'] ?? '') === '1')>Groups only</option>
+                        <option value="0" @selected(($filters['is_group'] ?? '') === '0')>Posting only</option>
                     </select>
                 </div>
                 <div class="flex-1 min-w-0 w-[calc(50%-0.25rem)] basis-[calc(50%-0.25rem)] md:basis-0 md:min-w-[7rem] md:w-auto">
                     <select name="office_id" class="tom-select w-full h-9" data-placeholder="All offices">
                         <option value="">All offices</option>
-                        <option value="0" @selected(request('office_id') === '0')>Both offices</option>
+                        <option value="0" @selected(($filters['office_id'] ?? '') === '0')>Both offices</option>
                         @foreach ($offices as $office)
-                            <option value="{{ $office->id }}" @selected(request('office_id') == $office->id)>{{ $office->name }}</option>
+                            <option value="{{ $office->id }}" @selected(($filters['office_id'] ?? '') == $office->id)>{{ $office->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="flex-1 min-w-0 w-[calc(50%-0.25rem)] basis-[calc(50%-0.25rem)] md:basis-0 md:min-w-[7rem] md:w-auto">
                     <select name="is_active" class="tom-select w-full h-9" data-placeholder="All status">
                         <option value="">All status</option>
-                        <option value="1" @selected(request('is_active') === '1')>Active</option>
-                        <option value="0" @selected(request('is_active') === '0')>Inactive</option>
+                        <option value="1" @selected(($filters['is_active'] ?? '') === '1')>Active</option>
+                        <option value="0" @selected(($filters['is_active'] ?? '') === '0')>Inactive</option>
                     </select>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 grow-0 w-full md:w-auto justify-end md:justify-start">
@@ -87,17 +87,11 @@
             </div>
         </form>
 
-        @php
-            $resultsTotal = $accounts->total();
-            $tableFrom = $accounts->firstItem() ?? 0;
-            $tableTo = $accounts->lastItem() ?? 0;
-        @endphp
-
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
             <p class="text-[12px] text-slate-500 dark:text-slate-400 min-w-0">
-                @if ($resultsTotal > 0)
-                    Showing {{ number_format($tableFrom) }} to {{ number_format($tableTo) }} of
-                    {{ number_format($resultsTotal) }} results
+                @if ($accounts->total() > 0)
+                    Showing {{ number_format($accounts->firstItem() ?? 0) }} to {{ number_format($accounts->lastItem() ?? 0) }} of
+                    {{ number_format($accounts->total()) }} results
                 @else
                     No results
                 @endif
@@ -191,9 +185,9 @@
             @include('accounting.accounts.partials.cards', ['accounts' => $accounts])
         </div>
 
-        @if ($accounts->hasPages() || $resultsTotal > 0)
+        @if ($accounts->hasPages())
             <div class="mt-4">
-                @include('layouts.pagination', ['paginator' => $accounts, 'showSummary' => false])
+                {{ $accounts->links('pagination::tailwind') }}
             </div>
         @endif
     </div>

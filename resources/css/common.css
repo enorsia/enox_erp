@@ -421,6 +421,7 @@ button {
 }
 
 .ts-wrapper.f-error-validate .ts-control,
+.ts-wrapper.is-invalid .ts-control,
 .ts-wrapper:has(select.f-error-validate) .ts-control,
 .ts-wrapper:has(select.is-invalid) .ts-control {
     border-color: #ef4444 !important;
@@ -428,6 +429,7 @@ button {
 }
 
 .dark .ts-wrapper.f-error-validate .ts-control,
+.dark .ts-wrapper.is-invalid .ts-control,
 .dark .ts-wrapper:has(select.f-error-validate) .ts-control,
 .dark .ts-wrapper:has(select.is-invalid) .ts-control {
     border-color: #f87171 !important;
@@ -722,8 +724,10 @@ button {
     display: block !important;
     min-height: 0 !important;
     padding: 0 !important;
-    border: 1px solid #e2e8f0;
-    border-radius: 0.5rem;
+    border: none !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 /* .ts-wrapper.single::after {
@@ -755,17 +759,25 @@ button {
     align-items: center !important;
     overflow: hidden !important;
     min-height: 2.05rem !important;
-    padding: 0.5rem 0.75rem !important;
+    padding: 0.5rem 2rem 0.5rem 0.75rem !important;
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
     border-radius: 0.5rem !important;
     border: 1px solid #e2e8f0 !important;
     background: #fff !important;
-    border: none !important;
-    background: transparent !important;
     color: #334155 !important;
     box-shadow: none !important;
     font-family: 'DM Sans', sans-serif;
+    transition: border-color 200ms, background 200ms;
+}
+
+/* Filter/toolbar selects often use Tailwind h-9 on the native <select> */
+select.tom-select.h-9 + .ts-wrapper.single .ts-control {
+    min-height: 2.25rem !important;
+    height: 2.25rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 12px !important;
 }
 
 .ts-wrapper.multi:not(.has-items) .ts-control {
@@ -978,10 +990,18 @@ select.tom-select.tomselected {
     opacity: 0 !important;
 }
 
-.ts-wrapper.focus .ts-control,
-.ts-wrapper .ts-control:focus-within {
+.ts-wrapper.focus:not(.is-invalid):not(.f-error-validate):not(:has(select.is-invalid)):not(:has(select.f-error-validate)) .ts-control,
+.ts-wrapper:not(.is-invalid):not(.f-error-validate):not(:has(select.is-invalid)):not(:has(select.f-error-validate)) .ts-control:focus-within {
     border-color: var(--color-accent-400) !important;
     outline: none !important;
+}
+
+.ts-wrapper.is-invalid.focus .ts-control,
+.ts-wrapper.is-invalid.dropdown-active .ts-control,
+.ts-wrapper:has(select.is-invalid).focus .ts-control,
+.ts-wrapper:has(select.is-invalid).dropdown-active .ts-control {
+    border-color: #ef4444 !important;
+    box-shadow: none !important;
 }
 
 /* Dropdown */
@@ -1030,9 +1050,16 @@ select.tom-select.tomselected {
     background: transparent !important;
 }
 
-.dark .ts-wrapper.focus .ts-control,
-.dark .ts-wrapper .ts-control:focus-within {
+.dark .ts-wrapper.focus:not(.is-invalid):not(:has(select.is-invalid)) .ts-control,
+.dark .ts-wrapper:not(.is-invalid):not(:has(select.is-invalid)) .ts-control:focus-within {
     border-color: var(--color-accent-400) !important;
+}
+
+.dark .ts-wrapper.is-invalid.focus .ts-control,
+.dark .ts-wrapper.is-invalid.dropdown-active .ts-control,
+.dark .ts-wrapper:has(select.is-invalid).focus .ts-control,
+.dark .ts-wrapper:has(select.is-invalid).dropdown-active .ts-control {
+    border-color: #f87171 !important;
 }
 
 .dark .ts-wrapper .ts-dropdown {

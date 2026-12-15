@@ -9,9 +9,7 @@
                 <div class="flex flex-wrap items-center gap-2 gap-y-1">
                     <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">{{ $year->name }}</h1>
                     @include('accounting.financial-years.partials.status-badge', ['status' => $year->status])
-                    <span class="text-[12px] text-slate-400 dark:text-slate-500">
-                        {{ $year->periods->count() }} monthly periods
-                    </span>
+                    <span class="text-[12px] text-slate-400 dark:text-slate-500">{{ $periodCount }} monthly periods</span>
                 </div>
                 <p class="text-sm text-slate-400 dark:text-slate-500 mt-1">
                     Voucher label <span class="font-mono text-slate-600 dark:text-slate-300">{{ $year->year_label }}</span>
@@ -61,7 +59,7 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-x-auto mt-1">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-x-auto">
             <table class="w-full text-[13px] border-collapse min-w-[760px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700">
@@ -76,7 +74,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($year->periods as $period)
+                    @foreach ($periods as $period)
                         <tr class="border-b border-slate-100 dark:border-slate-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 text-left align-middle font-mono text-slate-600 dark:text-slate-300">{{ $period->period_number }}</td>
                             <td class="px-4 py-3 text-left align-middle font-medium text-slate-800 dark:text-slate-100">{{ $period->name }}</td>
@@ -84,19 +82,18 @@
                                 {{ $period->start_date->format('j M') }} – {{ $period->end_date->format('j M Y') }}
                             </td>
                             <td class="px-4 py-3 text-center align-middle">
-                                @php $exchangeRate = $period->bdtExchangeRate; @endphp
-                                @if ($exchangeRate)
+                                @if ($period->bdtExchangeRate)
                                     <div class="inline-flex flex-col items-center gap-0.5">
                                         @can('accounting.exchange_rates.edit')
-                                            <a href="{{ route('admin.accounting.exchange-rates.edit', $exchangeRate) }}"
+                                            <a href="{{ route('admin.accounting.exchange-rates.edit', $period->bdtExchangeRate) }}"
                                                 class="font-mono text-slate-800 dark:text-slate-100 hover:text-accent-600"
                                                 title="Edit exchange rate">
-                                                {{ $exchangeRate->bdtPerGbpDisplay() }}
+                                                {{ $period->bdtExchangeRate->bdtPerGbpDisplay() }}
                                             </a>
                                         @else
-                                            <span class="font-mono text-slate-800 dark:text-slate-100">{{ $exchangeRate->bdtPerGbpDisplay() }}</span>
+                                            <span class="font-mono text-slate-800 dark:text-slate-100">{{ $period->bdtExchangeRate->bdtPerGbpDisplay() }}</span>
                                         @endcan
-                                        @if ($exchangeRate->isApproved())
+                                        @if ($period->bdtExchangeRate->isApproved())
                                             <span class="badge-custom badge-green text-[9px]">Approved</span>
                                         @else
                                             <span class="badge-custom badge-amber text-[9px]">Pending</span>
@@ -116,9 +113,8 @@
                             @can('accounting.financial_years.manage')
                                 <td class="px-4 py-3 text-center align-middle">
                                     <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
-                                        @if ($period->status === 'open' && $year->status === 'open')
-                                            <form method="POST"
-                                                action="{{ route('admin.accounting.fiscal-periods.close', $period) }}"
+                                        @if ($period->status === 'open' && $yearIsOpen)
+                                            <form method="POST" action="{{ route('admin.accounting.fiscal-periods.close', $period) }}"
                                                 class="js-acc-calendar-confirm inline"
                                                 data-confirm-title="Close {{ $period->name }}?"
                                                 data-confirm-text="No draft, submitted or approved vouchers may remain in this period.">
@@ -128,10 +124,8 @@
                                                     Close
                                                 </button>
                                             </form>
-                                        @endif
-                                        @if ($period->status === 'closed' && $year->status === 'open')
-                                            <form method="POST"
-                                                action="{{ route('admin.accounting.fiscal-periods.reopen', $period) }}"
+                                        @elseif ($period->status === 'closed' && $yearIsOpen)
+                                            <form method="POST" action="{{ route('admin.accounting.fiscal-periods.reopen', $period) }}"
                                                 class="js-acc-calendar-confirm inline"
                                                 data-confirm-title="Reopen {{ $period->name }}?"
                                                 data-confirm-text="Later periods in this year must be open first.">
@@ -141,8 +135,7 @@
                                                     Reopen
                                                 </button>
                                             </form>
-                                            <form method="POST"
-                                                action="{{ route('admin.accounting.fiscal-periods.lock', $period) }}"
+                                            <form method="POST" action="{{ route('admin.accounting.fiscal-periods.lock', $period) }}"
                                                 class="js-acc-calendar-confirm inline"
                                                 data-confirm-title="Lock {{ $period->name }}?"
                                                 data-confirm-text="This period cannot be reopened after locking.">
@@ -152,8 +145,7 @@
                                                     Lock
                                                 </button>
                                             </form>
-                                        @endif
-                                        @if ($period->status === 'locked' || ($period->status === 'closed' && $year->status !== 'open'))
+                                        @else
                                             <span class="text-[11px] text-slate-400">—</span>
                                         @endif
                                     </div>

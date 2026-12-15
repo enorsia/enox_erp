@@ -5,6 +5,7 @@
     </td>
     <td class="px-2 py-2 min-w-[6.5rem]">
         <select name="accounts[{{ $index }}][account_type]" required
+            data-msg-required="Required."
             class="coa-inline-select coa-account-type w-full tom-select f-input">
             <option value="">— Select type —</option>
             @foreach ($account_base_types as $value => $label)
@@ -14,19 +15,21 @@
     </td>
     <td class="px-2 py-2 min-w-[16rem]">
         <select name="accounts[{{ $index }}][parent_id]"
-            class="coa-inline-select coa-parent-field w-full tom-select">
+            class="coa-inline-select coa-parent-field w-full tom-select f-input">
             <option value="">— Select parent —</option>
         </select>
     </td>
     <td class="px-2 py-2 min-w-[9rem]">
         <input type="text" name="accounts[{{ $index }}][account_name]" maxlength="150" required
+            data-msg-required="Required."
+            data-msg-maxlength="Max 150 chars."
             placeholder="Name"
-            class="coa-inline-input w-full"
+            class="coa-inline-input f-input w-full"
             value="" />
     </td>
     <td class="px-2 py-2 min-w-[8rem]">
         <input type="text" name="accounts[{{ $index }}][description]" maxlength="500" placeholder="Optional"
-            class="coa-inline-input w-full" value="" />
+            class="coa-inline-input f-input w-full" value="" />
     </td>
     <td class="px-2 py-2 text-center w-14">
         <div class="flex justify-center">

@@ -4,22 +4,12 @@
 
 @section('content')
     <div id="accounting-accounts-create" class="p-5 lg:p-6 pb-28"
-        data-get-parent-url="{{ route('admin.accounting.accounts.create') }}">
+        data-get-parent-url="{{ route('admin.accounting.accounts.create') }}"
+        data-index-url="{{ route('admin.accounting.accounts.index') }}">
         <div class="mb-5 max-w-4xl">
             <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Add chart accounts</h1>
             <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">One row per account. Code and normal balance are assigned on save.</p>
         </div>
-
-        @if ($errors->any())
-            <div class="mb-4 max-w-4xl p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                <p class="text-xs font-semibold text-red-600 dark:text-red-400 mb-1">Please fix the following:</p>
-                <ul class="text-sm text-red-600 dark:text-red-400 space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>• {{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
 
         <form method="POST" action="{{ route('admin.accounting.accounts.store') }}" id="coa-create-form">
             @csrf
@@ -43,7 +33,7 @@
                     </thead>
                     <tbody id="coa-rows">
                             @include('accounting.accounts.partials.create-row', [
-                                'index' => 1,
+                                'index' => 0,
                             ])
                     </tbody>
                 </table>

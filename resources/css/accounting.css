@@ -40,8 +40,36 @@
     background-color: #f8fafc;
 }
 
-.coa-create-table .coa-field-error {
+/* Tom Select in COA create rows — match coa-inline-input size (global control border) */
+.coa-create-table select.coa-inline-select.tom-select + .ts-wrapper.single .ts-control {
+    min-height: 2.25rem !important;
+    height: 2.25rem !important;
+    padding: 0 1.75rem 0 0.625rem !important;
+    font-size: 0.75rem !important;
+}
+
+.coa-create-table .coa-inline-input.is-invalid {
+    border-color: #ef4444 !important;
+    background: #fef2f2 !important;
+    margin-bottom: 1px;
+}
+
+.dark .coa-create-table .coa-inline-input.is-invalid {
     border-color: #f87171 !important;
+    background: rgba(127, 29, 29, 0.15) !important;
+}
+
+.coa-create-table td {
+    vertical-align: top;
+}
+
+.coa-create-table .coa-inline-error,
+.coa-create-table p.error {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dark .coa-create-table .coa-inline-input,
