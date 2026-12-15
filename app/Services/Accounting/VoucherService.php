@@ -15,7 +15,14 @@ use InvalidArgumentException;
 
 class VoucherService
 {
-    /** Step 1: office + type → new draft row. */
+    /*
+    |--------------------------------------------------------------------------
+    | Public / Entry-Point Methods
+    |--------------------------------------------------------------------------
+    | Methods called directly by controllers or other external classes.
+    | These methods serve as the main entry points of this service.
+    */
+
     public function saveStepOfficeAndType(int $officeId, int $typeId, int $userId): AccVoucher
     {
         $office = AccOffice::query()->findOrFail($officeId);
@@ -43,7 +50,6 @@ class VoucherService
         ]);
     }
 
-    /** Step 2: header fields + user lines + system lines. */
     public function saveStepHeaderAndLines(AccVoucher $voucher, array $data): void
     {
         $voucher->loadMissing('voucherType');
@@ -78,7 +84,6 @@ class VoucherService
         });
     }
 
-    /** Step 3: attachment uploads (skips when none). */
     public function saveStepAttachments(AccVoucher $voucher, Request $request): void
     {
         if (! $request->hasFile('attachments')) {
@@ -108,6 +113,14 @@ class VoucherService
 
         return 'accounting.vouchers.create.contra';
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Internal / Reusable Methods
+    |--------------------------------------------------------------------------
+    | Methods used internally within this service class.
+    | Keep reusable helper and supporting methods here.
+    */
 
     private function defaultCurrencyFor(AccOffice $office, AccVoucherType $type): string
     {

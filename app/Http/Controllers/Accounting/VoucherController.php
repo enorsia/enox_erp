@@ -21,7 +21,19 @@ class VoucherController extends Controller
         private VoucherService $voucherService,
     ) {}
 
-    /** Read-only list of system voucher types at /accounting/vouchers/types */
+    /**
+     * Display the voucher types management page.
+     *
+     * - Authorize access using the accounting.vouchers.types permission.
+     * - Read the optional group_code filter from the request.
+     * - Retrieve voucher types, applying the group filter when provided.
+     * - Sort voucher types by sort_order and code.
+     * - Provide group labels and filtered voucher types to the view.
+     *
+     * @param Request $request
+     * @return View
+    */
+
     public function types(Request $request): View
     {
         Gate::authorize('accounting.vouchers.types');
@@ -43,6 +55,20 @@ class VoucherController extends Controller
 
         return view('accounting.vouchers.types', compact('types', 'group', 'groupLabels'));
     }
+
+    /**
+     * Toggle the active/inactive status of a voucher type.
+     *
+     * - Authorize the user using the accounting.vouchers.manage permission.
+     * - Call the model method to toggle the voucher type's active status.
+     * - Record the status change in the activity log with the updated status.
+     * - Display a success notification with the operation result.
+     * - Preserve the selected group_code filter when redirecting.
+     * - Redirect back to the voucher types management page.
+     *
+     * @param AccVoucherType $voucherType
+     * @return RedirectResponse
+    */
 
     public function toggleTypeActive(AccVoucherType $voucherType): RedirectResponse
     {
@@ -74,7 +100,18 @@ class VoucherController extends Controller
         return view('accounting.vouchers.index');
     }
 
-    /** Step 1 — choose office + voucher type (view). */
+    /**
+     * Display the voucher creation launcher (Step 1).
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Retrieve all active offices, ordered by sort_order.
+     * - Retrieve all active voucher types, ordered by sort_order.
+     * - Group voucher types by their group_code for organized display.
+     * - Prepare voucher group ordering and display labels.
+     * - Pass offices, voucher types, and grouped data to the launcher view.
+     *
+     * @return View
+    */
     public function create(): View
     {
         Gate::authorize('accounting.vouchers.create');
@@ -100,7 +137,22 @@ class VoucherController extends Controller
         ));
     }
 
-    /** Step 1 — save office + type, create draft, open form. */
+    /**
+     * Save the selected office and voucher type, create a draft voucher,
+     * and redirect the user to the voucher entry form (Step 1).
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Validate the selected office_id and voucher_type_id.
+     * - Call the voucher service to save the office and voucher type selection.
+     * - Create a new draft voucher associated with the authenticated user.
+     * - Handle validation or business logic errors from the service.
+     * - Display an error notification and preserve previous input if creation fails.
+     * - Display a success notification when the draft voucher is created.
+     * - Redirect to the voucher entry form using the newly created voucher.
+     *
+     * @param Request $request
+     * @return RedirectResponse
+    */
     public function storeCreateForm(Request $request): RedirectResponse
     {
         Gate::authorize('accounting.vouchers.create');
@@ -118,7 +170,6 @@ class VoucherController extends Controller
             );
         } catch (InvalidArgumentException $e) {
             notify()->error($e->getMessage(), 'Cannot start voucher');
-
             return back()->withInput();
         }
 
@@ -127,7 +178,25 @@ class VoucherController extends Controller
         return redirect()->route('admin.accounting.vouchers.create.form', $voucher);
     }
 
-    /** Steps 2+ — type-specific entry form for an existing draft. */
+    /**
+     * Display the type-specific voucher entry form for an existing draft voucher.
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Ensure the voucher is still in draft status before allowing further editing.
+     * - Load the voucher's office, voucher type, account lines, and attachments.
+     * - Determine the appropriate form layout based on the voucher type.
+     * - Set the default currency based on the selected office's configuration.
+     * - Determine whether currency selection should be locked based on the voucher group.
+     * - Retrieve user-entered voucher lines, excluding system-generated entries.
+     * - Determine the current wizard step and restrict it to supported steps.
+     * - Retrieve active posting accounts for voucher transaction entries.
+     * - Retrieve active bank and cash accounts for relevant voucher transactions.
+     * - Pass all voucher data, configuration, and account lists to the appropriate view.
+     *
+     * @param AccVoucher $voucher
+     * @param Request $request
+     * @return View
+    */
     public function createForm(AccVoucher $voucher, Request $request): View
     {
         Gate::authorize('accounting.vouchers.create');
