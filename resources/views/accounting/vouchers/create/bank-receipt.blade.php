@@ -21,7 +21,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="submit" class="px-5 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold">Save &amp; review</button>
-                <a href="{{ route('admin.accounting.vouchers.create') }}" class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600">Change office / type</a>
+                <a href="{{ route('admin.accounting.vouchers.create', ['voucher' => $voucher->id]) }}" class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600">Change office / type</a>
             </div>
         </form>
     </div>

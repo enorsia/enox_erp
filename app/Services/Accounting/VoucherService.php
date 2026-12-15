@@ -52,6 +52,41 @@ class VoucherService
         ]);
     }
 
+    /** Reassign office / type on an existing draft (launcher “change” flow). */
+    public function updateDraftOfficeAndType(AccVoucher $voucher, int $officeId, int $typeId): void
+    {
+        $office = AccOffice::query()->findOrFail($officeId);
+        $type = AccVoucherType::query()->where('is_active', true)->findOrFail($typeId);
+
+        $date = $voucher->voucher_date?->toDateString() ?? now()->toDateString();
+        $period = AccFiscalPeriod::findForDate($date);
+        if (! $period) {
+            throw new InvalidArgumentException('Voucher date does not fall in any fiscal period.');
+        }
+
+        $currency = $this->defaultCurrencyFor($office, $type);
+        $rate = $this->exchangeRateFor($currency, $period->id);
+
+        $typeChanged = (int) $voucher->voucher_type_id !== (int) $type->id;
+
+        $voucher->fill([
+            'voucher_type_id' => $type->id,
+            'office_id' => $office->id,
+            'financial_year_id' => $period->financial_year_id,
+            'fiscal_period_id' => $period->id,
+            'currency_code' => $currency,
+            'exchange_rate_to_gbp' => $rate,
+        ]);
+
+        if ($typeChanged) {
+            $voucher->cash_bank_account_id = null;
+            $voucher->to_cash_bank_account_id = null;
+            $voucher->lines()->delete();
+        }
+
+        $voucher->save();
+    }
+
     public function saveStepHeaderAndLines(AccVoucher $voucher, array $data): void
     {
         $voucher->loadMissing('voucherType');

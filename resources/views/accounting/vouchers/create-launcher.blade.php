@@ -41,6 +41,9 @@
 
         <form method="POST" action="{{ route('admin.accounting.vouchers.create.form.store') }}" class="space-y-4">
             @csrf
+            @if (! empty($resumeVoucherId))
+                <input type="hidden" name="voucher_id" value="{{ $resumeVoucherId }}" />
+            @endif
             <div class="section-card overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700/80">
                     <p class="text-[12px] font-medium text-slate-700 dark:text-slate-300 mb-2">1. Office</p>
@@ -53,7 +56,7 @@
                                     class="inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 min-h-[40px] transition-colors
                                     hover:border-accent-300 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-50/80 dark:has-[:checked]:bg-accent-900/15">
                                     <input type="radio" name="office_id" value="{{ $office->id }}" class="sr-only" required
-                                        @checked(old('office_id', $offices->count() === 1 ? $office->id : null) == $office->id) />
+                                        @checked(old('office_id', $selectedOfficeId ?? ($offices->count() === 1 ? $office->id : null)) == $office->id) />
                                     <span class="text-[13px] font-medium text-slate-800 dark:text-slate-100">{{ $office->name }}</span>
                                     <span class="text-[12px] text-slate-500 dark:text-slate-400 before:content-['·'] before:mr-2 before:text-slate-300">{{ $office->default_currency_code }}</span>
                                 </label>
@@ -87,7 +90,7 @@
                                                 <label
                                                     class="inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 min-h-[40px] text-left transition-colors {{ $style['pill'] }}">
                                                     <input type="radio" name="voucher_type_id" value="{{ $type->id }}" class="sr-only" required
-                                                        @checked(old('voucher_type_id') == $type->id) />
+                                                        @checked(old('voucher_type_id', $selectedTypeId ?? null) == $type->id) />
                                                     <span class="text-[13px] font-medium leading-snug text-slate-800 dark:text-slate-100">{{ $type->name }}</span>
                                                     <span class="text-[11px] font-normal tracking-wide text-slate-500 dark:text-slate-400 shrink-0" title="Voucher prefix">{{ $type->prefix }}</span>
                                                 </label>

@@ -125,7 +125,7 @@ class VoucherController extends Controller
      *
      * @return View
     */
-    public function create(): View
+    public function create(Request $request): View
     {
         Gate::authorize('accounting.vouchers.create');
 
@@ -141,12 +141,28 @@ class VoucherController extends Controller
         ];
         $typesByGroup = $types->groupBy('group_code');
 
+        $selectedOfficeId = old('office_id');
+        $selectedTypeId = old('voucher_type_id');
+        $resumeVoucherId = null;
+
+        if ($selectedOfficeId === null && $request->filled('voucher')) {
+            $draft = AccVoucher::query()->find($request->integer('voucher'));
+            if ($draft && $draft->status === 'draft') {
+                $selectedOfficeId = $draft->office_id;
+                $selectedTypeId = $draft->voucher_type_id;
+                $resumeVoucherId = $draft->id;
+            }
+        }
+
         return view('accounting.vouchers.create-launcher', compact(
             'offices',
             'types',
             'groupOrder',
             'groupLabels',
             'typesByGroup',
+            'selectedOfficeId',
+            'selectedTypeId',
+            'resumeVoucherId',
         ));
     }
 
@@ -173,7 +189,28 @@ class VoucherController extends Controller
         $request->validate([
             'office_id' => ['required', 'integer', 'exists:acc_offices,id'],
             'voucher_type_id' => ['required', 'integer', 'exists:acc_voucher_types,id'],
+            'voucher_id' => ['nullable', 'integer', 'exists:acc_vouchers,id'],
         ]);
+
+        if ($request->filled('voucher_id')) {
+            $voucher = AccVoucher::query()->findOrFail($request->integer('voucher_id'));
+            $this->ensureDraft($voucher);
+
+            try {
+                $this->voucherService->updateDraftOfficeAndType(
+                    $voucher,
+                    $request->integer('office_id'),
+                    $request->integer('voucher_type_id'),
+                );
+            } catch (InvalidArgumentException $e) {
+                notify()->error($e->getMessage(), 'Cannot update voucher');
+                return back()->withInput();
+            }
+
+            notify()->success('Office and type updated.', 'Saved');
+
+            return redirect()->route('admin.accounting.vouchers.create.form', $voucher);
+        }
 
         try {
             $voucher = $this->voucherService->saveStepOfficeAndType(
