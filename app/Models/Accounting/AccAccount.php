@@ -44,7 +44,7 @@ class AccAccount extends BaseModel
         ];
     }
 
-    public const CODE_SEGMENT_COUNT = 4;
+    public const CODE_SEGMENT_COUNT = 5;
 
     public const TYPES = [
         'asset' => 'Asset',
@@ -55,11 +55,11 @@ class AccAccount extends BaseModel
     ];
 
     public const TYPE_ROOT_CODES = [
-        'asset' => '100-000-000-000',
-        'liability' => '200-000-000-000',
-        'equity' => '300-000-000-000',
-        'income' => '400-000-000-000',
-        'expense' => '500-000-000-000',
+        'asset' => '100-000-000-000-000',
+        'equity' => '200-000-000-000-000',
+        'expense' => '300-000-000-000-000',
+        'income' => '400-000-000-000-000',
+        'liability' => '500-000-000-000-000',
     ];
 
     public static function parentAccounts(?self $exclude = null): Collection
@@ -382,7 +382,7 @@ class AccAccount extends BaseModel
         $parts = explode('-', $accountCode);
 
         if (count($parts) !== self::CODE_SEGMENT_COUNT) {
-            throw new InvalidArgumentException('Account code must have four segments.');
+            throw new InvalidArgumentException('Account code must have five segments.');
         }
 
         $segments = [];

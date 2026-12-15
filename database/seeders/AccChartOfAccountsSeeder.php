@@ -14,25 +14,38 @@ use Throwable;
 
 class AccChartOfAccountsSeeder extends Seeder
 {
-    private const SKIP_SHEETS = ['Account Types', 'Equity'];
+    private const CHART_FILE = 'documents/Accounting/Chart_of_Accounts_5_Level_v2.xlsx';
 
-    /** @var array<string, string> Sheet name => account_type */
+    private const SKIP_SHEETS = ['Account Types', 'Source Mapping', 'Review Notes'];
+
+    /** @var array<string, string> Sheet name => default account_type */
     private const SHEET_TYPES = [
         'Assets' => 'asset',
         'Liabilities' => 'liability',
+        'Equity' => 'equity',
         'Income' => 'income',
         'Expenses' => 'expense',
     ];
 
+    private const COL_CODE = 1;
+    private const COL_LEVEL_START = 2;
+    private const COL_LEVEL_END = 6;
+    private const COL_LEVEL_NUMBER = 7;
+    private const COL_TYPE = 8;
+    private const COL_NORMAL_BALANCE = 9;
+    private const COL_POSTABLE = 10;
+    private const COL_CURRENCY_OFFICE = 11;
+    private const COL_NOTE = 12;
+
     /** @var array<int, string> */
-    private array $currentPath = ['', '', '', '', ''];
+    private array $currentPath = ['', '', '', '', '', ''];
 
     /** @var array<string, int> map key => acc_accounts.id */
     private array $nodeIds = [];
 
     public function run(): void
     {
-        $path = base_path('documents/Accounting/Final_Chart_of_Accounts.xlsx');
+        $path = base_path(self::CHART_FILE);
         if (! is_readable($path)) {
             $this->command?->error('Chart file not found: ' . $path);
 
@@ -65,13 +78,13 @@ class AccChartOfAccountsSeeder extends Seeder
                     continue;
                 }
 
-                $this->currentPath = ['', '', '', '', ''];
+                $this->currentPath = ['', '', '', '', '', ''];
                 $this->importSheet($sheet, $sheetName, $accountType, $ukOffice, $bdOffice);
             }
         });
 
         $count = AccAccount::query()->count();
-        $this->command?->info("Chart of accounts seeded: {$count} accounts.");
+        $this->command?->info("Chart of accounts seeded: {$count} accounts from " . basename(self::CHART_FILE));
     }
 
     private function importSheet(
@@ -84,17 +97,17 @@ class AccChartOfAccountsSeeder extends Seeder
         $highestRow = (int) $sheet->getHighestRow();
 
         for ($row = 2; $row <= $highestRow; $row++) {
-            for ($levelIndex = 1; $levelIndex <= 4; $levelIndex++) {
-                $cell = trim((string) $sheet->getCellByColumnAndRow(1 + $levelIndex, $row)->getValue());
+            for ($levelIndex = 1; $levelIndex <= 5; $levelIndex++) {
+                $cell = trim((string) $sheet->getCellByColumnAndRow(self::COL_LEVEL_START - 1 + $levelIndex, $row)->getValue());
                 if ($cell !== '') {
                     $this->currentPath[$levelIndex] = $cell;
                 }
             }
 
-            $level = (int) $sheet->getCellByColumnAndRow(6, $row)->getValue();
+            $level = (int) $sheet->getCellByColumnAndRow(self::COL_LEVEL_NUMBER, $row)->getValue();
             if ($level < 1) {
-                for ($levelIndex = 4; $levelIndex >= 1; $levelIndex--) {
-                    $raw = trim((string) $sheet->getCellByColumnAndRow(1 + $levelIndex, $row)->getValue());
+                for ($levelIndex = 5; $levelIndex >= 1; $levelIndex--) {
+                    $raw = trim((string) $sheet->getCellByColumnAndRow(self::COL_LEVEL_START - 1 + $levelIndex, $row)->getValue());
                     if ($raw !== '') {
                         $level = $levelIndex;
                         break;
@@ -102,7 +115,7 @@ class AccChartOfAccountsSeeder extends Seeder
                 }
             }
 
-            if ($level < 1 || $level > 4) {
+            if ($level < 1 || $level > 5) {
                 continue;
             }
 
@@ -137,33 +150,47 @@ class AccChartOfAccountsSeeder extends Seeder
                 $parentId = $this->nodeIds[$parentMapKey];
             }
 
-            $typeCell = trim((string) $sheet->getCellByColumnAndRow(7, $row)->getValue());
+            $typeCell = trim((string) $sheet->getCellByColumnAndRow(self::COL_TYPE, $row)->getValue());
             $resolvedType = $this->resolveAccountType($typeCell, $accountType);
 
-            $normalBalanceCell = strtolower(trim((string) $sheet->getCellByColumnAndRow(8, $row)->getValue()));
+            $normalBalanceCell = strtolower(trim((string) $sheet->getCellByColumnAndRow(self::COL_NORMAL_BALANCE, $row)->getValue()));
             $normalBalance = in_array($normalBalanceCell, ['debit', 'credit'], true)
                 ? $normalBalanceCell
                 : AccAccount::defaultNormalBalance($resolvedType);
 
-            $postable = strtolower(trim((string) $sheet->getCellByColumnAndRow(9, $row)->getValue()));
+            $postable = strtolower(trim((string) $sheet->getCellByColumnAndRow(self::COL_POSTABLE, $row)->getValue()));
             $isGroup = ! str_starts_with($postable, 'yes') && ! str_starts_with($postable, 'auto');
 
-            $note = trim((string) $sheet->getCellByColumnAndRow(11, $row)->getValue());
+            $note = trim((string) $sheet->getCellByColumnAndRow(self::COL_NOTE, $row)->getValue());
             $pathLabel = implode(' › ', $pathSegments);
+            $officeCell = trim((string) $sheet->getCellByColumnAndRow(self::COL_CURRENCY_OFFICE, $row)->getValue());
 
-            $officeId = $isGroup ? null : $this->inferOfficeId($pathLabel, $ukOffice, $bdOffice);
+            $officeId = $isGroup ? null : ($this->inferOfficeFromSheetCell($officeCell, $ukOffice, $bdOffice)
+                ?? $this->inferOfficeId($pathLabel, $ukOffice, $bdOffice));
+
             $cashBankType = $this->inferCashBankType($resolvedType, $isGroup, $accountName, $pathLabel);
 
             if (! $isGroup && $cashBankType !== null && $officeId === null) {
                 $officeId = (int) $ukOffice->id;
             }
 
-            try {
-                $accountCode = acc_generate_account_code($parentId, $resolvedType);
-            } catch (InvalidArgumentException $e) {
-                $this->command?->warn("Row {$row} {$sheetName} «{$accountName}»: {$e->getMessage()}");
+            $accountCode = trim((string) $sheet->getCellByColumnAndRow(self::COL_CODE, $row)->getValue());
+            if ($accountCode === '') {
+                try {
+                    $accountCode = acc_generate_account_code($parentId, $resolvedType);
+                } catch (InvalidArgumentException $e) {
+                    $this->command?->warn("Row {$row} {$sheetName} «{$accountName}»: {$e->getMessage()}");
 
-                continue;
+                    continue;
+                }
+            } else {
+                try {
+                    AccAccount::parseAccountCode($accountCode);
+                } catch (InvalidArgumentException $e) {
+                    $this->command?->warn("Row {$row} {$sheetName} «{$accountName}»: invalid code «{$accountCode}»");
+
+                    continue;
+                }
             }
 
             try {
@@ -241,6 +268,19 @@ class AccChartOfAccountsSeeder extends Seeder
             'equity', 'capital' => 'equity',
             default => $fallback,
         };
+    }
+
+    private function inferOfficeFromSheetCell(string $cell, AccOffice $ukOffice, AccOffice $bdOffice): ?int
+    {
+        $value = strtolower(trim($cell));
+        if ($value === 'uk') {
+            return (int) $ukOffice->id;
+        }
+        if ($value === 'bd') {
+            return (int) $bdOffice->id;
+        }
+
+        return null;
     }
 
     private function inferOfficeId(string $pathLabel, AccOffice $ukOffice, AccOffice $bdOffice): ?int

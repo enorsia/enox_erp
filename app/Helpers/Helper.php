@@ -214,7 +214,7 @@ if (!function_exists('calculatePlatformProfit')) {
 
 if (! function_exists('acc_generate_account_code')) {
     /**
-     * Next chart account code per 2_acc_accounts_schema.md (four 3-digit segments).
+     * Next chart account code per 2_acc_accounts_schema.md (five 3-digit segments).
      *
      * @throws \InvalidArgumentException
      */
