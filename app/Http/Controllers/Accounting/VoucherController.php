@@ -97,7 +97,7 @@ class VoucherController extends Controller
         $officeId = $request->integer('office_id') ?: null;
 
         $vouchers = AccVoucher::query()
-            ->with(['office', 'voucherType', 'createdByUser'])
+            ->with(['office', 'voucherType', 'createdByUser', 'statusLogs.changedBy'])
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($officeId, fn ($q) => $q->where('office_id', $officeId))
             ->orderByDesc('voucher_date')
@@ -449,7 +449,7 @@ class VoucherController extends Controller
         Gate::authorize('accounting.vouchers.create');
         $this->ensureDraft($voucher);
 
-        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments']);
+        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments', 'statusLogs.changedBy']);
 
         return view('accounting.vouchers.create.review', compact('voucher'));
     }
@@ -458,12 +458,21 @@ class VoucherController extends Controller
     {
         Gate::authorize('accounting.vouchers.create');
 
-        $to = $request->validate([
+        $validated = $request->validate([
             'status' => ['required', 'in:draft,submitted,approved,posted,rejected,cancelled'],
-        ])['status'];
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $to = $validated['status'];
+        $reason = trim((string) ($validated['reason'] ?? ''));
+
+        if (in_array($to, ['rejected', 'cancelled'], true) && $reason === '') {
+            notify()->error('A reason is required to reject or cancel a voucher.', 'Status');
+
+            return back();
+        }
 
         try {
-            $this->voucherService->changeStatus($voucher, $to, (int) Auth::id());
+            $this->voucherService->changeStatus($voucher, $to, (int) Auth::id(), $reason !== '' ? $reason : null);
         } catch (InvalidArgumentException $e) {
             notify()->error($e->getMessage(), 'Status');
 

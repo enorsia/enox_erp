@@ -13,6 +13,9 @@
             statusBadge: 'badge-blue',
             statusHint: '',
             statusActions: [],
+            statusLogs: [],
+            statusReason: '',
+            reasonError: '',
             openStatus(payload) {
                 this.statusUrl = payload.url;
                 this.statusTitle = payload.title;
@@ -21,7 +24,19 @@
                 this.statusBadge = payload.badge;
                 this.statusHint = payload.hint;
                 this.statusActions = payload.actions;
+                this.statusLogs = payload.logs || [];
+                this.statusReason = '';
+                this.reasonError = '';
                 this.statusOpen = true;
+            },
+            needsReason() {
+                return this.statusActions.some((action) => action.needs_reason);
+            },
+            submitStatus(event, action) {
+                if (action.needs_reason && this.statusReason.trim() === '') {
+                    event.preventDefault();
+                    this.reasonError = 'A reason is required.';
+                }
             }
         }">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
@@ -178,6 +193,13 @@
                                                         'badge' => $statusBadge,
                                                         'hint' => $voucher->statusHint(),
                                                         'actions' => $statusChoices,
+                                                        'logs' => $voucher->statusLogs->map(fn ($log) => [
+                                                            'from' => $log->from_status,
+                                                            'to' => $log->to_status,
+                                                            'reason' => $log->reason,
+                                                            'by' => $log->changedBy->name ?? '—',
+                                                            'at' => $log->created_at,
+                                                        ])->values(),
                                                     ]) }})"
                                                     class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium">
                                                     Update status
@@ -239,13 +261,37 @@
                         <span class="badge-custom text-[10px] capitalize" :class="statusBadge" x-text="statusCurrent"></span>
                     </div>
                     <p class="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300" x-text="statusHint"></p>
+                    <div x-show="statusLogs.length" x-cloak class="mt-4 space-y-2">
+                        <p class="text-[12px] uppercase tracking-wide text-slate-400 font-semibold">Earlier remarks</p>
+                        <template x-for="(log, index) in statusLogs" :key="index">
+                            <div class="rounded-lg border border-slate-200 dark:border-slate-600 px-3 py-2">
+                                <p class="text-[12px] text-slate-500 dark:text-slate-400">
+                                    <span class="capitalize" x-text="log.from"></span>
+                                    <span> → </span>
+                                    <span class="capitalize" x-text="log.to"></span>
+                                    <span> · </span>
+                                    <span x-text="log.by"></span>
+                                    <span> · </span>
+                                    <span x-text="log.at"></span>
+                                </p>
+                                <p class="text-[13px] text-slate-700 dark:text-slate-200 mt-1" x-show="log.reason" x-text="log.reason"></p>
+                            </div>
+                        </template>
+                    </div>
                 </div>
-                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 rounded-b-2xl">
-                    <template x-for="action in statusActions" :key="action.status">
-                        <form method="POST" :action="statusUrl">
-                            @csrf
-                            <input type="hidden" name="status" :value="action.status">
-                            <button type="submit"
+                <form method="POST" :action="statusUrl" class="border-t border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 rounded-b-2xl">
+                    @csrf
+                    <div x-show="needsReason()" x-cloak class="px-5 pt-4">
+                        <label for="voucher-status-reason" class="block text-[12px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Reason</label>
+                        <textarea id="voucher-status-reason" name="reason" x-model="statusReason" rows="3" maxlength="2000"
+                            class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-[13px] text-slate-800 dark:text-slate-100"
+                            placeholder="Required for reject and cancel"></textarea>
+                        <p class="mt-1 text-[12px] text-red-600" x-show="reasonError" x-text="reasonError"></p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 px-5 py-4">
+                        <template x-for="action in statusActions" :key="action.status">
+                            <button type="submit" name="status" :value="action.status"
+                                @click="submitStatus($event, action)"
                                 class="inline-flex items-center justify-center px-4 h-9 text-[13px] rounded-lg font-semibold transition-colors"
                                 :title="action.direction"
                                 :class="action.tone === 'danger'
@@ -255,9 +301,9 @@
                                         : 'border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700')">
                                 <span x-text="action.label"></span>
                             </button>
-                        </form>
-                    </template>
-                </div>
+                        </template>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

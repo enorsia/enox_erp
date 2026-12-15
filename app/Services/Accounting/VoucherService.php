@@ -12,6 +12,7 @@ use App\Models\Accounting\AccVoucher;
 use App\Models\Accounting\AccVoucherAttachment;
 use App\Models\Accounting\AccVoucherLine;
 use App\Models\Accounting\AccVoucherSequence;
+use App\Models\Accounting\AccVoucherStatusLog;
 use App\Models\Accounting\AccVoucherType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -176,18 +177,30 @@ class VoucherService
         return 'accounting.vouchers.create.contra';
     }
 
-    public function changeStatus(AccVoucher $voucher, string $to, int $userId): void
+    public function changeStatus(AccVoucher $voucher, string $to, int $userId, ?string $reason = null): void
     {
-        DB::transaction(function () use ($voucher, $to, $userId) {
+        $reason = trim((string) $reason);
+
+        DB::transaction(function () use ($voucher, $to, $userId, $reason) {
             $locked = AccVoucher::query()->whereKey($voucher->id)->lockForUpdate()->firstOrFail();
+            $from = $locked->status;
             $allowed = array_column($locked->statusChoices(), 'status');
 
             if (! in_array($to, $allowed, true)) {
-                throw new InvalidArgumentException('That status change is not allowed from '.str_replace('_', ' ', $locked->status).'.');
+                throw new InvalidArgumentException('That status change is not allowed from '.str_replace('_', ' ', $from).'.');
+            }
+
+            if (in_array($to, ['rejected', 'cancelled'], true) && $reason === '') {
+                throw new InvalidArgumentException('A reason is required to reject or cancel a voucher.');
+            }
+
+            if ($from === 'posted') {
+                throw new InvalidArgumentException('A posted voucher cannot be changed. Use a reversal voucher.');
             }
 
             if ($to === 'posted') {
                 $this->postToJournal($locked, $userId);
+                $this->logStatusChange($locked, $from, 'posted', null, $userId);
 
                 return;
             }
@@ -205,6 +218,8 @@ class VoucherService
 
             $locked->status = $to;
             $locked->save();
+
+            $this->logStatusChange($locked, $from, $to, $reason !== '' ? $reason : null, $userId);
         });
     }
 
@@ -215,6 +230,17 @@ class VoucherService
     | Methods used internally within this service class.
     | Keep reusable helper and supporting methods here.
     */
+
+    private function logStatusChange(AccVoucher $voucher, string $from, string $to, ?string $reason, int $userId): void
+    {
+        AccVoucherStatusLog::query()->create([
+            'voucher_id' => $voucher->id,
+            'from_status' => $from,
+            'to_status' => $to,
+            'reason' => $reason,
+            'changed_by' => $userId,
+        ]);
+    }
 
     private function defaultCurrencyFor(AccOffice $office, AccVoucherType $type): string
     {

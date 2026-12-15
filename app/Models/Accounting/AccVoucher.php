@@ -112,6 +112,11 @@ class AccVoucher extends BaseModel
         return $this->hasMany(AccVoucherAttachment::class, 'voucher_id');
     }
 
+    public function statusLogs()
+    {
+        return $this->hasMany(AccVoucherStatusLog::class, 'voucher_id')->orderBy('id');
+    }
+
     public function createdByUser()
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -139,7 +144,7 @@ class AccVoucher extends BaseModel
             'draft' => 'Submit this draft for approval, or cancel it. Nothing is written to the journal yet.',
             'submitted' => 'Approve, reject, or cancel. Posting happens only after approval.',
             'approved' => 'Post this voucher to the journal, or cancel it. Posting assigns the number and locks the voucher.',
-            'rejected' => 'Return it to draft to edit and submit again, or cancel it.',
+            'rejected' => 'Correct it and submit again: return to draft, then submit. Earlier reject remarks stay on this voucher. Cancel needs a reason and cannot be submitted again.',
             default => '',
         };
     }
@@ -157,7 +162,8 @@ class AccVoucher extends BaseModel
                     'status' => 'cancelled',
                     'label' => 'Cancel',
                     'tone' => 'danger',
-                    'direction' => 'Cancel this voucher. It will not be posted.',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
                 ],
                 [
                     'status' => 'submitted',
@@ -171,13 +177,15 @@ class AccVoucher extends BaseModel
                     'status' => 'rejected',
                     'label' => 'Reject',
                     'tone' => 'danger',
-                    'direction' => 'Reject this voucher. It stays out of the journal.',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. Return it to draft later and submit again. This remark is kept.',
                 ],
                 [
                     'status' => 'cancelled',
                     'label' => 'Cancel',
                     'tone' => 'neutral',
-                    'direction' => 'Cancel before posting. No journal is created.',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
                 ],
                 [
                     'status' => 'approved',
@@ -191,7 +199,8 @@ class AccVoucher extends BaseModel
                     'status' => 'cancelled',
                     'label' => 'Cancel',
                     'tone' => 'danger',
-                    'direction' => 'Cancel before posting. No journal is created.',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
                 ],
                 [
                     'status' => 'posted',
@@ -205,7 +214,8 @@ class AccVoucher extends BaseModel
                     'status' => 'cancelled',
                     'label' => 'Cancel',
                     'tone' => 'danger',
-                    'direction' => 'Cancel this voucher. It will not be posted.',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
                 ],
                 [
                     'status' => 'draft',
