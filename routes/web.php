@@ -182,6 +182,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::resource('exchange-rates', ExchangeRateController::class)->only(['index', 'create', 'store', 'edit', 'update']);
         Route::post('exchange-rates/{exchange_rate}/approve', [ExchangeRateController::class, 'approve'])->name('exchange-rates.approve');
         Route::prefix('vouchers')->name('vouchers.')->group(function () {
+            Route::get('/', [VoucherController::class, 'index'])->name('index');
+            Route::get('create', [VoucherController::class, 'create'])->name('create');
+            Route::get('create/form', [VoucherController::class, 'createForm'])->name('create.form');
+            Route::get('create/review', [VoucherController::class, 'createReview'])->name('create.review');
             Route::get('types', [VoucherController::class, 'types'])->name('types');
             Route::post('types/{voucher_type}/toggle-active', [VoucherController::class, 'toggleTypeActive'])->name('types.toggle-active');
         });

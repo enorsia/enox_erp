@@ -167,7 +167,7 @@ return [
             ],
             'vouchers' => [
                 'guard' => 'web',
-                'actions' => ['types', 'manage'],
+                'actions' => ['index', 'create', 'types', 'manage'],
             ],
         ],
 
