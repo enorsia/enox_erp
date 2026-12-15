@@ -1,27 +1,43 @@
 @extends('layouts.app')
 
-@section('title', 'Prototype — ' . $voucherType->name)
+@section('title', $voucherType->name)
 
 @section('content')
-    <div class="p-5 lg:p-6 max-w-2xl mx-auto">
+    <div id="accounting-voucher-create-wizard" class="max-w-3xl mx-auto p-4 lg:p-6 pb-10">
         @include('accounting.vouchers.partials.create-steps', ['current' => 2])
 
-        <span class="badge-custom badge-blue text-[10px]">{{ $office->name }}</span>
-        <span class="badge-custom badge-blue text-[10px] ml-1">{{ $voucherType->name }}</span>
+        @include('accounting.vouchers.create.partials.context-badges')
 
-        <h1 class="text-xl font-semibold mt-3 mb-1">Contra transfer</h1>
-        <p class="text-sm text-slate-400 mb-6">Only source, destination, amount and date — system creates both lines (CBBV between Lloyds accounts).</p>
+        <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1">Contra transfer</h1>
+        <p class="text-[13px] text-slate-600 dark:text-slate-400 mb-5">Draft #{{ $voucher->id }}</p>
 
-        <div class="section-card p-5 space-y-4">
-            <div><label class="text-xs text-slate-500">Date</label><input type="date" class="w-full h-10 border rounded-lg px-3 mt-1" /></div>
-            <div><label class="text-xs text-slate-500">From account</label><select class="tom-select w-full mt-1"><option>Lloyds - Expense</option></select></div>
-            <div><label class="text-xs text-slate-500">To account</label><select class="tom-select w-full mt-1"><option>Lloyds - Revenue</option></select></div>
-            <div><label class="text-xs text-slate-500">Amount (GBP)</label><input type="text" class="w-full h-10 border rounded-lg px-3 mt-1" value="5000.00" /></div>
-            <div class="rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3 text-[12px] font-mono text-slate-600 dark:text-slate-300">
-                Preview: Dr Lloyds Revenue · Cr Lloyds Expense · £5,000
+        <form method="POST" action="{{ route('admin.accounting.vouchers.create.form.header-lines', $voucher) }}" class="space-y-4">
+            @csrf
+            <input type="hidden" name="next" value="review" />
+            @include('accounting.vouchers.create.partials.header-fields', [
+                'showPayFrom' => true,
+                'payFromLabel' => 'From account',
+                'showContra' => true,
+            ])
+            <div class="section-card">
+                @include('accounting.vouchers.create.partials.narration-editor')
             </div>
-            <a href="{{ route('admin.accounting.vouchers.create.review', ['office_id' => $office->id, 'voucher_type_id' => $voucherType->id]) }}"
-                class="inline-block px-4 py-2 text-sm rounded-lg bg-accent-400 text-white font-semibold">Review (mock)</a>
-        </div>
+            @if ($voucher->lines->where('is_system_generated', true)->isNotEmpty())
+                <div class="section-card bg-slate-50/80 dark:bg-slate-800/50">
+                    <p class="text-[12px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Generated lines (after save)</p>
+                    <ul class="text-[13px] font-mono text-slate-700 dark:text-slate-200 space-y-1">
+                        @foreach ($voucher->lines->where('is_system_generated', true) as $line)
+                            <li>{{ $line->account?->account_name }} —
+                                @if ($line->debit_amount > 0) Dr {{ $line->debit_amount }} @else Cr {{ $line->credit_amount }} @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="px-5 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold">Save &amp; review</button>
+                <a href="{{ route('admin.accounting.vouchers.create') }}" class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600">Change office / type</a>
+            </div>
+        </form>
     </div>
 @endsection

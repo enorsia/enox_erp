@@ -1,54 +1,85 @@
 @extends('layouts.app')
 
-@section('title', 'Review voucher (prototype)')
+@section('title', 'Review voucher')
 
 @section('content')
-    <div class="p-5 lg:p-6 max-w-2xl mx-auto">
+    <div class="max-w-3xl mx-auto p-4 lg:p-6 pb-10">
         @include('accounting.vouchers.partials.create-steps', ['current' => 4])
 
-        <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-1">Review before save</h1>
-        <p class="text-sm text-slate-400 mb-6">In production: validate period, rate, accounts, double-entry → save <strong>draft</strong> (no number until post).</p>
+        <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1">Review draft</h1>
+        <p class="text-[13px] text-slate-600 dark:text-slate-400 mb-5">Loaded from database — draft #{{ $voucher->id }}</p>
 
-        <div class="section-card p-5 space-y-3 text-[13px]">
+        <div class="section-card space-y-3 text-[13px]">
             <div class="flex justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
-                <span class="text-slate-500">Office ID</span>
-                <span class="font-mono">{{ $officeId ?: '—' }}</span>
+                <span class="text-slate-500">Office</span>
+                <span class="font-medium">{{ $voucher->office->name }}</span>
             </div>
             <div class="flex justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
-                <span class="text-slate-500">Type ID</span>
-                <span class="font-mono">{{ $typeId ?: '—' }}</span>
+                <span class="text-slate-500">Type</span>
+                <span>{{ $voucher->voucherType->name }} ({{ $voucher->voucherType->prefix }})</span>
             </div>
             <div class="flex justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
                 <span class="text-slate-500">Date</span>
-                <span>{{ $voucherDate }}</span>
+                <span>{{ $voucher->voucher_date?->format('d M Y') }}</span>
             </div>
             <div class="flex justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
-                <span class="text-slate-500">Narration</span>
-                <span class="text-right max-w-[60%]">{{ $narration }}</span>
+                <span class="text-slate-500">Currency / rate</span>
+                <span class="font-mono">{{ $voucher->currency_code }} · {{ $voucher->exchange_rate_to_gbp }}</span>
+            </div>
+            @if ($voucher->reference_number)
+                <div class="flex justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
+                    <span class="text-slate-500">Reference</span>
+                    <span>{{ $voucher->reference_number }}</span>
+                </div>
+            @endif
+            <div class="border-b border-slate-100 dark:border-slate-700 pb-2">
+                <span class="text-slate-500 block mb-1">Narration</span>
+                <div class="prose prose-sm dark:prose-invert max-w-none">{!! $voucher->narration ?: '—' !!}</div>
+            </div>
+            <div class="pt-1">
+                <span class="text-slate-500 block mb-2">Lines</span>
+                <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-600">
+                    <table class="w-full voucher-lines-table text-[12px]">
+                        <thead>
+                            <tr>
+                                <th class="text-left">#</th>
+                                <th class="text-left">Account</th>
+                                <th class="text-right">Debit</th>
+                                <th class="text-right">Credit</th>
+                                <th class="text-left">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($voucher->lines as $line)
+                                <tr class="{{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }}">
+                                    <td>{{ $line->line_number }} @if ($line->is_system_generated)<span class="text-[10px] uppercase text-slate-400">auto</span>@endif</td>
+                                    <td>{{ $line->account?->account_name ?? '—' }}</td>
+                                    <td class="text-right font-mono">{{ $line->debit_amount > 0 ? $line->debit_amount : '' }}</td>
+                                    <td class="text-right font-mono">{{ $line->credit_amount > 0 ? $line->credit_amount : '' }}</td>
+                                    <td>{{ $line->description }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
             <div class="flex justify-between pt-1 font-semibold">
-                <span>After save</span>
-                <span class="badge-custom badge-amber text-[10px]">draft</span>
+                <span>Status</span>
+                <span class="badge-custom badge-amber text-[10px]">{{ $voucher->status }}</span>
             </div>
             <div class="flex justify-between text-slate-500 text-[12px]">
                 <span>Voucher number</span>
-                <span class="italic">At posting only (BPV-2026-0001)</span>
+                <span class="italic">{{ $voucher->voucher_number ?? 'Assigned when posted' }}</span>
             </div>
         </div>
 
         <div class="mt-6 flex flex-wrap gap-3">
-            <button type="button" disabled
-                class="px-5 py-2.5 text-sm rounded-xl bg-slate-300 dark:bg-slate-600 text-white font-semibold cursor-not-allowed">
-                Save draft (not wired)
-            </button>
-            <button type="button" disabled
-                class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 text-slate-400 cursor-not-allowed">
-                Save &amp; add another
-            </button>
-            <a href="{{ route('admin.accounting.vouchers.create') }}"
-                class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300">
-                New voucher (prototype)
+            <a href="{{ route('admin.accounting.vouchers.create.form', $voucher) }}"
+                class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200">
+                Edit draft
             </a>
+            <a href="{{ route('admin.accounting.vouchers.create') }}"
+                class="px-5 py-2.5 text-sm rounded-xl text-slate-500">New voucher</a>
         </div>
     </div>
 @endsection

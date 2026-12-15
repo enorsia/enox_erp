@@ -1,40 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'Prototype — ' . $voucherType->name)
+@section('title', $voucherType->name)
 
 @section('content')
-    <div class="p-5 lg:p-6 max-w-4xl mx-auto" x-data="{ step: 1 }">
+    <div id="accounting-voucher-create-wizard" class="max-w-4xl mx-auto p-4 lg:p-6 pb-10">
         @include('accounting.vouchers.partials.create-steps', ['current' => 2])
 
-        <span class="badge-custom badge-blue text-[10px]">{{ $office->name }}</span>
-        <span class="badge-custom badge-blue text-[10px] ml-1">{{ $voucherType->name }}</span>
+        @include('accounting.vouchers.create.partials.context-badges')
 
-        <h1 class="text-xl font-semibold mt-3 mb-1">Bank / cash receipt</h1>
-        <p class="text-sm text-slate-400 mb-6">You enter <strong>credit</strong> lines (+ fee debits e.g. Amex). System generates <strong>debit</strong> on bank for the balance.</p>
+        <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1">Bank / cash receipt</h1>
+        <p class="text-[13px] text-slate-600 dark:text-slate-400 mb-5">Draft #{{ $voucher->id }}</p>
 
-        <div x-show="step === 1" class="section-card p-5 space-y-4">
-            <div class="grid sm:grid-cols-2 gap-4">
-                <div><label class="text-xs text-slate-500">Date</label><input type="date" class="w-full h-10 border rounded-lg px-3" value="2026-12-08" /></div>
-                <div><label class="text-xs text-slate-500">Deposit to</label><select class="tom-select w-full"><option>Lloyds - Expense Account</option></select></div>
+        <form method="POST" action="{{ route('admin.accounting.vouchers.create.form.header-lines', $voucher) }}" class="space-y-4">
+            @csrf
+            <input type="hidden" name="next" value="review" />
+            @include('accounting.vouchers.create.partials.header-fields', ['showPayFrom' => true, 'payFromLabel' => 'Deposit to'])
+            @include('accounting.vouchers.create.partials.lines-receipt')
+            <div class="section-card">
+                @include('accounting.vouchers.create.partials.narration-editor')
             </div>
-            <button type="button" @click="step = 2" class="px-4 py-2 text-sm rounded-lg bg-accent-400 text-white font-semibold">Next: lines</button>
-        </div>
-
-        <div x-show="step === 2" x-cloak class="section-card p-5">
-            <p class="text-sm mb-3">Example: Worldpay settlement — gross sales, processing fee, net to bank.</p>
-            <table class="w-full text-[13px]">
-                <thead><tr class="border-b text-[11px] uppercase text-slate-400"><th>Account</th><th>Dr</th><th>Cr</th></tr></thead>
-                <tbody>
-                    <tr class="border-b"><td>Sales Revenue</td><td></td><td class="text-right">1,000.00</td></tr>
-                    <tr class="border-b"><td>Payment Processing Fees</td><td class="text-right">20.00</td><td></td></tr>
-                    <tr class="bg-slate-50 dark:bg-slate-800/50 text-slate-500"><td>↳ Generated: Lloyds (debit)</td><td class="text-right">980.00</td><td></td></tr>
-                </tbody>
-            </table>
-            <div class="flex gap-2 mt-4">
-                <button type="button" @click="step = 1" class="px-4 py-2 text-sm border rounded-lg">Back</button>
-                <a href="{{ route('admin.accounting.vouchers.create.review', ['office_id' => $office->id, 'voucher_type_id' => $voucherType->id]) }}"
-                    class="px-4 py-2 text-sm rounded-lg bg-accent-400 text-white font-semibold">Review (mock)</a>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="px-5 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold">Save &amp; review</button>
+                <a href="{{ route('admin.accounting.vouchers.create') }}" class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600">Change office / type</a>
             </div>
-        </div>
+        </form>
     </div>
 @endsection

@@ -39,7 +39,8 @@
             @endcan
         </div>
 
-        <form method="GET" action="{{ route('admin.accounting.vouchers.create.form') }}" class="space-y-4">
+        <form method="POST" action="{{ route('admin.accounting.vouchers.create.form.store') }}" class="space-y-4">
+            @csrf
             <div class="section-card overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700/80">
                     <p class="text-[12px] font-medium text-slate-700 dark:text-slate-300 mb-2">1. Office</p>

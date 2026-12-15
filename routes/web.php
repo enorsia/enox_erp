@@ -184,8 +184,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::prefix('vouchers')->name('vouchers.')->group(function () {
             Route::get('/', [VoucherController::class, 'index'])->name('index');
             Route::get('create', [VoucherController::class, 'create'])->name('create');
-            Route::get('create/form', [VoucherController::class, 'createForm'])->name('create.form');
-            Route::get('create/review', [VoucherController::class, 'createReview'])->name('create.review');
+            Route::post('create/form', [VoucherController::class, 'storeCreateForm'])->name('create.form.store');
+            Route::get('create/form/{voucher}', [VoucherController::class, 'createForm'])->name('create.form');
+            Route::post('create/form/{voucher}/header-lines', [VoucherController::class, 'saveCreateFormHeaderLines'])->name('create.form.header-lines');
+            Route::post('create/form/{voucher}/attachments', [VoucherController::class, 'saveCreateFormAttachments'])->name('create.form.attachments');
+            Route::get('create/form/{voucher}/review', [VoucherController::class, 'createFormReview'])->name('create.form.review');
             Route::get('types', [VoucherController::class, 'types'])->name('types');
             Route::post('types/{voucher_type}/toggle-active', [VoucherController::class, 'toggleTypeActive'])->name('types.toggle-active');
         });
