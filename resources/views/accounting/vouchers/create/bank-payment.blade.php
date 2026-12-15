@@ -5,12 +5,7 @@
 @section('content')
     <div id="accounting-voucher-create-wizard" class="max-w-4xl mx-auto p-4 lg:p-6 pb-10"
         x-data="{ step: {{ (int) ($wizardStep ?? 1) }} }">
-        <div x-show="step === 1">
-            @include('accounting.vouchers.partials.create-steps', ['current' => 2])
-        </div>
-        <div x-show="step === 2" x-cloak>
-            @include('accounting.vouchers.partials.create-steps', ['current' => 3])
-        </div>
+        @include('accounting.vouchers.partials.create-steps', ['current' => ($wizardStep ?? 1) === 2 ? 3 : 2])
 
         @include('accounting.vouchers.create.partials.context-badges')
 

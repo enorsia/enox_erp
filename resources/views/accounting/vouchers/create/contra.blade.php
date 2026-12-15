@@ -3,7 +3,7 @@
 @section('title', $voucherType->name)
 
 @section('content')
-    <div id="accounting-voucher-create-wizard" class="max-w-3xl mx-auto p-4 lg:p-6 pb-10">
+    <div id="accounting-voucher-create-wizard" class="max-w-4xl mx-auto p-4 lg:p-6 pb-10">
         @include('accounting.vouchers.partials.create-steps', ['current' => 2])
 
         @include('accounting.vouchers.create.partials.context-badges')

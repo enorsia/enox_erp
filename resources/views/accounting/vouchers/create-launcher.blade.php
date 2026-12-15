@@ -24,8 +24,8 @@
         ];
     @endphp
 
-    <div class="p-4 lg:p-6 max-w-4xl mx-auto">
-        @include('accounting.vouchers.partials.create-steps', ['current' => 1, 'compact' => true])
+    <div id="accounting-voucher-create-wizard" class="max-w-4xl mx-auto p-4 lg:p-6 pb-10">
+        @include('accounting.vouchers.partials.create-steps', ['current' => 1])
 
         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <div>
