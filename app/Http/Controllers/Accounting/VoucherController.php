@@ -343,7 +343,22 @@ class VoucherController extends Controller
         return $rules;
     }
 
-    /** Step 3 — attachments (optional). */
+    /**
+     * Save optional attachments for an existing draft voucher (Step 3).
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Ensure the voucher is still in draft status before allowing modifications.
+     * - Validate uploaded attachments, allowing PDF, JPG, JPEG, and PNG files up to 10 MB.
+     * - Validate attachment removal IDs and ensure they belong to the current voucher.
+     * - Call the voucher service to upload new attachments and remove selected existing attachments.
+     * - Associate attachment operations with the authenticated user.
+     * - Display a success notification when the attachment step is saved.
+     * - Redirect to the voucher review page for final verification.
+     *
+     * @param Request $request
+     * @param AccVoucher $voucher
+     * @return RedirectResponse
+     */
     public function saveCreateFormAttachments(Request $request, AccVoucher $voucher): RedirectResponse
     {
         Gate::authorize('accounting.vouchers.create');
@@ -366,7 +381,19 @@ class VoucherController extends Controller
         return redirect()->route('admin.accounting.vouchers.create.form.review', $voucher);
     }
 
-    /** Step 4 — review draft from database. */
+    /**
+     * Display the draft voucher review page before final submission (Step 4).
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Ensure the voucher is still in draft status.
+     * - Load the voucher's office, voucher type, transaction lines with accounts, and attachments.
+     * - Retrieve the latest saved voucher data from the database for review.
+     * - Pass the complete voucher information to the review page.
+     * - Allow the user to verify voucher details before final submission.
+     *
+     * @param AccVoucher $voucher
+     * @return View
+     */
     public function createFormReview(AccVoucher $voucher): View
     {
         Gate::authorize('accounting.vouchers.create');
