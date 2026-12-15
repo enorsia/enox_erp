@@ -20,17 +20,11 @@
             @endcan
         </div>
 
-        @php
-            $resultsTotal = $years->total();
-            $tableFrom = $years->firstItem() ?? 0;
-            $tableTo = $years->lastItem() ?? 0;
-        @endphp
-
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
             <p class="text-[12px] text-slate-500 dark:text-slate-400 min-w-0">
-                @if ($resultsTotal > 0)
-                    Showing {{ number_format($tableFrom) }} to {{ number_format($tableTo) }} of
-                    {{ number_format($resultsTotal) }} results
+                @if ($years->total() > 0)
+                    Showing {{ number_format($years->firstItem() ?? 0) }} to {{ number_format($years->lastItem() ?? 0) }} of
+                    {{ number_format($years->total()) }} results
                 @else
                     No results
                 @endif
@@ -82,9 +76,9 @@
             </table>
         </div>
 
-        @if ($years->hasPages() || $resultsTotal > 0)
+        @if ($years->hasPages())
             <div class="mt-4">
-                @include('layouts.pagination', ['paginator' => $years, 'showSummary' => false])
+                {{ $years->links('pagination::tailwind') }}
             </div>
         @endif
     </div>

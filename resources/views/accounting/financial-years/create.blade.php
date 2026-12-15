@@ -11,26 +11,26 @@
             </p>
         </div>
 
-        <form method="POST" action="{{ route('admin.accounting.financial-years.store') }}" class="section-card p-5 space-y-4">
+        <form method="POST" action="{{ route('admin.accounting.financial-years.store') }}" class="section-card">
             @csrf
             <div>
-                <label for="start_date" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Start date</label>
+                <label class="f-label" for="start_date">Start date <span class="f-required">*</span></label>
                 <input type="date" name="start_date" id="start_date" required
-                    value="{{ old('start_date', $suggestedStart) }}"
-                    class="w-full h-10 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400" />
+                    value="{{ $startDate }}"
+                    class="f-input @error('start_date') border-red-400 @enderror" />
                 @error('start_date')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    <p class="f-error">{{ $message }}</p>
                 @enderror
-                <p class="text-xs text-slate-400 mt-1">Must be 1 October, with no gap after the previous year.</p>
+                <p class="f-hint">Must be 1 October, with no gap after the previous year.</p>
             </div>
 
-            <div class="flex items-center gap-3 pt-2">
+            <div class="flex items-center gap-3 mt-6 pt-5 border-t border-slate-200 dark:border-slate-700">
                 <button type="submit"
-                    class="px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                    class="px-5 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
                     Create year and periods
                 </button>
                 <a href="{{ route('admin.accounting.financial-years.index') }}"
-                    class="px-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                    class="px-5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </a>
             </div>
