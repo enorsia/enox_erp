@@ -31,6 +31,7 @@ use App\Http\Controllers\Accounting\AccountController;
 use App\Http\Controllers\Accounting\ExchangeRateController;
 use App\Http\Controllers\Accounting\FinancialYearController;
 use App\Http\Controllers\Accounting\OfficeController;
+use App\Http\Controllers\Accounting\VoucherController;
 use Illuminate\Support\Facades\Auth;
 
 
@@ -180,5 +181,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::post('fiscal-periods/{fiscal_period}/lock', [FinancialYearController::class, 'lockPeriod'])->name('fiscal-periods.lock');
         Route::resource('exchange-rates', ExchangeRateController::class)->only(['index', 'create', 'store', 'edit', 'update']);
         Route::post('exchange-rates/{exchange_rate}/approve', [ExchangeRateController::class, 'approve'])->name('exchange-rates.approve');
+        Route::prefix('vouchers')->name('vouchers.')->group(function () {
+            Route::get('/', [VoucherController::class, 'index'])->name('index');
+            Route::get('create', [VoucherController::class, 'create'])->name('create');
+            Route::post('create/form', [VoucherController::class, 'storeCreateForm'])->name('create.form.store');
+            Route::get('create/form/{voucher}', [VoucherController::class, 'createForm'])->name('create.form');
+            Route::post('create/form/{voucher}/header-lines', [VoucherController::class, 'saveCreateFormHeaderLines'])->name('create.form.header-lines');
+            Route::post('create/form/{voucher}/attachments', [VoucherController::class, 'saveCreateFormAttachments'])->name('create.form.attachments');
+            Route::get('create/form/{voucher}/review', [VoucherController::class, 'createFormReview'])->name('create.form.review');
+            Route::get('types', [VoucherController::class, 'types'])->name('types');
+            Route::post('types/{voucher_type}/toggle-active', [VoucherController::class, 'toggleTypeActive'])->name('types.toggle-active');
+        });
     });
 });

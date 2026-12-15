@@ -36,4 +36,15 @@ class AccVoucherType extends BaseModel
     {
         return $this->hasMany(AccVoucherSequence::class, 'voucher_type_id');
     }
+
+    /** @return array{ok: bool, message: string} */
+    public function toggleActive(): array
+    {
+        $this->is_active = ! $this->is_active;
+        $this->save();
+
+        $state = $this->is_active ? 'activated' : 'deactivated';
+
+        return ['ok' => true, 'message' => $this->name . ' ' . $state . '.'];
+    }
 }
