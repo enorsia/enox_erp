@@ -6,10 +6,12 @@ use App\Models\Accounting\AccExchangeRate;
 use App\Models\Accounting\AccFiscalPeriod;
 use App\Models\Accounting\AccOffice;
 use App\Models\Accounting\AccVoucher;
+use App\Models\Accounting\AccVoucherAttachment;
 use App\Models\Accounting\AccVoucherLine;
 use App\Models\Accounting\AccVoucherType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -84,19 +86,40 @@ class VoucherService
         });
     }
 
-    public function saveStepAttachments(AccVoucher $voucher, Request $request): void
+    public function saveStepAttachments(AccVoucher $voucher, Request $request, int $userId): void
     {
-        if (! $request->hasFile('attachments')) {
-            return;
-        }
+        DB::transaction(function () use ($voucher, $request, $userId) {
+            $removeIds = array_values(array_unique(array_map('intval', $request->input('remove_attachment_ids', []))));
 
-        // File storage wired in a follow-up; metadata shape is ready.
-        foreach ($request->file('attachments', []) as $file) {
-            if (! $file->isValid()) {
-                continue;
+            if ($removeIds !== []) {
+                $toDelete = AccVoucherAttachment::query()
+                    ->where('voucher_id', $voucher->id)
+                    ->whereIn('id', $removeIds)
+                    ->get();
+
+                foreach ($toDelete as $attachment) {
+                    Storage::disk('local')->delete($attachment->file_path);
+                    $attachment->delete();
+                }
             }
-            // TODO: store private disk + AccVoucherAttachment::create([...])
-        }
+
+            foreach ($request->file('attachments', []) as $file) {
+                if (! $file || ! $file->isValid()) {
+                    continue;
+                }
+
+                $path = $file->store('accounting/vouchers/'.$voucher->id, 'local');
+
+                AccVoucherAttachment::query()->create([
+                    'voucher_id' => $voucher->id,
+                    'file_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'mime_type' => $file->getClientMimeType() ?: 'application/octet-stream',
+                    'file_size' => $file->getSize(),
+                    'uploaded_by' => $userId,
+                ]);
+            }
+        });
     }
 
     public function layoutForType(AccVoucherType $type): string

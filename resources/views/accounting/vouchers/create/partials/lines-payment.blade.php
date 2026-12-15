@@ -23,7 +23,7 @@
                             <option value=""></option>
                             @foreach ($postingAccounts as $account)
                                 <option value="{{ $account->id }}" @selected((string) old("lines.{$index}.account_id", $line->account_id ?? '') === (string) $account->id)>
-                                    {{ $account->account_name }}
+                                    {{ $account->tree_path ?? $account->account_name }}
                                 </option>
                             @endforeach
                         </select>

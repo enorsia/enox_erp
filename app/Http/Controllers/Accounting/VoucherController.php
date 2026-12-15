@@ -212,24 +212,43 @@ class VoucherController extends Controller
         $defaultCurrency = in_array($office->default_currency_code, ['GBP', 'BDT'], true)
             ? $office->default_currency_code
             : 'GBP';
+
         $currencyLocked = in_array($voucherType->group_code, ['cash', 'bank', 'contra'], true);
         $lockedCurrency = 'GBP';
 
         $userLines = $voucher->lines->where('is_system_generated', false)->values();
         $wizardStep = max(1, min(2, $request->integer('step', 1)));
 
-        $postingAccounts = AccAccount::query()
-            ->where('is_group', false)
-            ->where('is_active', true)
-            ->orderBy('account_code')
-            ->get(['id', 'account_name', 'account_code']);
+        $officeId = (int) $office->id;
+        $pickerColumns = ['id', 'account_code', 'account_name', 'parent_id'];
 
-        $bankAccounts = AccAccount::query()
-            ->whereNotNull('cash_bank_type')
+        $getPostingAccount = AccAccount::query()
             ->where('is_group', false)
             ->where('is_active', true)
+            ->whereNull('cash_bank_type')
+            ->where(function ($q) use ($officeId) {
+                $q->whereNull('office_id')->orWhere('office_id', $officeId);
+            })
             ->orderBy('account_code')
-            ->get(['id', 'account_name', 'account_code']);
+            ->get($pickerColumns);
+
+
+        $postingAccounts = AccAccount::treeBuilder(
+            $getPostingAccount,
+            false
+        );
+
+        $getBankAccount = AccAccount::query()
+            ->where('is_group', false)
+            ->where('is_active', true)
+            ->whereNotNull('cash_bank_type')
+            ->where(function ($q) use ($officeId) {
+                $q->whereNull('office_id')->orWhere('office_id', $officeId);
+            })
+            ->orderBy('account_code')
+            ->get($pickerColumns);
+
+        $bankAccounts = AccAccount::treeBuilder($getBankAccount, false);
 
         return view($layout, compact(
             'voucher',
@@ -245,7 +264,25 @@ class VoucherController extends Controller
         ));
     }
 
-    /** Step 2 — save header + lines. */
+    /**
+     * Save the voucher header and transaction lines for an existing draft voucher.
+     *
+     * - Authorize the user using the accounting.vouchers.create permission.
+     * - Ensure the voucher is still in draft status before allowing modifications.
+     * - Validate the submitted header and transaction line data using voucher-specific rules.
+     * - Call the voucher service to save the header information and transaction lines.
+     * - Handle business logic validation errors returned by the service.
+     * - Display an error notification and preserve previous input if saving fails.
+     * - Display a success notification when the header and lines are saved successfully.
+     * - Redirect to the attachments step when the next action is 'attachments'.
+     * - Redirect to the review page when the next action is 'review'.
+     * - Otherwise, redirect back to the voucher entry form.
+     *
+     * @param Request $request
+     * @param AccVoucher $voucher
+     * @return RedirectResponse
+    */
+
     public function saveCreateFormHeaderLines(Request $request, AccVoucher $voucher): RedirectResponse
     {
         Gate::authorize('accounting.vouchers.create');
@@ -277,42 +314,6 @@ class VoucherController extends Controller
         return redirect()->route('admin.accounting.vouchers.create.form', $voucher);
     }
 
-    /** Step 3 — attachments (optional). */
-    public function saveCreateFormAttachments(Request $request, AccVoucher $voucher): RedirectResponse
-    {
-        Gate::authorize('accounting.vouchers.create');
-        $this->ensureDraft($voucher);
-
-        $request->validate([
-            'attachments' => ['nullable', 'array'],
-            'attachments.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-        ]);
-
-        $this->voucherService->saveStepAttachments($voucher, $request);
-
-        notify()->success('Attachments step saved.', 'Saved');
-
-        return redirect()->route('admin.accounting.vouchers.create.form.review', $voucher);
-    }
-
-    /** Step 4 — review draft from database. */
-    public function createFormReview(AccVoucher $voucher): View
-    {
-        Gate::authorize('accounting.vouchers.create');
-        $this->ensureDraft($voucher);
-
-        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments']);
-
-        return view('accounting.vouchers.create.review', compact('voucher'));
-    }
-
-    private function ensureDraft(AccVoucher $voucher): void
-    {
-        if ($voucher->status !== 'draft') {
-            abort(403, 'Only draft vouchers can be edited.');
-        }
-    }
-
     /** @return array<string, mixed> */
     private function headerLineRules(AccVoucher $voucher): array
     {
@@ -341,4 +342,47 @@ class VoucherController extends Controller
 
         return $rules;
     }
+
+    /** Step 3 — attachments (optional). */
+    public function saveCreateFormAttachments(Request $request, AccVoucher $voucher): RedirectResponse
+    {
+        Gate::authorize('accounting.vouchers.create');
+        $this->ensureDraft($voucher);
+
+        $request->validate([
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => [
+                'integer',
+                'exists:acc_voucher_attachments,id,voucher_id,'.$voucher->id,
+            ],
+        ]);
+
+        $this->voucherService->saveStepAttachments($voucher, $request, (int) Auth::id());
+
+        notify()->success('Attachments step saved.', 'Saved');
+
+        return redirect()->route('admin.accounting.vouchers.create.form.review', $voucher);
+    }
+
+    /** Step 4 — review draft from database. */
+    public function createFormReview(AccVoucher $voucher): View
+    {
+        Gate::authorize('accounting.vouchers.create');
+        $this->ensureDraft($voucher);
+
+        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments']);
+
+        return view('accounting.vouchers.create.review', compact('voucher'));
+    }
+
+    private function ensureDraft(AccVoucher $voucher): void
+    {
+        if ($voucher->status !== 'draft') {
+            abort(403, 'Only draft vouchers can be edited.');
+        }
+    }
+
+
 }

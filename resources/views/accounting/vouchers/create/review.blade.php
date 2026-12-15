@@ -36,6 +36,21 @@
                 <span class="text-slate-500 block mb-1">Narration</span>
                 <div class="prose prose-sm dark:prose-invert max-w-none">{!! $voucher->narration ?: '—' !!}</div>
             </div>
+            <div class="border-b border-slate-100 dark:border-slate-700 pb-2">
+                <span class="text-slate-500 block mb-2">Attachments</span>
+                @if ($voucher->attachments->isEmpty())
+                    <p class="text-[12px] text-slate-400 italic">None</p>
+                @else
+                    <ul class="space-y-1.5 text-[12px]">
+                        @foreach ($voucher->attachments as $file)
+                            <li class="flex justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
+                                <span class="font-medium text-slate-700 dark:text-slate-200 truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
+                                <span class="shrink-0 text-slate-500 font-mono">{{ number_format($file->file_size / 1024, 1) }} KB</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
             <div class="pt-1">
                 <span class="text-slate-500 block mb-2">Lines</span>
                 <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-600">

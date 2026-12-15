@@ -72,7 +72,7 @@
                     <option value=""></option>
                     @foreach ($bankAccounts as $account)
                         <option value="{{ $account->id }}" @selected((string) $selectedBank === (string) $account->id)>
-                            {{ $account->account_name }}
+                            {{ $account->tree_path ?? $account->account_name }}
                         </option>
                     @endforeach
                 </select>
@@ -86,7 +86,7 @@
                     <option value=""></option>
                     @foreach ($bankAccounts as $account)
                         <option value="{{ $account->id }}" @selected((string) $selectedToBank === (string) $account->id)>
-                            {{ $account->account_name }}
+                            {{ $account->tree_path ?? $account->account_name }}
                         </option>
                     @endforeach
                 </select>

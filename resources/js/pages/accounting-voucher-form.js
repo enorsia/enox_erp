@@ -48,6 +48,152 @@ function initQuillEditors(root) {
     });
 }
 
+function formatBytes(bytes) {
+    const size = Number(bytes) || 0;
+    if (size < 1024) {
+        return `${size} B`;
+    }
+    if (size < 1024 * 1024) {
+        return `${(size / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function initVoucherAttachments(root) {
+    const scope = root || document;
+
+    scope.querySelectorAll('[data-voucher-attachments]').forEach((card) => {
+        if (card.dataset.attachmentsReady === '1') {
+            return;
+        }
+
+        const form = card.closest('form');
+        const input = card.querySelector('[data-voucher-attachment-input]');
+        const dropzone = card.querySelector('[data-voucher-attachment-dropzone]');
+        const listEl = card.querySelector('[data-voucher-attachment-list]');
+        const emptyEl = card.querySelector('[data-voucher-attachment-empty]');
+        const removeFields = card.querySelector('[data-voucher-attachment-remove-fields]');
+
+        if (!form || !input || !dropzone || !listEl) {
+            return;
+        }
+
+        let existing = [];
+        try {
+            existing = JSON.parse(card.dataset.existing || '[]');
+        } catch {
+            existing = [];
+        }
+
+        const pending = [];
+        const removedExistingIds = new Set();
+
+        const rowClass =
+            'flex items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/60 px-3 py-2.5';
+
+        function render() {
+            listEl.innerHTML = '';
+            removeFields.innerHTML = '';
+
+            const visibleExisting = existing.filter((item) => !removedExistingIds.has(item.id));
+            const total = visibleExisting.length + pending.length;
+            emptyEl.classList.toggle('hidden', total > 0);
+
+            visibleExisting.forEach((item) => {
+                const li = document.createElement('li');
+                li.className = rowClass;
+                li.dataset.existingId = String(item.id);
+                li.innerHTML = `
+                    <span class="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 text-[10px] font-bold uppercase">saved</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-medium text-slate-800 dark:text-slate-100 truncate" title="${escapeHtml(item.file_name)}">${escapeHtml(item.file_name)}</span>
+                        <span class="text-[11px] text-slate-500">${formatBytes(item.file_size)}</span>
+                    </span>
+                    <button type="button" class="shrink-0 text-[12px] font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400" data-action="remove-existing">Remove</button>
+                `;
+                listEl.appendChild(li);
+            });
+
+            pending.forEach((entry) => {
+                const li = document.createElement('li');
+                li.className = rowClass;
+                li.dataset.pendingId = entry.id;
+                li.innerHTML = `
+                    <span class="shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 text-[10px] font-bold uppercase">new</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-medium text-slate-800 dark:text-slate-100 truncate" title="${escapeHtml(entry.file.name)}">${escapeHtml(entry.file.name)}</span>
+                        <span class="text-[11px] text-slate-500">${formatBytes(entry.file.size)}</span>
+                    </span>
+                    <button type="button" class="shrink-0 text-[12px] font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400" data-action="remove-pending">Remove</button>
+                `;
+                listEl.appendChild(li);
+            });
+
+            removedExistingIds.forEach((id) => {
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'remove_attachment_ids[]';
+                hidden.value = String(id);
+                removeFields.appendChild(hidden);
+            });
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        dropzone.addEventListener('click', () => input.click());
+
+        input.addEventListener('change', () => {
+            Array.from(input.files || []).forEach((file) => {
+                pending.push({ id: crypto.randomUUID(), file });
+            });
+            input.value = '';
+            render();
+        });
+
+        listEl.addEventListener('click', (event) => {
+            const btn = event.target.closest('button[data-action]');
+            if (!btn) {
+                return;
+            }
+            const row = btn.closest('li');
+            if (!row) {
+                return;
+            }
+
+            if (btn.dataset.action === 'remove-existing' && row.dataset.existingId) {
+                removedExistingIds.add(Number(row.dataset.existingId));
+                render();
+
+                return;
+            }
+
+            if (btn.dataset.action === 'remove-pending' && row.dataset.pendingId) {
+                const idx = pending.findIndex((p) => p.id === row.dataset.pendingId);
+                if (idx >= 0) {
+                    pending.splice(idx, 1);
+                }
+                render();
+            }
+        });
+
+        form.addEventListener('submit', () => {
+            const dt = new DataTransfer();
+            pending.forEach((entry) => dt.items.add(entry.file));
+            input.files = dt.files;
+        });
+
+        render();
+        card.dataset.attachmentsReady = '1';
+    });
+}
+
 function boot() {
     const root = document.getElementById('accounting-voucher-create-wizard');
     if (!root) {
@@ -55,6 +201,7 @@ function boot() {
     }
 
     initQuillEditors(root);
+    initVoucherAttachments(root);
 
     if (typeof window.refreshTomSelectIn === 'function') {
         window.refreshTomSelectIn(root);
@@ -62,6 +209,7 @@ function boot() {
 
     root.addEventListener('voucher-step-changed', () => {
         initQuillEditors(root);
+        initVoucherAttachments(root);
         if (typeof window.refreshTomSelectIn === 'function') {
             window.refreshTomSelectIn(root);
         }
