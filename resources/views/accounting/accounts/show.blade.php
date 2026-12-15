@@ -97,8 +97,8 @@
                         <p class="text-[12px] text-slate-500 mt-2">
                             Parent:
                             <a href="{{ route('admin.accounting.accounts.show', $account->parent) }}"
-                                class="text-accent-500 hover:text-accent-700 font-mono">{{ $account->parent->account_code }}</a>
-                            — {{ $account->parent->account_name }}
+                                class="text-accent-500 hover:text-accent-700 font-mono">{{ $account->parent?->account_code }}</a>
+                            — {{ $account->parent?->account_name }}
                         </p>
                     @else
                         <p class="text-[12px] text-slate-400 mt-2">Root account (no parent)</p>
