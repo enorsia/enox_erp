@@ -174,21 +174,25 @@ $(function () {
             headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
         })
             .done((res) => {
-                if (res.message && window.iziToast) {
-                    iziToast.success({ title: 'Success', message: res.message, position: 'topRight', timeout: 2000 });
-                }
                 window.location.href = res.redirect || $root.data('indexUrl');
             })
             .fail((xhr) => {
                 const res = xhr.responseJSON || {};
                 const fieldErrors = {};
+                const formEl = $form[0];
                 Object.entries(res.errors || {}).forEach(([key, val]) => {
                     const p = key.split('.');
-                    if (p.length > 1) fieldErrors[p[0] + p.slice(1).map((x) => `[${x}]`).join('')] = [].concat(val)[0];
+                    if (p.length < 2) return;
+                    const name = p[0] + p.slice(1).map((x) => `[${x}]`).join('');
+                    if (formEl.elements[name]) fieldErrors[name] = [].concat(val)[0];
                 });
-                Object.keys(fieldErrors).length
-                    ? validator.showErrors(fieldErrors)
-                    : window.iziToast?.error({ title: 'Error', message: res.message || 'Save failed.', position: 'topRight' });
+                if (!Object.keys(fieldErrors).length) {
+                    window.iziToast?.error({ title: 'Error', message: res.message || 'Save failed.', position: 'topRight' });
+                    return;
+                }
+                validator.showErrors(fieldErrors);
+                const el = formEl.elements[Object.keys(fieldErrors)[0]];
+                el?.tomselect ? (el.tomselect.focus(), el.tomselect.open()) : el?.focus();
             })
             .always(() => {
                 $btn.prop('disabled', false);

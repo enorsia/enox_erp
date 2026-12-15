@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Throwable;
@@ -24,12 +25,16 @@ class AccountController extends Controller
         Gate::authorize('accounting.accounts.index');
 
         $filters = AccAccount::filtersFromRequest($request);
-        $search = $filters['search'];
         $accounts = AccAccount::getAccountTree($filters, $this->perPage);
-
         $offices = AccOffice::query()->orderBy('sort_order')->orderBy('code')->get(['id', 'code', 'name']);
+        $accountTypeOptions = AccAccount::typeOptions();
 
-        return view('accounting.accounts.index', compact('accounts', 'search', 'offices'));
+        return view('accounting.accounts.index', compact(
+            'accounts',
+            'filters',
+            'offices',
+            'accountTypeOptions',
+        ));
     }
 
     public function create(Request $request): View|JsonResponse
@@ -67,7 +72,7 @@ class AccountController extends Controller
             $created = DB::transaction(function () use ($validated) {
                 $count = 0;
 
-                foreach (array_values($validated['accounts']) as $row) {
+                foreach (array_values($validated['accounts']) as $index => $row) {
                     $parentId = filled($row['parent_id'] ?? null) ? (int) $row['parent_id'] : null;
                     $isGroup = ! (bool) ($row['is_postable'] ?? false);
                     $accountType = $row['account_type'];
@@ -87,11 +92,21 @@ class AccountController extends Controller
                         $level = $parent ? ((int) $parent->level + 1) : 1;
                     }
 
+                    try {
+                        $accountCode = AccAccount::generateAccountCode($parentId, $accountType);
+                    } catch (InvalidArgumentException $e) {
+                        $msg = $e->getMessage();
+                        $field = str_contains($msg, 'account type') ? 'account_type' : 'parent_id';
+                        throw ValidationException::withMessages([
+                            "accounts.{$index}.{$field}" => $msg,
+                        ]);
+                    }
+
                     $account = AccAccount::query()->create([
                         'account_name' => $row['account_name'],
                         'parent_id' => $parentId,
                         'account_type' => $accountType,
-                        'account_code' => AccAccount::generateAccountCode($parentId, $accountType),
+                        'account_code' => $accountCode,
                         'normal_balance' => AccAccount::defaultNormalBalance($accountType),
                         'level' => $level,
                         'is_group' => $isGroup,
@@ -118,6 +133,8 @@ class AccountController extends Controller
                 : "{$created} accounts created successfully.";
 
             if ($wantsJson) {
+                notify()->success($message, 'Success');
+
                 return response()->json([
                     'message' => $message,
                     'redirect' => route('admin.accounting.accounts.index'),
@@ -127,10 +144,15 @@ class AccountController extends Controller
             notify()->success($message, 'Success');
 
             return redirect()->route('admin.accounting.accounts.index');
-        } catch (InvalidArgumentException $e) {
-            return $wantsJson
-                ? response()->json(['errors' => ['accounts' => [$e->getMessage()]]], 422)
-                : back()->withInput()->withErrors(['accounts' => $e->getMessage()]);
+        } catch (ValidationException $e) {
+            if ($wantsJson) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+
+            throw $e;
         } catch (Throwable $e) {
             Log::error('Failed to create chart accounts', ['message' => $e->getMessage()]);
 
