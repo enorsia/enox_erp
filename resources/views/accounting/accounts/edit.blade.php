@@ -13,11 +13,7 @@
             @csrf
             @method('PUT')
 
-            @include('accounting.accounts._form', [
-                'account' => $account,
-                'structureLocked' => $structureLocked,
-                'systemAccount' => $systemAccount,
-            ])
+            @include('accounting.accounts._form')
 
             <div class="flex items-center gap-3 mt-6 pt-5 border-t border-slate-200 dark:border-slate-700">
                 <button type="submit"

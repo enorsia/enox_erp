@@ -211,13 +211,19 @@ class AccountController extends Controller
 
         $account->load('parent:id,account_code,account_name');
 
-        return view('accounting.accounts.edit', array_merge(
-            $this->formLookups($account),
-            [
-                'account' => $account,
-                'structureLocked' => $account->hasPostedLines(),
-                'systemAccount' => $account->is_system,
-            ]
+        $parents = AccAccount::groupParentsForSelect($account);
+        $offices = AccOffice::getActiveOffices();
+        $accountTypeOptions = AccAccount::typeOptions();
+        $structureLocked = $account->hasPostedLines();
+        $systemAccount = $account->is_system;
+
+        return view('accounting.accounts.edit', compact(
+            'account',
+            'parents',
+            'offices',
+            'accountTypeOptions',
+            'structureLocked',
+            'systemAccount',
         ));
     }
 
@@ -351,16 +357,4 @@ class AccountController extends Controller
         );
     }
 
-    private function formLookups(?AccAccount $exclude = null): array
-    {
-        $parents = AccAccount::groupParentsForSelect($exclude);
-
-        $offices = AccOffice::query()
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('code')
-            ->get(['id', 'code', 'name']);
-
-        return compact('parents', 'offices');
-    }
 }
