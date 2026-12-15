@@ -9,15 +9,23 @@
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Vouchers</h1>
                 <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Draft and posted vouchers for all offices</p>
             </div>
-            @can('accounting.vouchers.create')
-                <a href="{{ route('admin.accounting.vouchers.create') }}"
-                    class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" d="M12 5v14M5 12h14" />
-                    </svg>
-                    Create voucher
-                </a>
-            @endcan
+            <div class="flex flex-wrap items-center gap-2">
+                @can('accounting.vouchers.types')
+                    <a href="{{ route('admin.accounting.vouchers.types') }}"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium transition-colors">
+                        Voucher types
+                    </a>
+                @endcan
+                @can('accounting.vouchers.create')
+                    <a href="{{ route('admin.accounting.vouchers.create') }}"
+                        class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                        </svg>
+                        Create voucher
+                    </a>
+                @endcan
+            </div>
         </div>
 
         <form method="GET" action="{{ route('admin.accounting.vouchers.index') }}">
@@ -57,7 +65,7 @@
             $tableTo = $vouchers->lastItem() ?? 0;
         @endphp
 
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
+        <div class="mb-3">
             <p class="text-[12px] text-slate-500 dark:text-slate-400 min-w-0">
                 @if ($resultsTotal > 0)
                     Showing {{ number_format($tableFrom) }} to {{ number_format($tableTo) }} of
@@ -66,9 +74,6 @@
                     No results
                 @endif
             </p>
-            @can('accounting.vouchers.types')
-                <a href="{{ route('admin.accounting.vouchers.types') }}" class="text-[12px] text-accent-600 hover:text-accent-700 font-medium">Voucher types</a>
-            @endcan
         </div>
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-x-auto">
