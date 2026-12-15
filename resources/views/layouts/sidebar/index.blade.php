@@ -351,6 +351,12 @@
                                         Voucher types
                                     </a>
                                 @endcan
+                                @can('accounting.journals.index')
+                                    <a href="{{ route('admin.accounting.journals.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/journals*') ? 'is-active' : '' }}">
+                                        Journals
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>

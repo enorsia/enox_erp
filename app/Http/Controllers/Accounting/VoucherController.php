@@ -454,6 +454,32 @@ class VoucherController extends Controller
         return view('accounting.vouchers.create.review', compact('voucher'));
     }
 
+    public function updateStatus(Request $request, AccVoucher $voucher): RedirectResponse
+    {
+        Gate::authorize('accounting.vouchers.create');
+
+        $to = $request->validate([
+            'status' => ['required', 'in:draft,submitted,approved,posted,rejected,cancelled'],
+        ])['status'];
+
+        try {
+            $this->voucherService->changeStatus($voucher, $to, (int) Auth::id());
+        } catch (InvalidArgumentException $e) {
+            notify()->error($e->getMessage(), 'Status');
+
+            return back();
+        }
+
+        $voucher->refresh();
+        $message = $to === 'posted'
+            ? 'Posted as '.$voucher->voucher_number.'. The journal is created.'
+            : 'Status updated to '.$to.'.';
+
+        notify()->success($message, 'Status');
+
+        return back();
+    }
+
     private function ensureDraft(AccVoucher $voucher): void
     {
         if ($voucher->status !== 'draft') {

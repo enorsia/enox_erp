@@ -31,6 +31,7 @@ return [
                 'financial_years' => 'Financial calendar',
                 'exchange_rates' => 'Exchange rates',
                 'vouchers' => 'Vouchers',
+                'journals' => 'Journals',
             ],
         ],
     ],
@@ -168,6 +169,10 @@ return [
             'vouchers' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'types', 'manage'],
+            ],
+            'journals' => [
+                'guard' => 'web',
+                'actions' => ['index'],
             ],
         ],
 
