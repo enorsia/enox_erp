@@ -89,15 +89,28 @@ class VoucherController extends Controller
         return redirect()->route('admin.accounting.vouchers.types', $query);
     }
 
-    public function index(): RedirectResponse|View
+    public function index(Request $request): View
     {
         Gate::authorize('accounting.vouchers.index');
 
-        if (Gate::allows('accounting.vouchers.create')) {
-            return redirect()->route('admin.accounting.vouchers.create');
-        }
+        $status = $request->string('status')->trim()->toString();
+        $officeId = $request->integer('office_id') ?: null;
 
-        return view('accounting.vouchers.index');
+        $vouchers = AccVoucher::query()
+            ->with(['office', 'voucherType', 'createdByUser'])
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($officeId, fn ($q) => $q->where('office_id', $officeId))
+            ->orderByDesc('voucher_date')
+            ->orderByDesc('id')
+            ->paginate($this->perPage)
+            ->withQueryString();
+
+        $offices = AccOffice::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'code']);
+
+        return view('accounting.vouchers.index', compact('vouchers', 'offices', 'status', 'officeId'));
     }
 
     /**
