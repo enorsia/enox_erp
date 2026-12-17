@@ -247,7 +247,7 @@ class VoucherController extends Controller
      * @param Request $request
      * @return View
     */
-    public function createForm(AccVoucher $voucher, Request $request): View
+    public function createForm(AccVoucher $voucher, Request $request)
     {
         Gate::authorize('accounting.vouchers.create');
         $this->ensureDraft($voucher);
@@ -287,6 +287,14 @@ class VoucherController extends Controller
             $getPostingAccount,
             false
         );
+
+        // foreach($postingAccounts as $acc){
+        //     echo '<pre>';
+        //     echo $acc->tree_path;
+        //     echo '</pre>';
+        // }
+
+        // return 0;
 
         $getBankAccount = AccAccount::query()
             ->where('is_group', false)

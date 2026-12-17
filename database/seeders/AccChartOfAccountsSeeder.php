@@ -18,6 +18,13 @@ class AccChartOfAccountsSeeder extends Seeder
 
     private const SKIP_SHEETS = ['Account Types', 'Source Mapping', 'Review Notes'];
 
+    /** @var array<string, string> account_name => system_key */
+    private const SYSTEM_KEYS_BY_ACCOUNT_NAME = [
+        'PKCL Payable - BD Expenses' => 'pkcl_bd_expenses_payable',
+        'PKCL Payable - CEO Credit Card' => 'pkcl_ceo_card_payable',
+        'PKCL Payable - UK Funding' => 'pkcl_loan_payable'
+    ];
+
     /** @var array<string, string> Sheet name => default account_type */
     private const SHEET_TYPES = [
         'Assets' => 'asset',
@@ -194,6 +201,8 @@ class AccChartOfAccountsSeeder extends Seeder
             }
 
             try {
+                $systemKey = self::SYSTEM_KEYS_BY_ACCOUNT_NAME[$accountName] ?? null;
+
                 $account = AccAccount::query()->create([
                     'account_code' => $accountCode,
                     'account_name' => $accountName,
@@ -207,6 +216,7 @@ class AccChartOfAccountsSeeder extends Seeder
                     'description' => $note !== '' ? $note : null,
                     'is_active' => true,
                     'is_system' => false,
+                    'system_key' => $systemKey,
                 ]);
             } catch (Throwable $e) {
                 $this->command?->warn("Row {$row} {$sheetName} «{$accountName}»: {$e->getMessage()}");

@@ -22,6 +22,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->text('description')->nullable();
             $table->boolean('is_system')->default(false);
+            $table->string('system_key', 80)->nullable()->unique();
             $table->timestamps();
 
             $table->index(['account_type', 'is_group']);

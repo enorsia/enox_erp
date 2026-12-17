@@ -30,6 +30,7 @@ class AccAccount extends BaseModel
         'is_active',
         'description',
         'is_system',
+        'system_key',
     ];
 
     protected function casts(): array
