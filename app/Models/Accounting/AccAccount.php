@@ -55,6 +55,13 @@ class AccAccount extends BaseModel
         'expense' => 'Expense',
     ];
 
+    public const SYSTEM_KEY_PKCL_BD_EXPENSES_PAYABLE = 'pkcl_bd_expenses_payable';
+
+    public static function bySystemKey(string $key): ?self
+    {
+        return static::query()->where('system_key', $key)->first();
+    }
+
     public const TYPE_ROOT_CODES = [
         'asset' => '100-000-000-000-000',
         'equity' => '200-000-000-000-000',

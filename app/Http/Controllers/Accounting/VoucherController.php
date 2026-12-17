@@ -272,16 +272,26 @@ class VoucherController extends Controller
         $officeId = (int) $office->id;
         $pickerColumns = ['id', 'account_code', 'account_name', 'parent_id'];
 
-        $getPostingAccount = AccAccount::query()
+        $journalPayableCounterAccount = null;
+        if ($voucherType->code === 'journal_payable') {
+            $journalPayableCounterAccount = AccAccount::bySystemKey(AccAccount::SYSTEM_KEY_PKCL_BD_EXPENSES_PAYABLE);
+        }
+
+        $postingAccountQuery = AccAccount::query()
             ->where('is_group', false)
             ->where('is_active', true)
             ->whereNull('cash_bank_type')
             ->where(function ($q) use ($officeId) {
                 $q->whereNull('office_id')->orWhere('office_id', $officeId);
-            })
+            });
+
+        if ($journalPayableCounterAccount) {
+            $postingAccountQuery->where('id', '!=', $journalPayableCounterAccount->id);
+        }
+
+        $getPostingAccount = $postingAccountQuery
             ->orderBy('account_code')
             ->get($pickerColumns);
-
 
         $postingAccounts = AccAccount::treeBuilder(
             $getPostingAccount,
@@ -319,6 +329,7 @@ class VoucherController extends Controller
             'wizardStep',
             'postingAccounts',
             'bankAccounts',
+            'journalPayableCounterAccount',
         ));
     }
 

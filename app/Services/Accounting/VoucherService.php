@@ -276,6 +276,9 @@ class VoucherService
 
     private function syncUserLines(AccVoucher $voucher, array $lines, string $rate): void
     {
+        $voucher->loadMissing('voucherType');
+        $journalPayable = $voucher->voucherType?->code === 'journal_payable';
+
         $voucher->lines()->where('is_system_generated', false)->delete();
 
         $lineNumber = 1;
@@ -285,8 +288,13 @@ class VoucherService
                 continue;
             }
 
-            $debit = $this->amount($row['debit_amount'] ?? null);
-            $credit = $this->amount($row['credit_amount'] ?? null);
+            if ($journalPayable) {
+                $debit = $this->amount($row['debit_amount'] ?? $row['amount'] ?? null);
+                $credit = '0.0000';
+            } else {
+                $debit = $this->amount($row['debit_amount'] ?? null);
+                $credit = $this->amount($row['credit_amount'] ?? null);
+            }
             if ($debit <= 0 && $credit <= 0) {
                 continue;
             }
@@ -315,6 +323,10 @@ class VoucherService
         $group = $type->group_code;
 
         if ($group === 'journal') {
+            if ($type->code === 'journal_payable') {
+                $this->regenerateJournalPayableCreditLine($voucher, $rate);
+            }
+
             return;
         }
 
@@ -394,6 +406,38 @@ class VoucherService
                 'is_system_generated' => true,
             ]);
         }
+    }
+
+    private function regenerateJournalPayableCreditLine(AccVoucher $voucher, string $rate): void
+    {
+        $payable = AccAccount::bySystemKey(AccAccount::SYSTEM_KEY_PKCL_BD_EXPENSES_PAYABLE);
+        if (! $payable) {
+            throw new InvalidArgumentException('System account PKCL Payable - BD Expenses is missing. Re-seed the chart of accounts.');
+        }
+
+        $userLines = $voucher->lines()->where('is_system_generated', false)->get();
+        $totalDebit = '0.0000';
+        foreach ($userLines as $line) {
+            $totalDebit = bcadd($totalDebit, $this->money($line->debit_amount), 4);
+        }
+
+        if (bccomp($totalDebit, '0', 4) !== 1) {
+            return;
+        }
+
+        $lineNumber = (int) ($userLines->max('line_number') ?? 0) + 1;
+
+        AccVoucherLine::query()->create([
+            'voucher_id' => $voucher->id,
+            'line_number' => $lineNumber,
+            'account_id' => $payable->id,
+            'description' => null,
+            'debit_amount' => 0,
+            'credit_amount' => $totalDebit,
+            'debit_base_amount' => 0,
+            'credit_base_amount' => $this->toBase($totalDebit, $rate),
+            'is_system_generated' => true,
+        ]);
     }
 
     private function amount(mixed $value): string
