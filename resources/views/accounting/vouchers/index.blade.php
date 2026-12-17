@@ -3,42 +3,7 @@
 @section('title', 'Vouchers')
 
 @section('content')
-    <div id="accounting-vouchers-index-page" class="p-5 lg:p-6"
-        x-data="{
-            statusOpen: false,
-            statusUrl: '',
-            statusTitle: '',
-            statusType: '',
-            statusCurrent: '',
-            statusBadge: 'badge-blue',
-            statusHint: '',
-            statusActions: [],
-            statusLogs: [],
-            statusReason: '',
-            reasonError: '',
-            openStatus(payload) {
-                this.statusUrl = payload.url;
-                this.statusTitle = payload.title;
-                this.statusType = payload.type;
-                this.statusCurrent = payload.current;
-                this.statusBadge = payload.badge;
-                this.statusHint = payload.hint;
-                this.statusActions = payload.actions;
-                this.statusLogs = payload.logs || [];
-                this.statusReason = '';
-                this.reasonError = '';
-                this.statusOpen = true;
-            },
-            needsReason() {
-                return this.statusActions.some((action) => action.needs_reason);
-            },
-            submitStatus(event, action) {
-                if (action.needs_reason && this.statusReason.trim() === '') {
-                    event.preventDefault();
-                    this.reasonError = 'A reason is required.';
-                }
-            }
-        }">
+    <div id="accounting-vouchers-index-page" class="p-5 lg:p-6">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Vouchers</h1>
@@ -165,11 +130,8 @@
                                 {{ $voucher->createdByUser->name ?? '—' }}
                             </td>
                             <td class="px-4 py-3 align-middle text-center">
-                                @php
-                                    $statusChoices = $voucher->statusChoices();
-                                @endphp
                                 @can('accounting.vouchers.create')
-                                    @if ($voucher->status === 'draft' || $statusChoices !== [])
+                                    @if ($voucher->status === 'draft' || $voucher->statusChoices() !== [] || in_array($voucher->status, ['posted', 'cancelled'], true))
                                         <div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                                             @if ($voucher->status === 'draft')
                                                 <a href="{{ route('admin.accounting.vouchers.create.form', $voucher) }}"
@@ -177,34 +139,12 @@
                                                     title="Continue editing">
                                                     Edit
                                                 </a>
-                                                <a href="{{ route('admin.accounting.vouchers.create.form.review', $voucher) }}"
-                                                    class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100 font-medium"
-                                                    title="Review draft">
-                                                    Review
-                                                </a>
                                             @endif
-                                            @if ($statusChoices !== [])
-                                                <button type="button"
-                                                    @click="openStatus({{ \Illuminate\Support\Js::from([
-                                                        'url' => route('admin.accounting.vouchers.status', $voucher),
-                                                        'title' => $voucher->voucher_number ?: 'Draft #'.$voucher->id,
-                                                        'type' => $voucher->voucherType->name,
-                                                        'current' => $voucher->status,
-                                                        'badge' => $statusBadge,
-                                                        'hint' => $voucher->statusHint(),
-                                                        'actions' => $statusChoices,
-                                                        'logs' => $voucher->statusLogs->map(fn ($log) => [
-                                                            'from' => $log->from_status,
-                                                            'to' => $log->to_status,
-                                                            'reason' => $log->reason,
-                                                            'by' => $log->changedBy->name ?? '—',
-                                                            'at' => $log->created_at,
-                                                        ])->values(),
-                                                    ]) }})"
-                                                    class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium">
-                                                    Update status
-                                                </button>
-                                            @endif
+                                            <a href="{{ route('admin.accounting.vouchers.create.form.review', $voucher) }}"
+                                                class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg {{ $voucher->status === 'draft' ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100' : 'border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700' }} font-medium"
+                                                title="Review voucher and workflow actions">
+                                                Review
+                                            </a>
                                         </div>
                                     @else
                                         <span class="text-[11px] text-slate-400">—</span>
@@ -233,78 +173,5 @@
                 @include('layouts.pagination', ['paginator' => $vouchers, 'showSummary' => false])
             </div>
         @endif
-
-        <div x-show="statusOpen" x-cloak @keydown.escape.window="statusOpen = false"
-            class="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Update status">
-            <div class="absolute inset-0 bg-slate-900/40" @click="statusOpen = false"></div>
-            <div class="relative w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl">
-                <div class="flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b border-slate-100 dark:border-slate-700">
-                    <div class="min-w-0">
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Update status</h2>
-                        <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                            <span class="font-medium text-slate-700 dark:text-slate-200" x-text="statusTitle"></span>
-                            <span class="text-slate-300 dark:text-slate-600"> · </span>
-                            <span x-text="statusType"></span>
-                        </p>
-                    </div>
-                    <button type="button" @click="statusOpen = false"
-                        class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700"
-                        aria-label="Close">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="px-5 py-4">
-                    <div class="flex items-center justify-between gap-3 mb-3">
-                        <span class="text-[12px] uppercase tracking-wide text-slate-400 font-semibold">Current status</span>
-                        <span class="badge-custom text-[10px] capitalize" :class="statusBadge" x-text="statusCurrent"></span>
-                    </div>
-                    <p class="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300" x-text="statusHint"></p>
-                    <div x-show="statusLogs.length" x-cloak class="mt-4 space-y-2">
-                        <p class="text-[12px] uppercase tracking-wide text-slate-400 font-semibold">Earlier remarks</p>
-                        <template x-for="(log, index) in statusLogs" :key="index">
-                            <div class="rounded-lg border border-slate-200 dark:border-slate-600 px-3 py-2">
-                                <p class="text-[12px] text-slate-500 dark:text-slate-400">
-                                    <span class="capitalize" x-text="log.from"></span>
-                                    <span> → </span>
-                                    <span class="capitalize" x-text="log.to"></span>
-                                    <span> · </span>
-                                    <span x-text="log.by"></span>
-                                    <span> · </span>
-                                    <span x-text="log.at"></span>
-                                </p>
-                                <p class="text-[13px] text-slate-700 dark:text-slate-200 mt-1" x-show="log.reason" x-text="log.reason"></p>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-                <form method="POST" :action="statusUrl" class="border-t border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 rounded-b-2xl">
-                    @csrf
-                    <div x-show="needsReason()" x-cloak class="px-5 pt-4">
-                        <label for="voucher-status-reason" class="block text-[12px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Reason</label>
-                        <textarea id="voucher-status-reason" name="reason" x-model="statusReason" rows="3" maxlength="2000"
-                            class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-[13px] text-slate-800 dark:text-slate-100"
-                            placeholder="Required for reject and cancel"></textarea>
-                        <p class="mt-1 text-[12px] text-red-600" x-show="reasonError" x-text="reasonError"></p>
-                    </div>
-                    <div class="flex items-center justify-end gap-2 px-5 py-4">
-                        <template x-for="action in statusActions" :key="action.status">
-                            <button type="submit" name="status" :value="action.status"
-                                @click="submitStatus($event, action)"
-                                class="inline-flex items-center justify-center px-4 h-9 text-[13px] rounded-lg font-semibold transition-colors"
-                                :title="action.direction"
-                                :class="action.tone === 'danger'
-                                    ? 'border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/20'
-                                    : (action.tone === 'primary'
-                                        ? 'bg-accent-400 hover:bg-accent-600 text-white'
-                                        : 'border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700')">
-                                <span x-text="action.label"></span>
-                            </button>
-                        </template>
-                    </div>
-                </form>
-            </div>
-        </div>
     </div>
 @endsection

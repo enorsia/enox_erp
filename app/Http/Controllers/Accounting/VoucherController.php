@@ -435,11 +435,9 @@ class VoucherController extends Controller
      * Display the draft voucher review page before final submission (Step 4).
      *
      * - Authorize the user using the accounting.vouchers.create permission.
-     * - Ensure the voucher is still in draft status.
      * - Load the voucher's office, voucher type, transaction lines with accounts, and attachments.
-     * - Retrieve the latest saved voucher data from the database for review.
-     * - Pass the complete voucher information to the review page.
-     * - Allow the user to verify voucher details before final submission.
+     * - Pass the complete voucher information to the review page for read-only display.
+     * - Workflow actions (submit, approve, post, etc.) are handled on the same page via updateStatus.
      *
      * @param AccVoucher $voucher
      * @return View
@@ -447,9 +445,8 @@ class VoucherController extends Controller
     public function createFormReview(AccVoucher $voucher): View
     {
         Gate::authorize('accounting.vouchers.create');
-        $this->ensureDraft($voucher);
 
-        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments', 'statusLogs.changedBy']);
+        $voucher->load(['office', 'voucherType', 'lines.account', 'attachments', 'statusLogs.changedBy', 'createdByUser']);
 
         return view('accounting.vouchers.create.review', compact('voucher'));
     }
