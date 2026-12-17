@@ -52,4 +52,14 @@ class AccJournalLine extends BaseModel
     {
         return $this->belongsTo(AccOffice::class, 'office_id');
     }
+
+    protected static function booted(): void
+    {
+        static::updating(function () {
+            throw new \RuntimeException('Journal lines are immutable.');
+        });
+        static::deleting(function () {
+            throw new \RuntimeException('Journal lines are immutable.');
+        });
+    }
 }

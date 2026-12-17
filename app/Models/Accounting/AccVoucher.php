@@ -112,6 +112,11 @@ class AccVoucher extends BaseModel
         return $this->hasMany(AccVoucherAttachment::class, 'voucher_id');
     }
 
+    public function statusLogs()
+    {
+        return $this->hasMany(AccVoucherStatusLog::class, 'voucher_id')->orderBy('id');
+    }
+
     public function createdByUser()
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -130,5 +135,96 @@ class AccVoucher extends BaseModel
     public function postedByUser()
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    /** One-line direction for the status popup. */
+    public function statusHint(): string
+    {
+        return match ($this->status) {
+            'draft' => 'Submit this draft for approval, or cancel it. Nothing is written to the journal yet.',
+            'submitted' => 'Approve, reject, or cancel. Posting happens only after approval.',
+            'approved' => 'Post this voucher to the journal, or cancel it. Posting assigns the number and locks the voucher.',
+            'rejected' => 'Correct it and submit again: return to draft, then submit. Earlier reject remarks stay on this voucher. Cancel needs a reason and cannot be submitted again.',
+            default => '',
+        };
+    }
+
+    /**
+     * Next statuses allowed from the current one.
+     *
+     * @return list<array{status: string, label: string, tone: string, direction: string}>
+     */
+    public function statusChoices(): array
+    {
+        return match ($this->status) {
+            'draft' => [
+                [
+                    'status' => 'cancelled',
+                    'label' => 'Cancel',
+                    'tone' => 'danger',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
+                ],
+                [
+                    'status' => 'submitted',
+                    'label' => 'Submit',
+                    'tone' => 'primary',
+                    'direction' => 'Send this draft for approval.',
+                ],
+            ],
+            'submitted' => [
+                [
+                    'status' => 'rejected',
+                    'label' => 'Reject',
+                    'tone' => 'danger',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. Return it to draft later and submit again. This remark is kept.',
+                ],
+                [
+                    'status' => 'cancelled',
+                    'label' => 'Cancel',
+                    'tone' => 'neutral',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
+                ],
+                [
+                    'status' => 'approved',
+                    'label' => 'Approve',
+                    'tone' => 'primary',
+                    'direction' => 'Approve this voucher. The next step is posting.',
+                ],
+            ],
+            'approved' => [
+                [
+                    'status' => 'cancelled',
+                    'label' => 'Cancel',
+                    'tone' => 'danger',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
+                ],
+                [
+                    'status' => 'posted',
+                    'label' => 'Post',
+                    'tone' => 'primary',
+                    'direction' => 'Copy the lines into the journal and lock this voucher.',
+                ],
+            ],
+            'rejected' => [
+                [
+                    'status' => 'cancelled',
+                    'label' => 'Cancel',
+                    'tone' => 'danger',
+                    'needs_reason' => true,
+                    'direction' => 'A reason is required. A cancelled voucher cannot be submitted again.',
+                ],
+                [
+                    'status' => 'draft',
+                    'label' => 'Return to draft',
+                    'tone' => 'primary',
+                    'direction' => 'Send it back to draft so it can be edited.',
+                ],
+            ],
+            default => [],
+        };
     }
 }

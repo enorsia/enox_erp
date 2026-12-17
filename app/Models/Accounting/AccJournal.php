@@ -82,4 +82,14 @@ class AccJournal extends BaseModel
     {
         return $this->belongsTo(User::class, 'posted_by');
     }
+
+    protected static function booted(): void
+    {
+        static::updating(function () {
+            throw new \RuntimeException('Journals are immutable.');
+        });
+        static::deleting(function () {
+            throw new \RuntimeException('Journals are immutable.');
+        });
+    }
 }
