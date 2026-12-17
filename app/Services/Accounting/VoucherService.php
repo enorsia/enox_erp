@@ -34,6 +34,7 @@ class VoucherService
     {
         $office = AccOffice::query()->findOrFail($officeId);
         $type = AccVoucherType::query()->where('is_active', true)->findOrFail($typeId);
+        $this->assertOfficeAllowsVoucherType($office, $type);
 
         $date = now()->toDateString();
         $period = AccFiscalPeriod::findForDate($date);
@@ -62,6 +63,7 @@ class VoucherService
     {
         $office = AccOffice::query()->findOrFail($officeId);
         $type = AccVoucherType::query()->where('is_active', true)->findOrFail($typeId);
+        $this->assertOfficeAllowsVoucherType($office, $type);
 
         $date = $voucher->voucher_date?->toDateString() ?? now()->toDateString();
         $period = AccFiscalPeriod::findForDate($date);
@@ -230,6 +232,24 @@ class VoucherService
     | Methods used internally within this service class.
     | Keep reusable helper and supporting methods here.
     */
+
+    private function assertOfficeAllowsVoucherType(AccOffice $office, AccVoucherType $type): void
+    {
+        $country = strtoupper((string) $office->country_code);
+        $group = $type->group_code;
+
+        if ($country === 'BD' && $group !== 'journal') {
+            throw new InvalidArgumentException(
+                'The BD office can only use journal vouchers (e.g. Journal Payables). Choose a journal type.'
+            );
+        }
+
+        if ($country === 'GB' && $group !== 'bank') {
+            throw new InvalidArgumentException(
+                'The UK office can only use bank vouchers (Bank Payment or Bank Receipt). Choose a bank type.'
+            );
+        }
+    }
 
     private function logStatusChange(AccVoucher $voucher, string $from, string $to, ?string $reason, int $userId): void
     {
