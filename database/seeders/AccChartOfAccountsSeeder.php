@@ -22,14 +22,14 @@ class AccChartOfAccountsSeeder extends Seeder
     private const SYSTEM_KEYS_BY_ACCOUNT_NAME = [
         'PKCL Payable - BD Expenses' => 'pkcl_bd_expenses_payable',
         'PKCL Payable - CEO Credit Card' => 'pkcl_ceo_card_payable',
-        'PKCL Payable - UK Funding' => 'pkcl_loan_payable'
+        'PKCL Payable - UK Funding' => 'pkcl_loan_payable',
+        'PKCL Loan Receivable' => 'pkcl_loan_receivable',
     ];
 
     /** @var array<string, string> Sheet name => default account_type */
     private const SHEET_TYPES = [
         'Assets' => 'asset',
         'Liabilities' => 'liability',
-        'Equity' => 'equity',
         'Income' => 'income',
         'Expenses' => 'expense',
     ];
@@ -77,11 +77,20 @@ class AccChartOfAccountsSeeder extends Seeder
 
             $this->nodeIds = [];
 
-            foreach (self::SHEET_TYPES as $sheetName => $accountType) {
+            foreach ($book->getSheetNames() as $sheetName) {
+                if (in_array($sheetName, self::SKIP_SHEETS, true)) {
+                    continue;
+                }
+
+                $accountType = self::SHEET_TYPES[$sheetName] ?? null;
+                if ($accountType === null) {
+                    $this->command?->warn("Skipping unmapped sheet: {$sheetName}");
+
+                    continue;
+                }
+
                 $sheet = $book->getSheetByName($sheetName);
                 if (! $sheet) {
-                    $this->command?->warn("Sheet missing: {$sheetName}");
-
                     continue;
                 }
 
