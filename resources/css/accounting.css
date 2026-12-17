@@ -110,3 +110,386 @@
 .coa-create-table tbody td:nth-child(3) .ts-dropdown .ts-dropdown-content {
     max-height: min(28rem, 62vh) !important;
 }
+
+/* General ledger — screen */
+#accounting-general-ledger .gl-filter-toolbar {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#accounting-general-ledger .gl-quick-ranges {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    #accounting-general-ledger .gl-filter-row-2 {
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+
+    #accounting-general-ledger .gl-filter-toolbar {
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+    }
+}
+
+@media (min-width: 1280px) {
+    #accounting-general-ledger .gl-filter-fields-actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.5rem;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    #accounting-general-ledger .gl-filter-fields-actions .gl-filter-row-2,
+    #accounting-general-ledger .gl-filter-fields-actions .gl-filter-row-3 {
+        display: contents;
+    }
+
+    #accounting-general-ledger .gl-filter-toolbar-spacer {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0.5rem;
+        height: 0;
+        align-self: center;
+    }
+
+    #accounting-general-ledger .gl-quick-ranges {
+        flex: 0 1 auto;
+    }
+}
+
+#accounting-general-ledger .gl-filter-toolbar-spacer {
+    display: none;
+}
+
+/* Stepped wrap (wide → narrow tablet): voucher → To → From */
+@media (max-width: 899px) and (min-width: 640px) {
+    #accounting-general-ledger .gl-filter-row-2 > label:nth-child(3) {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+@media (max-width: 839px) and (min-width: 640px) {
+    #accounting-general-ledger .gl-filter-row-2 > label:nth-child(2) {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+@media (max-width: 779px) and (min-width: 640px) {
+    #accounting-general-ledger .gl-filter-row-2 > label:nth-child(1) {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+#accounting-general-ledger .gl-quick-range {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#accounting-general-ledger .gl-fiscal-period {
+    max-width: min(100%, 9.5rem);
+}
+
+@media (max-width: 639px) {
+    #accounting-general-ledger .gl-filter-row-1 {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #accounting-general-ledger .gl-filter-row-1 > label:first-child {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    #accounting-general-ledger .gl-filter-row-2 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    @media (min-width: 420px) {
+        #accounting-general-ledger .gl-filter-row-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        #accounting-general-ledger .gl-filter-row-2 > label:nth-child(3) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    #accounting-general-ledger .gl-filter-row-2 > label {
+        width: 100% !important;
+    }
+
+    #accounting-general-ledger .gl-filter-fields-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+    }
+
+    #accounting-general-ledger .gl-fiscal-period,
+    #accounting-general-ledger .gl-filter-currency {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    #accounting-general-ledger .gl-filter-toolbar {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 0.5rem;
+        align-items: stretch;
+    }
+
+    #accounting-general-ledger .gl-filter-primary-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    #accounting-general-ledger .gl-filter-primary-actions > button,
+    #accounting-general-ledger .gl-filter-primary-actions > a {
+        width: 100%;
+        min-height: 2.5rem;
+    }
+
+    #accounting-general-ledger .gl-quick-ranges {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+        gap: 0.5rem;
+    }
+
+    #accounting-general-ledger .gl-quick-range {
+        width: 100%;
+        min-height: 2.5rem;
+        white-space: nowrap;
+    }
+
+    #accounting-general-ledger .gl-filters .ts-wrapper {
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    #accounting-general-ledger .gl-filters .ts-wrapper .ts-control {
+        max-width: 100%;
+    }
+
+    #accounting-general-ledger .gl-filters .ts-wrapper.multi .ts-control {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 0.25rem;
+        min-height: 2.5rem;
+    }
+
+    #accounting-general-ledger .gl-date-input {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+}
+
+#accounting-general-ledger .gl-fiscal-period .ts-wrapper.single .ts-control {
+    max-width: 100%;
+}
+
+#accounting-general-ledger .gl-fiscal-period .ts-wrapper.single .ts-control > .item,
+#accounting-general-ledger .gl-fiscal-period .ts-wrapper.single .ts-control > input {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+#accounting-general-ledger .gl-table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.dark #accounting-general-ledger .gl-table-wrap {
+    scrollbar-color: #475569 #1e293b;
+}
+
+#accounting-general-ledger .gl-table-head {
+    box-shadow: inset 0 -1px 0 0 #e2e8f0;
+}
+
+.dark #accounting-general-ledger .gl-table-head {
+    box-shadow: inset 0 -1px 0 0 #475569;
+}
+
+.dark #accounting-general-ledger .gl-summary-row {
+    background-color: rgb(51 65 85 / 0.32) !important;
+}
+
+.dark #accounting-general-ledger .ts-wrapper.multi .ts-control .item {
+    background: rgb(15 110 86 / 0.32) !important;
+    color: #d1fae5 !important;
+    border: 1px solid rgb(29 158 117 / 0.45) !important;
+}
+
+.dark #accounting-general-ledger .ts-wrapper.multi .item .remove {
+    color: #cbd5e1 !important;
+    border-left-color: rgb(100 116 139 / 0.75) !important;
+}
+
+#accounting-general-ledger nav[role="navigation"] span.inline-flex.shadow-sm.rounded-md {
+    border-color: #e2e8f0;
+    background: #fff;
+}
+
+.dark #accounting-general-ledger nav[role="navigation"] span.inline-flex.shadow-sm.rounded-md {
+    border-color: #334155 !important;
+    background: #1e293b !important;
+}
+
+#accounting-general-ledger .gl-print-report-header {
+    display: none;
+}
+
+#accounting-general-ledger[data-gl-print] {
+    padding-top: 1rem;
+}
+
+/* GL print/PDF tab: light preview even if the app is in dark mode */
+html.dark:has(#accounting-general-ledger[data-gl-print]) body {
+    background-color: #f1f5f9 !important;
+    color: #1e293b !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-sheet {
+    background-color: #fff !important;
+    border-color: #e2e8f0 !important;
+    color: #334155 !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-print-report-header,
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-print-report-header h2,
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-print-report-header dd {
+    color: #1e293b !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-print-report-header dt {
+    color: #64748b !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-table-head {
+    background-color: #fff !important;
+    box-shadow: inset 0 -1px 0 0 #e2e8f0 !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger .gl-summary-row {
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger tbody tr {
+    border-color: #f1f5f9 !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger th,
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger td {
+    color: #334155 !important;
+}
+
+html.dark:has(#accounting-general-ledger[data-gl-print]) #accounting-general-ledger a {
+    color: #0d9488 !important;
+}
+
+/* General ledger — print */
+@media print {
+    #accounting-general-ledger .gl-print-report-header {
+        display: block !important;
+        color: #1e293b !important;
+    }
+
+    #accounting-general-ledger[data-gl-print] {
+        padding: 0 !important;
+        color: #1e293b !important;
+    }
+
+    #accounting-general-ledger[data-gl-print] .gl-sheet,
+    #accounting-general-ledger .gl-sheet {
+        background: #fff !important;
+        border-color: #e2e8f0 !important;
+        color: #334155 !important;
+    }
+
+    #accounting-general-ledger .gl-table-head {
+        background: #fff !important;
+        box-shadow: inset 0 -1px 0 0 #e2e8f0 !important;
+    }
+
+    #accounting-general-ledger .gl-summary-row {
+        background: #f8fafc !important;
+        color: #475569 !important;
+    }
+
+    #accounting-general-ledger th,
+    #accounting-general-ledger td,
+    #accounting-general-ledger h3,
+    #accounting-general-ledger .gl-print-report-header dd {
+        color: #334155 !important;
+    }
+
+    #accounting-general-ledger .gl-print-report-header dt,
+    #accounting-general-ledger .text-slate-400 {
+        color: #64748b !important;
+    }
+
+    #accounting-general-ledger tbody tr {
+        border-color: #e2e8f0 !important;
+    }
+
+    #accounting-general-ledger a {
+        color: #0f766e !important;
+    }
+    body:has(#accounting-general-ledger) #sidebar,
+    body:has(#accounting-general-ledger) header,
+    body:has(#accounting-general-ledger) #sidebarBackdrop,
+    body:has(#accounting-general-ledger) #accounting-general-ledger .no-print {
+        display: none !important;
+    }
+
+    body:has(#accounting-general-ledger) html,
+    body:has(#accounting-general-ledger) body,
+    body:has(#accounting-general-ledger) body > div,
+    body:has(#accounting-general-ledger) main {
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    #accounting-general-ledger .gl-sheet {
+        box-shadow: none !important;
+    }
+
+    #accounting-general-ledger .gl-sheet tr,
+    #accounting-general-ledger .gl-sheet thead {
+        break-inside: avoid;
+    }
+
+    #accounting-general-ledger .gl-sheet a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}

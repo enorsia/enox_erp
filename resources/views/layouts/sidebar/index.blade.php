@@ -356,6 +356,10 @@
                                         class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/journals*') ? 'is-active' : '' }}">
                                         Journals
                                     </a>
+                                    <a href="{{ route('admin.accounting.journals.ledger') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/general-ledger') ? 'is-active' : '' }}">
+                                        General ledger
+                                    </a>
                                 @endcan
                             </div>
                         </div>

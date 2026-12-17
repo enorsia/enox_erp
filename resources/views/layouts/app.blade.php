@@ -20,6 +20,9 @@
             }
         })();
     </script>
+    @if (! empty($forceLightMode))
+        <script>document.documentElement.classList.remove('dark');</script>
+    @endif
 
     <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}">
 

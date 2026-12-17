@@ -30,6 +30,7 @@ use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\Accounting\AccountController;
 use App\Http\Controllers\Accounting\ExchangeRateController;
 use App\Http\Controllers\Accounting\FinancialYearController;
+use App\Http\Controllers\Accounting\GeneralLedgerController;
 use App\Http\Controllers\Accounting\JournalController;
 use App\Http\Controllers\Accounting\OfficeController;
 use App\Http\Controllers\Accounting\VoucherController;
@@ -196,5 +197,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         });
         Route::get('journals', [JournalController::class, 'index'])->name('journals.index');
         Route::get('journals/{journal}', [JournalController::class, 'show'])->name('journals.show');
+        Route::get('general-ledger', [GeneralLedgerController::class, 'index'])->name('journals.ledger');
     });
 });
