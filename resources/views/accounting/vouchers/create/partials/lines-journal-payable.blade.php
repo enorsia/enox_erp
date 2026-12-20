@@ -34,9 +34,9 @@
                     </div>
                     <div>
                         <label class="f-label text-[12px] mb-1.5">Amount</label>
-                        <input type="number" step="0.01" min="0" name="lines[{{ $index }}][debit_amount]"
+                        <input type="number" step="0.01" min="0" name="lines[{{ $index }}][amount]"
                             class="f-input text-right font-mono"
-                            value="{{ old("lines.{$index}.debit_amount", (float) ($line->debit_amount ?? 0) > 0 ? $line->debit_amount : '') }}" />
+                            value="{{ old("lines.{$index}.amount", (float) ($line->debit_amount ?? 0) > 0 ? $line->debit_amount : '') }}" />
                     </div>
                 </div>
                 @include('accounting.vouchers.create.partials.line-description-field', [

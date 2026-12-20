@@ -299,7 +299,11 @@ class VoucherService
     private function syncUserLines(AccVoucher $voucher, array $lines, string $rate): void
     {
         $voucher->loadMissing('voucherType');
-        $journalPayable = $voucher->voucherType?->code === 'journal_payable';
+        $typeCode = (string) ($voucher->voucherType?->code ?? '');
+
+        if (in_array($typeCode, ['bank_payment', 'bank_receipt', 'cash_payment', 'cash_receipt'], true)) {
+            $lines = array_slice($lines, 0, 1);
+        }
 
         $voucher->lines()->where('is_system_generated', false)->delete();
 
@@ -310,9 +314,13 @@ class VoucherService
                 continue;
             }
 
-            if ($journalPayable) {
-                $debit = $this->amount($row['debit_amount'] ?? $row['amount'] ?? null);
+            $rawAmount = $row['amount'] ?? null;
+            if ($typeCode === 'journal_payable' || $typeCode === 'bank_payment' || $typeCode === 'cash_payment') {
+                $debit = $this->amount($rawAmount ?? $row['debit_amount'] ?? null);
                 $credit = '0.0000';
+            } elseif ($typeCode === 'bank_receipt' || $typeCode === 'cash_receipt') {
+                $credit = $this->amount($rawAmount ?? $row['credit_amount'] ?? null);
+                $debit = '0.0000';
             } else {
                 $debit = $this->amount($row['debit_amount'] ?? null);
                 $credit = $this->amount($row['credit_amount'] ?? null);

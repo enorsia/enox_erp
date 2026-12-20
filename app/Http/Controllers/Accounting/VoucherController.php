@@ -365,6 +365,7 @@ class VoucherController extends Controller
             'lines' => ['nullable', 'array'],
             'lines.*.account_id' => ['nullable', 'integer', 'exists:acc_accounts,id'],
             'lines.*.description' => ['nullable', 'string'],
+            'lines.*.amount' => ['nullable', 'numeric', 'min:0'],
             'lines.*.debit_amount' => ['nullable', 'numeric', 'min:0'],
             'lines.*.credit_amount' => ['nullable', 'numeric', 'min:0'],
         ];
