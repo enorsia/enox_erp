@@ -110,3 +110,107 @@
 .coa-create-table tbody td:nth-child(3) .ts-dropdown .ts-dropdown-content {
     max-height: min(28rem, 62vh) !important;
 }
+
+/* Voucher create launcher — office & type picker (single border when selected) */
+.voucher-launcher-choice {
+    position: relative;
+    box-shadow: none;
+}
+
+.voucher-launcher-choice--office:has(:checked) {
+    border-color: var(--color-accent-500, #1d9e75);
+    background: #ecfdf5;
+}
+
+.dark .voucher-launcher-choice--office:has(:checked) {
+    border-color: var(--color-accent-400, #2eb88a);
+    background: rgba(29, 158, 117, 0.12);
+}
+
+.voucher-launcher-choice__check {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 9999px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: transparent;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.dark .voucher-launcher-choice__check {
+    border-color: #475569;
+    background: #1e293b;
+}
+
+.voucher-launcher-choice:has(:checked) .voucher-launcher-choice__check {
+    border-color: var(--color-accent-500, #1d9e75);
+    background: var(--color-accent-500, #1d9e75);
+    color: #fff;
+}
+
+.voucher-launcher-choice:has(:checked) .voucher-launcher-choice__label {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.dark .voucher-launcher-choice:has(:checked) .voucher-launcher-choice__label {
+    color: #f1f5f9;
+}
+
+.voucher-launcher-offices:has(input[name='office_id']:checked) .voucher-launcher-choice:not(:has(:checked)),
+.voucher-launcher-types:has(input[name='voucher_type_id']:checked) .voucher-launcher-choice:not(:has(:checked)) {
+    opacity: 0.5;
+}
+
+.voucher-launcher-offices:has(input[name='office_id']:checked) .voucher-launcher-choice:not(:has(:checked)):hover,
+.voucher-launcher-types:has(input[name='voucher_type_id']:checked) .voucher-launcher-choice:not(:has(:checked)):hover {
+    opacity: 0.72;
+}
+
+.voucher-launcher-summary {
+    border-radius: 0.75rem;
+    border: 1px solid #c5e8dc;
+    background: linear-gradient(180deg, #f0fdf7 0%, #e8f8f1 100%);
+    padding: 0.65rem 0.85rem;
+}
+
+.dark .voucher-launcher-summary {
+    border-color: rgba(29, 158, 117, 0.35);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 43, 34, 0.5) 100%);
+}
+
+.voucher-launcher-summary__eyebrow {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.dark .voucher-launcher-summary__eyebrow {
+    color: #94a3b8;
+}
+
+.voucher-launcher-summary__value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f6e56;
+}
+
+.dark .voucher-launcher-summary__value {
+    color: #5dcaa5;
+}
+
+.voucher-launcher-summary--waiting {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.dark .voucher-launcher-summary--waiting {
+    border-color: #334155;
+    background: rgba(15, 23, 42, 0.6);
+}
