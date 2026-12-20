@@ -301,10 +301,6 @@ class VoucherService
         $voucher->loadMissing('voucherType');
         $typeCode = (string) ($voucher->voucherType?->code ?? '');
 
-        if (in_array($typeCode, ['bank_payment', 'bank_receipt', 'cash_payment', 'cash_receipt'], true)) {
-            $lines = array_slice($lines, 0, 1);
-        }
-
         $voucher->lines()->where('is_system_generated', false)->delete();
 
         $lineNumber = 1;
@@ -329,7 +325,7 @@ class VoucherService
                 continue;
             }
 
-            $description = Str::limit(strip_tags($row['description'] ?? ''), 255, '');
+            $description = Str::limit(trim(strip_tags((string) ($row['description'] ?? ''))), 255, '');
 
             AccVoucherLine::query()->create([
                 'voucher_id' => $voucher->id,
