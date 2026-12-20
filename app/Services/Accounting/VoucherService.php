@@ -125,6 +125,8 @@ class VoucherService
 
             $this->syncUserLines($voucher, $data['lines'] ?? [], $rate);
             $this->regenerateSystemLines($voucher, $data, $rate);
+            $voucher->load(['voucherType', 'office', 'lines.account', 'cashBankAccount']);
+            VoucherAccountRules::assertVoucherAccounts($voucher);
         });
     }
 
@@ -236,17 +238,17 @@ class VoucherService
     private function assertOfficeAllowsVoucherType(AccOffice $office, AccVoucherType $type): void
     {
         $country = strtoupper((string) $office->country_code);
-        $group = $type->group_code;
 
-        if ($country === 'BD' && $group !== 'journal') {
+        if ($country === 'BD' && $type->code !== 'journal_payable') {
             throw new InvalidArgumentException(
-                'The BD office can only use journal vouchers (e.g. Journal Payables). Choose a journal type.'
+                'The BD office can only use Journal Payables. Choose that voucher type.'
             );
         }
 
-        if ($country === 'GB' && $group !== 'bank') {
+        $ukTypes = ['bank_payment', 'bank_receipt', 'journal_receivable', 'journal_payable'];
+        if ($country === 'GB' && ! in_array($type->code, $ukTypes, true)) {
             throw new InvalidArgumentException(
-                'The UK office can only use bank vouchers (Bank Payment or Bank Receipt). Choose a bank type.'
+                'This voucher type is not allowed for the UK office.'
             );
         }
     }
@@ -430,7 +432,8 @@ class VoucherService
 
     private function regenerateJournalPayableCreditLine(AccVoucher $voucher, string $rate): void
     {
-        $payable = AccAccount::bySystemKey(AccAccount::SYSTEM_KEY_PKCL_BD_EXPENSES_PAYABLE);
+        $voucher->loadMissing(['voucherType', 'office']);
+        $payable = VoucherAccountRules::autoCreditAccount($voucher->voucherType, $voucher->office);
         if (! $payable) {
             throw new InvalidArgumentException('System account PKCL Payable - BD Expenses is missing. Re-seed the chart of accounts.');
         }
@@ -572,6 +575,7 @@ class VoucherService
 
         $this->assertRate($voucher);
         $this->assertHeaderAccounts($voucher);
+        VoucherAccountRules::assertVoucherAccounts($voucher, true);
 
         $lines = $voucher->lines;
         if ($lines->count() < 2) {
