@@ -201,6 +201,12 @@
     max-width: min(100%, 9.5rem);
 }
 
+@media (min-width: 640px) {
+    #accounting-general-ledger .gl-filter-row-1:has(.gl-filter-field--account .ts-wrapper.multi .item ~ .item) {
+        align-items: center;
+    }
+}
+
 @media (max-width: 639px) {
     #accounting-general-ledger .gl-filter-row-1 {
         flex-direction: column;
@@ -333,12 +339,52 @@
     box-shadow: inset 0 -1px 0 0 #e2e8f0;
 }
 
+#accounting-general-ledger .gl-table-wrap thead th:nth-child(-n + 3),
+#accounting-general-ledger .gl-table-wrap tbody td:nth-child(1),
+#accounting-general-ledger .gl-table-wrap tbody td:nth-child(2),
+#accounting-general-ledger .gl-table-wrap tbody td:nth-child(3) {
+    text-align: left !important;
+}
+
 .dark #accounting-general-ledger .gl-table-head {
     box-shadow: inset 0 -1px 0 0 #475569;
 }
 
 .dark #accounting-general-ledger .gl-summary-row {
     background-color: rgb(51 65 85 / 0.32) !important;
+}
+
+#accounting-general-ledger .gl-journal-link {
+    border-radius: 0.125rem;
+    text-decoration: none;
+    transition: color 0.15s ease;
+    color: var(--color-accent-600, #0f6e56);
+}
+
+#accounting-general-ledger .gl-journal-link:hover {
+    color: var(--color-accent-400, #1d9e75);
+}
+
+#accounting-general-ledger .gl-journal-link:focus {
+    outline: none;
+}
+
+#accounting-general-ledger .gl-journal-link:focus-visible {
+    outline: 2px solid var(--color-accent-400, #1d9e75);
+    outline-offset: 2px;
+}
+
+.dark #accounting-general-ledger .gl-journal-link {
+    color: var(--color-accent-200, #5dcaa5) !important;
+}
+
+.dark #accounting-general-ledger .gl-journal-link:hover,
+.dark #accounting-general-ledger tbody tr:hover .gl-journal-link {
+    color: var(--color-accent-100, #9fe1cb) !important;
+}
+
+.dark #accounting-general-ledger .gl-journal-link:focus-visible {
+    outline-color: var(--color-accent-100, #9fe1cb);
 }
 
 .dark #accounting-general-ledger .ts-wrapper.multi .ts-control .item {

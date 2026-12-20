@@ -220,7 +220,7 @@
                                 <tbody>
                                     <tr class="gl-summary-row bg-slate-50 dark:bg-slate-700/30 text-slate-600 dark:text-slate-200">
                                         <td class="px-4 py-2.5" colspan="2"></td>
-                                        <td class="px-4 py-2.5 font-medium">{{ $section['brought_forward'] ? 'Balance brought forward' : 'Opening balance' }}</td>
+                                        <td class="px-4 py-2.5 text-left font-medium">{{ $section['brought_forward'] ? 'Balance brought forward' : 'Opening balance' }}</td>
                                         <td class="px-4 py-2.5"></td>
                                         <td class="px-4 py-2.5"></td>
                                         <td class="px-4 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap">
@@ -230,13 +230,13 @@
 
                                     @forelse ($section['lines'] as $line)
                                         <tr class="border-t border-slate-100 dark:border-slate-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-700/40">
-                                            <td class="px-3 sm:px-4 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $line['date'] }}</td>
-                                            <td class="px-3 sm:px-4 py-2.5 whitespace-nowrap">
-                                                <a href="{{ $line['url'] }}" class="font-mono text-[12px] font-medium text-accent-600 hover:text-accent-700 dark:text-accent-300 dark:hover:text-accent-200">
+                                            <td class="px-3 sm:px-4 py-2.5 text-left whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $line['date'] }}</td>
+                                            <td class="px-3 sm:px-4 py-2.5 text-left whitespace-nowrap">
+                                                <a href="{{ $line['url'] }}" class="gl-journal-link font-mono text-[12px] font-medium">
                                                     {{ $line['journal_number'] }}
                                                 </a>
                                             </td>
-                                            <td class="px-3 sm:px-4 py-2.5 text-slate-600 dark:text-slate-300 min-w-[8rem] max-w-[14rem] sm:max-w-none break-words">{{ $line['description'] }}</td>
+                                            <td class="px-3 sm:px-4 py-2.5 text-left text-slate-600 dark:text-slate-300 min-w-[8rem] max-w-[14rem] sm:max-w-none break-words">{{ $line['description'] }}</td>
                                             <td class="px-3 sm:px-4 py-2.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100 whitespace-nowrap align-top">
                                                 {{ $line['debit'] }}
                                                 @if ($line['debit_origin'])
@@ -261,7 +261,7 @@
 
                                     <tr class="gl-summary-row border-t-2 border-slate-300 dark:border-slate-500 bg-slate-50 dark:bg-slate-700/30 font-semibold text-slate-900 dark:text-slate-100">
                                         <td class="px-4 py-3" colspan="2"></td>
-                                        <td class="px-4 py-3">Totals / Closing balance</td>
+                                        <td class="px-4 py-3 text-left">Totals / Closing balance</td>
                                         <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['period_debit'] }}</td>
                                         <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['period_credit'] }}</td>
                                         <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['closing'] }}</td>
