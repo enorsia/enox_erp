@@ -600,6 +600,87 @@ button {
     border-color: #334155;
 }
 
+/* Voucher review: amounts stay narrow; descriptions use a sub-row */
+.voucher-lines-table--review {
+    table-layout: fixed;
+}
+
+.voucher-lines-table--review .voucher-lines-table__main-row--has-desc td {
+    border-bottom: none;
+    padding-bottom: 0.35rem;
+}
+
+.voucher-lines-table--review .voucher-lines-table__desc-row td {
+    border-top: none;
+    padding-top: 0;
+    padding-bottom: 0.65rem;
+}
+
+.voucher-lines-table__account {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    word-break: break-word;
+    line-height: 1.35;
+}
+
+.voucher-line-desc-review {
+    margin-left: 0.125rem;
+    padding: 0.5rem 0.65rem 0.55rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.dark .voucher-line-desc-review {
+    border-color: #334155;
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.voucher-line-desc-review__label {
+    display: block;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 0.35rem;
+}
+
+.voucher-line-desc-review__text {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: #475569;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.dark .voucher-line-desc-review__text {
+    color: #cbd5e1;
+}
+
+.voucher-line-desc-review__toggle {
+    margin-top: 0.4rem;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-accent-600, #0f6e56);
+    cursor: pointer;
+}
+
+.voucher-line-desc-review__toggle:hover {
+    text-decoration: underline;
+}
+
+.dark .voucher-line-desc-review__toggle {
+    color: var(--color-accent-300, #5dcaa5);
+}
+
 .section-divider {
     border: none;
     border-top: 1px solid #e2e8f0;

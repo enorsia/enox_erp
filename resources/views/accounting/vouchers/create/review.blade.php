@@ -100,34 +100,55 @@
                         <span class="text-[12px] text-slate-400">{{ $voucher->lines->count() }} line(s)</span>
                     </div>
                     <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-600">
-                        <table class="w-full voucher-lines-table text-[12px]">
+                        <table class="w-full voucher-lines-table voucher-lines-table--review text-[12px]">
+                            <colgroup>
+                                <col class="w-14" />
+                                <col />
+                                <col class="w-24" />
+                                <col class="w-24" />
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th class="text-left">#</th>
                                     <th class="text-left">Account</th>
                                     <th class="text-right">Debit</th>
                                     <th class="text-right">Credit</th>
-                                    <th class="text-left">Description</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($voucher->lines as $line)
-                                    <tr class="{{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }}">
-                                        <td>
+                                    @php
+                                        $lineDescription = trim((string) ($line->description ?? ''));
+                                        $accountLabel = $line->account?->account_name ?? '—';
+                                    @endphp
+                                    <tr class="voucher-lines-table__main-row {{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }} {{ $lineDescription !== '' ? 'voucher-lines-table__main-row--has-desc' : '' }}">
+                                        <td class="align-top">
                                             {{ $line->line_number }}
                                             @if ($line->is_system_generated)
-                                                <span class="text-[10px] uppercase text-slate-400">auto</span>
+                                                <span class="block text-[10px] uppercase text-slate-400">auto</span>
                                             @endif
                                         </td>
-                                        <td>{{ $line->account?->account_name ?? '—' }}</td>
-                                        <td class="text-right font-mono">{{ $line->debit_amount > 0 ? $line->debit_amount : '' }}</td>
-                                        <td class="text-right font-mono">{{ $line->credit_amount > 0 ? $line->credit_amount : '' }}</td>
-                                        <td class="max-w-[200px] truncate" title="{{ $line->description }}">{{ $line->description }}</td>
+                                        <td class="align-top min-w-0">
+                                            <span class="voucher-lines-table__account" title="{{ $accountLabel }}">{{ $accountLabel }}</span>
+                                        </td>
+                                        <td class="text-right font-mono align-top whitespace-nowrap">{{ $line->debit_amount > 0 ? $line->debit_amount : '' }}</td>
+                                        <td class="text-right font-mono align-top whitespace-nowrap">{{ $line->credit_amount > 0 ? $line->credit_amount : '' }}</td>
                                     </tr>
+                                    @if ($lineDescription !== '')
+                                        <tr class="voucher-lines-table__desc-row {{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }}">
+                                            <td colspan="4" class="!pt-0">
+                                                @include('accounting.vouchers.partials.review-line-description', ['text' => $lineDescription])
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                    <p class="mt-2 text-[11px] text-slate-400 leading-relaxed">
+                        Long line descriptions appear under each row (full width). Text over ~320 characters can be expanded with
+                        <span class="font-medium text-slate-500">Show full description</span>.
+                    </p>
                 </section>
 
                 <section class="section-card">
