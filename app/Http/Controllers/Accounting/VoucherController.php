@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccAccount;
 use App\Models\Accounting\AccOffice;
 use App\Models\Accounting\AccVoucher;
+use App\Models\Accounting\AccVoucherAttachment;
 use App\Models\Accounting\AccVoucherType;
 use App\Services\Accounting\VoucherAccountRules;
 use App\Services\Accounting\VoucherService;
@@ -13,8 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 class VoucherController extends Controller
 {
@@ -470,6 +475,79 @@ class VoucherController extends Controller
         return back();
     }
 
+    public function downloadAttachment(AccVoucher $voucher, AccVoucherAttachment $attachment): StreamedResponse
+    {
+        Gate::authorize('accounting.vouchers.create');
+
+        $this->assertVoucherAttachment($voucher, $attachment);
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($attachment->file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        return $disk->download($attachment->file_path, $attachment->file_name, [
+            'Content-Type' => $attachment->mime_type ?: 'application/octet-stream',
+        ]);
+    }
+
+    public function downloadAllAttachments(AccVoucher $voucher): BinaryFileResponse
+    {
+        Gate::authorize('accounting.vouchers.create');
+
+        $voucher->load('attachments');
+        if ($voucher->attachments->isEmpty()) {
+            abort(404, 'This voucher has no attachments.');
+        }
+
+        $zipLabel = $voucher->voucher_number ?: ('id-'.$voucher->id);
+        $zipName = 'voucher-'.$zipLabel.'-attachments.zip';
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'voucher_attachments_');
+        if ($tempFile === false) {
+            abort(500, 'Could not prepare download.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($tempFile, ZipArchive::OVERWRITE) !== true) {
+            @unlink($tempFile);
+            abort(500, 'Could not create zip file.');
+        }
+
+        $disk = Storage::disk('local');
+        $usedNames = [];
+        foreach ($voucher->attachments as $file) {
+            if (! $disk->exists($file->file_path)) {
+                continue;
+            }
+            $entryName = $file->file_name;
+            if (isset($usedNames[$entryName])) {
+                $usedNames[$entryName]++;
+                $suffix = ' ('.$usedNames[$entryName].')';
+                $entryName = pathinfo($file->file_name, PATHINFO_FILENAME)
+                    .$suffix
+                    .(pathinfo($file->file_name, PATHINFO_EXTENSION) !== ''
+                        ? '.'.pathinfo($file->file_name, PATHINFO_EXTENSION)
+                        : '');
+            } else {
+                $usedNames[$entryName] = 1;
+            }
+            $zip->addFile($disk->path($file->file_path), $entryName);
+        }
+
+        if ($zip->numFiles === 0) {
+            $zip->close();
+            @unlink($tempFile);
+            abort(404, 'Attachment files are missing on disk.');
+        }
+
+        $zip->close();
+
+        return response()->download($tempFile, $zipName, [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
+    }
+
     public function destroy(AccVoucher $voucher): RedirectResponse
     {
         Gate::authorize('accounting.vouchers.create');
@@ -497,6 +575,13 @@ class VoucherController extends Controller
     {
         if ($voucher->status !== 'draft') {
             abort(403, 'Only draft vouchers can be edited.');
+        }
+    }
+
+    private function assertVoucherAttachment(AccVoucher $voucher, AccVoucherAttachment $attachment): void
+    {
+        if ((int) $attachment->voucher_id !== (int) $voucher->id) {
+            abort(404);
         }
     }
 

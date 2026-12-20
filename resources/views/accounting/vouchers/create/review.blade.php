@@ -131,15 +131,29 @@
                 </section>
 
                 <section class="section-card">
-                    <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">Attachments</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Attachments</h2>
+                        @if ($voucher->attachments->isNotEmpty())
+                            <a href="{{ route('admin.accounting.vouchers.attachments.download-all', $voucher) }}"
+                                class="inline-flex items-center px-3 h-8 text-[12px] rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold">
+                                Download all (ZIP)
+                            </a>
+                        @endif
+                    </div>
                     @if ($voucher->attachments->isEmpty())
                         <p class="text-[13px] text-slate-400 italic">No attachments</p>
                     @else
                         <ul class="space-y-2 text-[13px]">
                             @foreach ($voucher->attachments as $file)
-                                <li class="flex justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 border border-slate-100 dark:border-slate-700">
-                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
-                                    <span class="shrink-0 text-slate-500 font-mono text-[12px]">{{ number_format($file->file_size / 1024, 1) }} KB</span>
+                                <li class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 border border-slate-100 dark:border-slate-700">
+                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate min-w-0" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <span class="text-slate-500 font-mono text-[12px]">{{ number_format($file->file_size / 1024, 1) }} KB</span>
+                                        <a href="{{ route('admin.accounting.vouchers.attachments.download', [$voucher, $file]) }}"
+                                            class="inline-flex items-center px-2.5 h-7 text-[12px] rounded-lg bg-accent-50 dark:bg-accent-900/25 text-accent-700 dark:text-accent-300 hover:bg-accent-100 dark:hover:bg-accent-900/40 font-semibold">
+                                            Download
+                                        </a>
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>
