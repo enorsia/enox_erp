@@ -7,6 +7,7 @@ use App\Models\Accounting\AccAccount;
 use App\Models\Accounting\AccOffice;
 use App\Models\Accounting\AccVoucher;
 use App\Models\Accounting\AccVoucherType;
+use App\Services\Accounting\VoucherAccountRules;
 use App\Services\Accounting\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -269,44 +270,17 @@ class VoucherController extends Controller
         $userLines = $voucher->lines->where('is_system_generated', false)->values();
         $wizardStep = max(1, min(2, $request->integer('step', 1)));
 
-        $officeId = (int) $office->id;
-        $pickerColumns = ['id', 'account_code', 'account_name', 'parent_id'];
-
-        $getPostingAccount = AccAccount::query()
-            ->where('is_group', false)
-            ->where('is_active', true)
-            ->whereNull('cash_bank_type')
-            ->where(function ($q) use ($officeId) {
-                $q->whereNull('office_id')->orWhere('office_id', $officeId);
-            })
-            ->orderBy('account_code')
-            ->get($pickerColumns);
-
+        $journalPayableCounterAccount = VoucherAccountRules::autoCreditAccount($voucherType, $office);
 
         $postingAccounts = AccAccount::treeBuilder(
-            $getPostingAccount,
+            VoucherAccountRules::lineAccounts($voucherType, $office),
             false
         );
 
-        // foreach($postingAccounts as $acc){
-        //     echo '<pre>';
-        //     echo $acc->tree_path;
-        //     echo '</pre>';
-        // }
-
-        // return 0;
-
-        $getBankAccount = AccAccount::query()
-            ->where('is_group', false)
-            ->where('is_active', true)
-            ->whereNotNull('cash_bank_type')
-            ->where(function ($q) use ($officeId) {
-                $q->whereNull('office_id')->orWhere('office_id', $officeId);
-            })
-            ->orderBy('account_code')
-            ->get($pickerColumns);
-
-        $bankAccounts = AccAccount::treeBuilder($getBankAccount, false);
+        $bankAccounts = AccAccount::treeBuilder(
+            VoucherAccountRules::bankAccounts($voucherType, $office),
+            false
+        );
 
         return view($layout, compact(
             'voucher',
@@ -319,6 +293,7 @@ class VoucherController extends Controller
             'wizardStep',
             'postingAccounts',
             'bankAccounts',
+            'journalPayableCounterAccount',
         ));
     }
 
