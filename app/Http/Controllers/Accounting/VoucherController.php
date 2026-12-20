@@ -461,9 +461,9 @@ class VoucherController extends Controller
         }
 
         $voucher->refresh();
-        $message = $to === 'posted'
+        $message = $voucher->status === 'posted'
             ? 'Posted as '.$voucher->voucher_number.'. The journal is created.'
-            : 'Status updated to '.$to.'.';
+            : 'Status updated to '.$voucher->status.'.';
 
         notify()->success($message, 'Status');
 

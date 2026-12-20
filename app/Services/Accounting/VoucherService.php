@@ -209,15 +209,20 @@ class VoucherService
                 return;
             }
 
+            if ($to === 'approved') {
+                $locked->approved_by = $userId;
+                $locked->approved_at = now();
+                $this->logStatusChange($locked, $from, 'approved', null, $userId);
+                $this->postToJournal($locked, $userId);
+                $this->logStatusChange($locked, 'approved', 'posted', null, $userId);
+
+                return;
+            }
+
             if ($to === 'submitted') {
                 $this->assertLinesReady($locked);
                 $locked->submitted_by = $userId;
                 $locked->submitted_at = now();
-            }
-
-            if ($to === 'approved') {
-                $locked->approved_by = $userId;
-                $locked->approved_at = now();
             }
 
             $locked->status = $to;

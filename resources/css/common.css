@@ -518,6 +518,25 @@ button {
     border-radius: 0.75rem;
     padding: 1rem;
     background: #fff;
+    min-width: 0;
+}
+
+/* Long account paths must not push amount/debit columns out of the card */
+.voucher-line-card .ts-wrapper {
+    max-width: 100%;
+}
+
+.voucher-line-card .ts-wrapper.single .ts-control {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.voucher-line-card .ts-wrapper.single .ts-control > .item,
+.voucher-line-card .ts-wrapper.single .ts-control > [data-value] {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .dark .voucher-line-card {

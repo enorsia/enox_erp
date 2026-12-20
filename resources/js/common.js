@@ -221,7 +221,7 @@ window.initTomSelectElements = function (root) {
             options.dropdownParent = 'body';
         }
 
-        if (element.dataset.dropdownParent === 'body') {
+        if (element.dataset.dropdownParent === 'body' || element.closest('.voucher-line-card')) {
             options.dropdownParent = 'body';
         }
 

@@ -46,10 +46,10 @@
                         Remove
                     </button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-3 items-start">
-                    <div>
+                <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_9rem] gap-3 items-start">
+                    <div class="min-w-0">
                         <label class="f-label text-[12px] mb-1.5">Account</label>
-                        <select name="lines[{{ $index }}][account_id]" class="tom-select w-full" data-placeholder="Select account">
+                        <select name="lines[{{ $index }}][account_id]" class="tom-select w-full max-w-full" data-placeholder="Select account">
                             <option value=""></option>
                             @foreach ($postingAccounts as $account)
                                 <option value="{{ $account->id }}" @selected((string) ($row['account_id'] ?? '') === (string) $account->id)>
@@ -58,10 +58,10 @@
                             @endforeach
                         </select>
                     </div>
-                    <div>
+                    <div class="sm:w-36 shrink-0">
                         <label class="f-label text-[12px] mb-1.5">{{ $amountLabel }}</label>
                         <input type="number" step="0.01" min="0" name="lines[{{ $index }}][amount]"
-                            class="f-input text-right font-mono" value="{{ $row['amount'] ?? '' }}" />
+                            class="f-input text-right font-mono w-full" value="{{ $row['amount'] ?? '' }}" />
                     </div>
                 </div>
                 <div>
@@ -84,17 +84,17 @@
                 <span class="text-[12px] font-semibold text-slate-500">Line <span data-line-index>1</span></span>
                 <button type="button" data-voucher-line-remove class="text-[12px] font-medium text-red-600 hover:text-red-700 dark:text-red-400">Remove</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-3 items-start">
-                <div>
+            <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_9rem] gap-3 items-start">
+                <div class="min-w-0">
                     <label class="f-label text-[12px] mb-1.5">Account</label>
-                    <select name="lines[0][account_id]" class="tom-select w-full" data-placeholder="Select account">
+                    <select name="lines[0][account_id]" class="tom-select w-full max-w-full" data-placeholder="Select account">
                         <option value=""></option>
                         {!! $accountOptions !!}
                     </select>
                 </div>
-                <div>
+                <div class="sm:w-36 shrink-0">
                     <label class="f-label text-[12px] mb-1.5">{{ $amountLabel }}</label>
-                    <input type="number" step="0.01" min="0" name="lines[0][amount]" class="f-input text-right font-mono" value="" />
+                    <input type="number" step="0.01" min="0" name="lines[0][amount]" class="f-input text-right font-mono w-full" value="" />
                 </div>
             </div>
             <div>
