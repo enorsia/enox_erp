@@ -33,6 +33,7 @@ return new class extends Migration
             $table->timestamp('approved_at')->nullable();
             $table->timestamp('posted_at')->nullable();
             $table->timestamps();
+            $table->softDeletes();
 
             $table->unique(['office_id', 'voucher_number']);
             $table->unique('reverses_voucher_id');

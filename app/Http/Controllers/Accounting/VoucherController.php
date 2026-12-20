@@ -470,6 +470,29 @@ class VoucherController extends Controller
         return back();
     }
 
+    public function destroy(AccVoucher $voucher): RedirectResponse
+    {
+        Gate::authorize('accounting.vouchers.create');
+
+        if (! in_array($voucher->status, ['draft', 'rejected', 'cancelled'], true)) {
+            notify()->error('Only draft, rejected, or cancelled vouchers can be deleted.', 'Delete');
+
+            return back();
+        }
+
+        if ($voucher->journal_id !== null) {
+            notify()->error('Posted vouchers cannot be deleted.', 'Delete');
+
+            return back();
+        }
+
+        $voucher->delete();
+
+        notify()->success('Voucher removed.', 'Deleted');
+
+        return redirect()->route('admin.accounting.vouchers.index');
+    }
+
     private function ensureDraft(AccVoucher $voucher): void
     {
         if ($voucher->status !== 'draft') {

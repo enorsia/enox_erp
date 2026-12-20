@@ -4,9 +4,12 @@ namespace App\Models\Accounting;
 
 use App\Models\BaseModel;
 use App\Models\User;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AccVoucher extends BaseModel
 {
+    use SoftDeletes;
+
     protected $table = 'acc_vouchers';
 
     protected $fillable = [
