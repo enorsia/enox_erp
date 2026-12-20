@@ -131,7 +131,11 @@
                             </td>
                             <td class="px-4 py-3 align-middle text-center">
                                 @can('accounting.vouchers.create')
-                                    @if ($voucher->status === 'draft' || $voucher->statusChoices() !== [] || in_array($voucher->status, ['posted', 'cancelled'], true))
+                                    @php
+                                        $canDelete = in_array($voucher->status, ['draft', 'rejected', 'cancelled'], true);
+                                        $showReview = $voucher->status === 'draft' || $voucher->statusChoices() !== [] || in_array($voucher->status, ['posted', 'cancelled'], true);
+                                    @endphp
+                                    @if ($showReview || $canDelete)
                                         <div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                                             @if ($voucher->status === 'draft')
                                                 <a href="{{ route('admin.accounting.vouchers.create.form', $voucher) }}"
@@ -140,11 +144,25 @@
                                                     Edit
                                                 </a>
                                             @endif
-                                            <a href="{{ route('admin.accounting.vouchers.create.form.review', $voucher) }}"
-                                                class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg {{ $voucher->status === 'draft' ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100' : 'border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700' }} font-medium"
-                                                title="Review voucher and workflow actions">
-                                                Review
-                                            </a>
+                                            @if ($showReview)
+                                                <a href="{{ route('admin.accounting.vouchers.create.form.review', $voucher) }}"
+                                                    class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg {{ $voucher->status === 'draft' ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 hover:bg-accent-100' : 'border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700' }} font-medium"
+                                                    title="Review voucher and workflow actions">
+                                                    Review
+                                                </a>
+                                            @endif
+                                            @if ($canDelete)
+                                                <form method="POST" action="{{ route('admin.accounting.vouchers.destroy', $voucher) }}" class="inline"
+                                                    onsubmit="return confirm('Delete this voucher? It will be hidden from the list.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                        class="inline-flex items-center px-2.5 h-8 text-[12px] rounded-lg border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium"
+                                                        title="Soft delete">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     @else
                                         <span class="text-[11px] text-slate-400">—</span>

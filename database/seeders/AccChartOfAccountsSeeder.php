@@ -21,9 +21,13 @@ class AccChartOfAccountsSeeder extends Seeder
     /** @var array<string, string> account_name => system_key */
     private const SYSTEM_KEYS_BY_ACCOUNT_NAME = [
         'PKCL Payable - BD Expenses' => 'pkcl_bd_expenses_payable',
-        'PKCL Payable - CEO Credit Card' => 'pkcl_ceo_card_payable',
         'PKCL Payable - UK Funding' => 'pkcl_loan_payable',
         'PKCL Loan Receivable' => 'pkcl_loan_receivable',
+    ];
+
+    /** Postable accounts deactivated after import (superseded by receivable workflow). */
+    private const DEACTIVATE_ACCOUNT_CODES = [
+        '500-001-001-001-002', // PKCL Payable - CEO Credit Card — use 100-002-002-003-* receivable + BPV/BRV
     ];
 
     /** @var array<string, string> Sheet name => default account_type */
@@ -98,6 +102,12 @@ class AccChartOfAccountsSeeder extends Seeder
                 $this->importSheet($sheet, $sheetName, $accountType, $ukOffice, $bdOffice);
             }
         });
+
+        if (self::DEACTIVATE_ACCOUNT_CODES !== []) {
+            AccAccount::query()
+                ->whereIn('account_code', self::DEACTIVATE_ACCOUNT_CODES)
+                ->update(['is_active' => false, 'system_key' => null]);
+        }
 
         $count = AccAccount::query()->count();
         $this->command?->info("Chart of accounts seeded: {$count} accounts from " . basename(self::CHART_FILE));

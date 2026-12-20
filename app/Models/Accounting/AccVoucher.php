@@ -4,9 +4,12 @@ namespace App\Models\Accounting;
 
 use App\Models\BaseModel;
 use App\Models\User;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AccVoucher extends BaseModel
 {
+    use SoftDeletes;
+
     protected $table = 'acc_vouchers';
 
     protected $fillable = [
@@ -142,8 +145,8 @@ class AccVoucher extends BaseModel
     {
         return match ($this->status) {
             'draft' => 'Submit this draft for approval, or cancel it. Nothing is written to the journal yet.',
-            'submitted' => 'Approve, reject, or cancel. Posting happens only after approval.',
-            'approved' => 'Post this voucher to the journal, or cancel it. Posting assigns the number and locks the voucher.',
+            'submitted' => 'Approve posts it to the journal in one step. You can also reject or cancel.',
+            'approved' => 'Post this voucher to the journal, or cancel it. (Normally approval already posted; use Post only if this voucher is stuck on approved.)',
             'rejected' => 'Correct it and submit again: return to draft, then submit. Earlier reject remarks stay on this voucher. Cancel needs a reason and cannot be submitted again.',
             default => '',
         };
@@ -189,9 +192,9 @@ class AccVoucher extends BaseModel
                 ],
                 [
                     'status' => 'approved',
-                    'label' => 'Approve',
+                    'label' => 'Approve & post',
                     'tone' => 'primary',
-                    'direction' => 'Approve this voucher. The next step is posting.',
+                    'direction' => 'Approve, create the journal entry, assign the voucher number, and lock the voucher.',
                 ],
             ],
             'approved' => [

@@ -40,9 +40,10 @@ Prefixes are chart codes. A prefix matches that account and everything under it.
 | Assets | All, except below | allow `100` |
 |  - Cash & Bank | Deny | `100-002-001` |
 |  - Receivables | Deny | `100-002-002` |
+|  - Exception: Related Party Receivables (CEO card reimbursement) | Allow | `100-002-002-003` |
 |  - Accumulated Depreciation (6 accounts) | Deny | exact codes, see config |
 | Liabilities | All, except Related Party Payables | allow `500`, deny `500-001-001` |
-|  - Exception: CEO Credit Card clearing account | Allow | `500-001-001-001-002` |
+|  - PKCL Payable - CEO Credit Card | **Inactive** — use receivable workflow | `500-001-001-001-002` |
 | Income | No | |
 
 ### BRV: Bank Receipt (UK)
@@ -106,8 +107,9 @@ On the BD Expense screen, the PKCL credit line is added by the backend, so the u
 | JPV (UK) | 106 | 81 | 18 | 6 | 1 |
 | JPV (BD) | 60 | 50 | 8 | 1 | 1 |
 
-BPV liabilities are Suppliers Payable, Accrued Expenses, VAT Due, Income Tax Payable and PKCL CEO Credit Card.
-BRV liabilities are PKCL CEO Credit Card and PKCL UK Funding.
+BPV: CEO card paid from Lloyds uses **Dr** `100-002-002-003-*` PKCL Receivable (exception), **Cr** Lloyds.
+BRV: PKCL repayment uses **Dr** Lloyds, **Cr** the same receivable (or PKCL UK Funding under `500-001-001-001` if treated as funding).
+BPV liabilities (other): Suppliers Payable, Accrued Expenses, VAT Due, Income Tax Payable.
 
 ## 5. Config
 
@@ -130,7 +132,7 @@ return [
             ['300-001-021', '100-002-001', '100-002-002', '500-001-001'],
             $accumulatedDepreciation
         ),
-        'except'  => ['500-001-001-001-002'], // PKCL CEO Credit Card clearing
+        'except'  => ['100-002-002-003'], // Related Party Receivables (PKCL CEO card)
     ],
     'BRV' => [
         'office'  => 'UK',

@@ -191,7 +191,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
             Route::post('create/form/{voucher}/header-lines', [VoucherController::class, 'saveCreateFormHeaderLines'])->name('create.form.header-lines');
             Route::post('create/form/{voucher}/attachments', [VoucherController::class, 'saveCreateFormAttachments'])->name('create.form.attachments');
             Route::get('create/form/{voucher}/review', [VoucherController::class, 'createFormReview'])->name('create.form.review');
+            Route::get('{voucher}/attachments/download-all', [VoucherController::class, 'downloadAllAttachments'])->name('attachments.download-all');
+            Route::get('{voucher}/attachments/{attachment}/download', [VoucherController::class, 'downloadAttachment'])->name('attachments.download');
             Route::post('{voucher}/status', [VoucherController::class, 'updateStatus'])->name('status');
+            Route::delete('{voucher}', [VoucherController::class, 'destroy'])->name('destroy');
             Route::get('types', [VoucherController::class, 'types'])->name('types');
             Route::post('types/{voucher_type}/toggle-active', [VoucherController::class, 'toggleTypeActive'])->name('types.toggle-active');
         });

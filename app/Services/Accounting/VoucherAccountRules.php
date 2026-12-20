@@ -126,7 +126,7 @@ class VoucherAccountRules
         return $code === $prefix || str_starts_with($code, $prefix.'-');
     }
 
-    private static function allows(string $key, AccAccount $account, AccOffice $office): bool
+    public static function allows(string $key, AccAccount $account, AccOffice $office): bool
     {
         if ($account->is_group || ! $account->is_active) {
             return false;

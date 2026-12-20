@@ -100,46 +100,81 @@
                         <span class="text-[12px] text-slate-400">{{ $voucher->lines->count() }} line(s)</span>
                     </div>
                     <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-600">
-                        <table class="w-full voucher-lines-table text-[12px]">
+                        <table class="w-full voucher-lines-table voucher-lines-table--review text-[12px]">
+                            <colgroup>
+                                <col class="w-14" />
+                                <col />
+                                <col class="w-24" />
+                                <col class="w-24" />
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th class="text-left">#</th>
                                     <th class="text-left">Account</th>
                                     <th class="text-right">Debit</th>
                                     <th class="text-right">Credit</th>
-                                    <th class="text-left">Description</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($voucher->lines as $line)
-                                    <tr class="{{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }}">
-                                        <td>
+                                    @php
+                                        $lineDescription = trim((string) ($line->description ?? ''));
+                                        $accountLabel = $line->account?->account_name ?? '—';
+                                    @endphp
+                                    <tr class="voucher-lines-table__main-row {{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }} {{ $lineDescription !== '' ? 'voucher-lines-table__main-row--has-desc' : '' }}">
+                                        <td class="align-top">
                                             {{ $line->line_number }}
                                             @if ($line->is_system_generated)
-                                                <span class="text-[10px] uppercase text-slate-400">auto</span>
+                                                <span class="block text-[10px] uppercase text-slate-400">auto</span>
                                             @endif
                                         </td>
-                                        <td>{{ $line->account?->account_name ?? '—' }}</td>
-                                        <td class="text-right font-mono">{{ $line->debit_amount > 0 ? $line->debit_amount : '' }}</td>
-                                        <td class="text-right font-mono">{{ $line->credit_amount > 0 ? $line->credit_amount : '' }}</td>
-                                        <td class="max-w-[200px] truncate" title="{{ $line->description }}">{{ $line->description }}</td>
+                                        <td class="align-top min-w-0">
+                                            <span class="voucher-lines-table__account" title="{{ $accountLabel }}">{{ $accountLabel }}</span>
+                                        </td>
+                                        <td class="text-right font-mono align-top whitespace-nowrap">{{ $line->debit_amount > 0 ? $line->debit_amount : '' }}</td>
+                                        <td class="text-right font-mono align-top whitespace-nowrap">{{ $line->credit_amount > 0 ? $line->credit_amount : '' }}</td>
                                     </tr>
+                                    @if ($lineDescription !== '')
+                                        <tr class="voucher-lines-table__desc-row {{ $line->is_system_generated ? 'bg-slate-50/80 dark:bg-slate-800/40' : '' }}">
+                                            <td colspan="4" class="!pt-0">
+                                                @include('accounting.vouchers.partials.review-line-description', ['text' => $lineDescription])
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                    <p class="mt-2 text-[11px] text-slate-400 leading-relaxed">
+                        Long line descriptions appear under each row (full width). Text over ~320 characters can be expanded with
+                        <span class="font-medium text-slate-500">Show full description</span>.
+                    </p>
                 </section>
 
                 <section class="section-card">
-                    <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">Attachments</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Attachments</h2>
+                        @if ($voucher->attachments->isNotEmpty())
+                            <a href="{{ route('admin.accounting.vouchers.attachments.download-all', $voucher) }}"
+                                class="inline-flex items-center px-3 h-8 text-[12px] rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold">
+                                Download all (ZIP)
+                            </a>
+                        @endif
+                    </div>
                     @if ($voucher->attachments->isEmpty())
                         <p class="text-[13px] text-slate-400 italic">No attachments</p>
                     @else
                         <ul class="space-y-2 text-[13px]">
                             @foreach ($voucher->attachments as $file)
-                                <li class="flex justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 border border-slate-100 dark:border-slate-700">
-                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
-                                    <span class="shrink-0 text-slate-500 font-mono text-[12px]">{{ number_format($file->file_size / 1024, 1) }} KB</span>
+                                <li class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 border border-slate-100 dark:border-slate-700">
+                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate min-w-0" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <span class="text-slate-500 font-mono text-[12px]">{{ number_format($file->file_size / 1024, 1) }} KB</span>
+                                        <a href="{{ route('admin.accounting.vouchers.attachments.download', [$voucher, $file]) }}"
+                                            class="inline-flex items-center px-2.5 h-7 text-[12px] rounded-lg bg-accent-50 dark:bg-accent-900/25 text-accent-700 dark:text-accent-300 hover:bg-accent-100 dark:hover:bg-accent-900/40 font-semibold">
+                                            Download
+                                        </a>
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>

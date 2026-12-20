@@ -13,7 +13,8 @@ return [
             ['300-001-021', '100-002-001', '100-002-002', '500-001-001'],
             $accumulatedDepreciation
         ),
-        'except' => ['500-001-001-001-002'],
+        // Related Party Receivables only (e.g. PKCL Receivable - CEO Credit Card); rest of 100-002-002 stays denied
+        'except' => ['100-002-002-003'],
     ],
     'BRV' => [
         'bank_header' => '100-002-001',

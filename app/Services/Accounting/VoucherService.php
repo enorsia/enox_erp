@@ -209,15 +209,20 @@ class VoucherService
                 return;
             }
 
+            if ($to === 'approved') {
+                $locked->approved_by = $userId;
+                $locked->approved_at = now();
+                $this->logStatusChange($locked, $from, 'approved', null, $userId);
+                $this->postToJournal($locked, $userId);
+                $this->logStatusChange($locked, 'approved', 'posted', null, $userId);
+
+                return;
+            }
+
             if ($to === 'submitted') {
                 $this->assertLinesReady($locked);
                 $locked->submitted_by = $userId;
                 $locked->submitted_at = now();
-            }
-
-            if ($to === 'approved') {
-                $locked->approved_by = $userId;
-                $locked->approved_at = now();
             }
 
             $locked->status = $to;
@@ -299,7 +304,7 @@ class VoucherService
     private function syncUserLines(AccVoucher $voucher, array $lines, string $rate): void
     {
         $voucher->loadMissing('voucherType');
-        $journalPayable = $voucher->voucherType?->code === 'journal_payable';
+        $typeCode = (string) ($voucher->voucherType?->code ?? '');
 
         $voucher->lines()->where('is_system_generated', false)->delete();
 
@@ -310,9 +315,13 @@ class VoucherService
                 continue;
             }
 
-            if ($journalPayable) {
-                $debit = $this->amount($row['debit_amount'] ?? $row['amount'] ?? null);
+            $rawAmount = $row['amount'] ?? null;
+            if ($typeCode === 'journal_payable' || $typeCode === 'bank_payment' || $typeCode === 'cash_payment') {
+                $debit = $this->amount($rawAmount ?? $row['debit_amount'] ?? null);
                 $credit = '0.0000';
+            } elseif ($typeCode === 'bank_receipt' || $typeCode === 'cash_receipt') {
+                $credit = $this->amount($rawAmount ?? $row['credit_amount'] ?? null);
+                $debit = '0.0000';
             } else {
                 $debit = $this->amount($row['debit_amount'] ?? null);
                 $credit = $this->amount($row['credit_amount'] ?? null);
@@ -321,7 +330,7 @@ class VoucherService
                 continue;
             }
 
-            $description = Str::limit(strip_tags($row['description'] ?? ''), 255, '');
+            $description = Str::limit(trim(strip_tags((string) ($row['description'] ?? ''))), 255, '');
 
             AccVoucherLine::query()->create([
                 'voucher_id' => $voucher->id,

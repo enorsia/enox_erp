@@ -194,6 +194,66 @@ function initVoucherAttachments(root) {
     });
 }
 
+function reindexVoucherLines(list) {
+    const rows = list.querySelectorAll('[data-voucher-line-row]');
+    rows.forEach((row, index) => {
+        const label = row.querySelector('[data-line-index]');
+        if (label) {
+            label.textContent = String(index + 1);
+        }
+        row.querySelectorAll('[name^="lines["]').forEach((field) => {
+            field.name = field.name.replace(/lines\[\d+]/, `lines[${index}]`);
+        });
+        const removeBtn = row.querySelector('[data-voucher-line-remove]');
+        if (removeBtn) {
+            removeBtn.classList.toggle('hidden', rows.length <= 1);
+        }
+    });
+}
+
+function initVoucherLines(root) {
+    const scope = root || document;
+    scope.querySelectorAll('[data-voucher-lines]').forEach((container) => {
+        if (container.dataset.linesReady === '1') {
+            return;
+        }
+        const list = container.querySelector('[data-voucher-lines-list]');
+        const template = container.querySelector('template[data-voucher-line-template]');
+        const addBtn = container.querySelector('[data-voucher-line-add]');
+        if (!list || !template || !addBtn) {
+            return;
+        }
+
+        addBtn.addEventListener('click', () => {
+            list.appendChild(template.content.cloneNode(true));
+            reindexVoucherLines(list);
+            if (typeof window.refreshTomSelectIn === 'function') {
+                window.refreshTomSelectIn(list);
+            }
+        });
+
+        list.addEventListener('click', (event) => {
+            const removeBtn = event.target.closest('[data-voucher-line-remove]');
+            if (!removeBtn) {
+                return;
+            }
+            const row = removeBtn.closest('[data-voucher-line-row]');
+            if (!row || list.querySelectorAll('[data-voucher-line-row]').length <= 1) {
+                return;
+            }
+            const select = row.querySelector('select.tom-select');
+            if (select?.tomselect) {
+                select.tomselect.destroy();
+            }
+            row.remove();
+            reindexVoucherLines(list);
+        });
+
+        reindexVoucherLines(list);
+        container.dataset.linesReady = '1';
+    });
+}
+
 function boot() {
     const root = document.getElementById('accounting-voucher-create-wizard');
     if (!root) {
@@ -202,6 +262,7 @@ function boot() {
 
     initQuillEditors(root);
     initVoucherAttachments(root);
+    initVoucherLines(root);
 
     if (typeof window.refreshTomSelectIn === 'function') {
         window.refreshTomSelectIn(root);
@@ -210,6 +271,7 @@ function boot() {
     root.addEventListener('voucher-step-changed', () => {
         initQuillEditors(root);
         initVoucherAttachments(root);
+        initVoucherLines(root);
         if (typeof window.refreshTomSelectIn === 'function') {
             window.refreshTomSelectIn(root);
         }
