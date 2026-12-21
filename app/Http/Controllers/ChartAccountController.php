@@ -71,7 +71,7 @@ class ChartAccountController extends Controller
     {
         Gate::authorize('accounting.accounts.edit');
 
-        if ($account->isFixed()) {
+        if ($account->parent_id === null) {
             notify()->error('This parent account is fixed.', 'Error');
 
             return redirect()->route('admin.chart-of-account.accounts.index');
@@ -87,7 +87,7 @@ class ChartAccountController extends Controller
     {
         Gate::authorize('accounting.accounts.edit');
 
-        if ($account->isFixed()) {
+        if ($account->parent_id === null) {
             notify()->error('This parent account is fixed.', 'Error');
 
             return redirect()->route('admin.chart-of-account.accounts.index');
@@ -102,7 +102,13 @@ class ChartAccountController extends Controller
         try {
             $payload = $this->payload($validated, $request->boolean('is_posting'), $account);
             $account->update($payload);
-            $account->refreshDescendantLevels();
+            $refreshLevels = function (ChartAccount $item) use (&$refreshLevels): void {
+                foreach ($item->children as $child) {
+                    $child->update(['level' => $item->level + 1]);
+                    $refreshLevels($child);
+                }
+            };
+            $refreshLevels($account);
 
             activity()
                 ->causedBy(Auth::user())
@@ -127,12 +133,30 @@ class ChartAccountController extends Controller
     {
         Gate::authorize('accounting.accounts.delete');
 
-        if ($account->isFixed()) {
-            return $this->deleteFailed($request, 'This parent account is fixed.');
+        if ($account->parent_id === null) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'This parent account is fixed.',
+                ], 422);
+            }
+
+            notify()->error('This parent account is fixed.', 'Error');
+
+            return redirect()->back();
         }
 
-        if ($account->hasChildren()) {
-            return $this->deleteFailed($request, 'Delete child accounts first.');
+        if ($account->children()->exists()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Delete child accounts first.',
+                ], 422);
+            }
+
+            notify()->error('Delete child accounts first.', 'Error');
+
+            return redirect()->back();
         }
 
         try {
@@ -157,22 +181,17 @@ class ChartAccountController extends Controller
         } catch (\Exception $e) {
             Log::error('CHART ACCOUNT - deletion failed: ' . $e->getMessage());
 
-            return $this->deleteFailed($request, 'Failed to delete account');
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Failed to delete account',
+                ], 422);
+            }
+
+            notify()->error('Failed to delete account', 'Error');
+
+            return redirect()->back();
         }
-    }
-
-    private function deleteFailed(Request $request, string $message): RedirectResponse|JsonResponse
-    {
-        if ($request->ajax() || $request->wantsJson()) {
-            return response()->json([
-                'status' => false,
-                'message' => $message,
-            ], 422);
-        }
-
-        notify()->error($message, 'Error');
-
-        return redirect()->back();
     }
 
     private function payload(array $validated, bool $isPosting, ?ChartAccount $account = null): array
@@ -194,18 +213,19 @@ class ChartAccountController extends Controller
             throw ValidationException::withMessages(['parent_id' => 'Posting account cannot have child accounts.']);
         }
 
-        $height = $account ? $account->subtreeHeight() : 0;
-        $allowed = $maxNested;
+        $height = 0;
         if ($account) {
-            $allowed = max($maxNested, $account->level + $account->subtreeHeight());
+            $maxLevel = ChartAccount::query()->whereIn('id', [$account->id, ...$account->descendantIds()])->max('level');
+            $height = (int) $maxLevel - $account->level;
         }
+        $allowed = $account ? max($maxNested, $account->level + $height) : $maxNested;
         if (($level + $height) > $allowed) {
             throw ValidationException::withMessages([
                 'parent_id' => 'Nested level cannot be more than ' . $maxNested . '.',
             ]);
         }
 
-        if ($isPosting && $account && $account->hasChildren()) {
+        if ($isPosting && $account && $account->children()->exists()) {
             throw ValidationException::withMessages(['is_posting' => 'Account with children cannot be posting.']);
         }
 

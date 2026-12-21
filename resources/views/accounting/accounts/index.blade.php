@@ -73,7 +73,7 @@
                                         <span class="w-6 h-6 inline-block" data-account-toggle-spacer></span>
                                     @endif
                                     <span>
-                                        {{ $account->name }}
+                                        {{ $search !== '' ? ($account->path ?? $account->name) : $account->name }}
                                         @if (($account->child_count ?? 0) > 0)
                                             <span data-child-count-label>({{ $account->child_count }})</span>
                                         @endif
@@ -90,7 +90,7 @@
                             </td>
                             <td class="px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
-                                    @if (!$account->isFixed())
+                                    @if ($account->parent_id)
                                         @can('accounting.accounts.edit')
                                             <a href="{{ route('admin.chart-of-account.accounts.edit', $account->id) }}"
                                                 class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600"

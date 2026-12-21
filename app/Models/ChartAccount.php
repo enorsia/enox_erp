@@ -39,38 +39,28 @@ class ChartAccount extends BaseModel
         return $this->hasMany(self::class, 'parent_id');
     }
 
-    public function hasChildren(): bool
-    {
-        return $this->children()->exists();
-    }
-
-    public function isFixed(): bool
-    {
-        return $this->parent_id === null;
-    }
-
     public static function treeList(?string $search = null): Collection
     {
-        $all = static::query()->orderBy('id')->get();
-        $grouped = $all->groupBy(fn (self $item) => $item->parent_id ?? 0);
+        $grouped = static::query()->orderBy('id')->get()->groupBy(fn (self $item) => $item->parent_id ?? 0);
 
-        $walk = function (int $parentId, int $depth, array $ancestorIds) use (&$walk, $grouped): array {
+        $walk = function (int $parentId, int $depth, array $ancestorIds, array $names) use (&$walk, $grouped): array {
             $rows = [];
             foreach ($grouped->get($parentId, collect()) as $item) {
                 $item->depth = $depth;
                 $item->ancestor_ids = $ancestorIds;
+                $item->path = implode(' -> ', [...$names, $item->name]);
                 $item->child_count = $grouped->get($item->id, collect())->count();
                 $item->has_children = $item->child_count > 0;
                 $rows[] = $item;
-                $rows = array_merge($rows, $walk($item->id, $depth + 1, [...$ancestorIds, $item->id]));
+                array_push($rows, ...$walk($item->id, $depth + 1, [...$ancestorIds, $item->id], [...$names, $item->name]));
             }
 
             return $rows;
         };
 
-        $rows = collect($walk(0, 0, []));
+        $rows = collect($walk(0, 0, [], []));
 
-        if ($search !== null && $search !== '') {
+        if ($search) {
             $needle = mb_strtolower($search);
             $rows = $rows->filter(fn (self $item) => str_contains(mb_strtolower($item->name), $needle))->values();
         }
@@ -81,30 +71,19 @@ class ChartAccount extends BaseModel
     public static function parentOptions(?self $exclude = null): Collection
     {
         $max = static::maxNested();
-        $all = static::query()->orderBy('id')->get(['id', 'name', 'level', 'parent_id', 'is_posting']);
-        $grouped = $all->groupBy(fn (self $item) => $item->parent_id ?? 0);
-        $blocked = [];
+        $blocked = $exclude ? [...$exclude->descendantIds(), $exclude->id] : [];
+        $grouped = static::query()->orderBy('id')->get(['id', 'name', 'level', 'parent_id', 'is_posting'])
+            ->groupBy(fn (self $item) => $item->parent_id ?? 0);
 
-        if ($exclude) {
-            $blocked = $exclude->descendantIds();
-            $blocked[] = $exclude->id;
-        }
-
-        $walk = function (int $parentId, array $path) use (&$walk, $grouped, $max, $blocked, $exclude): array {
+        $walk = function (int $parentId, array $names) use (&$walk, $grouped, $max, $blocked, $exclude): array {
             $rows = [];
             foreach ($grouped->get($parentId, collect()) as $item) {
-                $nextPath = [...$path, $item->name];
-                $item->path = implode(' › ', $nextPath);
-                $allowed = ! $item->is_posting
-                    && $item->level < $max
-                    && ! in_array($item->id, $blocked, true);
-                $isCurrentParent = $exclude && (int) $exclude->parent_id === (int) $item->id;
-
-                if ($allowed || $isCurrentParent) {
+                $item->path = implode(' › ', [...$names, $item->name]);
+                $allowed = ! $item->is_posting && $item->level < $max && ! in_array($item->id, $blocked, true);
+                if ($allowed || ($exclude && (int) $exclude->parent_id === (int) $item->id)) {
                     $rows[] = $item;
                 }
-
-                $rows = array_merge($rows, $walk($item->id, $nextPath));
+                array_push($rows, ...$walk($item->id, [...$names, $item->name]));
             }
 
             return $rows;
@@ -119,36 +98,10 @@ class ChartAccount extends BaseModel
         $queue = [$this->id];
 
         while ($queue) {
-            $children = static::query()->whereIn('parent_id', $queue)->pluck('id')->all();
-            $ids = array_merge($ids, $children);
-            $queue = $children;
+            $queue = static::query()->whereIn('parent_id', $queue)->pluck('id')->all();
+            $ids = [...$ids, ...$queue];
         }
 
         return $ids;
-    }
-
-    public function subtreeHeight(): int
-    {
-        $max = $this->level;
-        $queue = [$this->id];
-
-        while ($queue) {
-            $children = static::query()->whereIn('parent_id', $queue)->get(['id', 'level']);
-            $queue = [];
-            foreach ($children as $child) {
-                $max = max($max, (int) $child->level);
-                $queue[] = $child->id;
-            }
-        }
-
-        return $max - $this->level;
-    }
-
-    public function refreshDescendantLevels(): void
-    {
-        foreach ($this->children as $child) {
-            $child->update(['level' => $this->level + 1]);
-            $child->refreshDescendantLevels();
-        }
     }
 }
