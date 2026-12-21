@@ -622,11 +622,19 @@ button {
     width: 100%;
 }
 
+.ts-wrapper.f-input,
+.dark .ts-wrapper.f-input {
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
 .ts-wrapper:not(.multi) .ts-control {
-    min-height: 2.05rem !important;
-    height: 2.05rem !important;
-    max-height: 2.05rem !important;
-    padding: 0.4rem 0.75rem !important;
+    min-height: 2.34375rem !important;
+    height: 2.34375rem !important;
+    max-height: 2.34375rem !important;
+    padding: 0.5rem 0.75rem !important;
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
     border-radius: 0.5rem !important;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ChartAccount;
+use App\Models\AccAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,8 +19,8 @@ class ChartAccountController extends Controller
         Gate::authorize('accounting.accounts.index');
 
         $search = $request->string('q')->trim()->toString();
-        $accounts = ChartAccount::treeList($search !== '' ? $search : null);
-        $maxNested = ChartAccount::maxNested();
+        $accounts = AccAccount::treeList($search !== '' ? $search : null);
+        $maxNested = AccAccount::maxNested();
 
         return view('accounting.accounts.index', compact('accounts', 'search', 'maxNested'));
     }
@@ -29,8 +29,8 @@ class ChartAccountController extends Controller
     {
         Gate::authorize('accounting.accounts.create');
 
-        $parents = ChartAccount::parentOptions();
-        $maxNested = ChartAccount::maxNested();
+        $parents = AccAccount::parentOptions();
+        $maxNested = AccAccount::maxNested();
 
         return view('accounting.accounts.create', compact('parents', 'maxNested'));
     }
@@ -41,12 +41,12 @@ class ChartAccountController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'parent_id' => 'required|exists:chart_accounts,id',
+            'parent_id' => 'required|exists:acc_accounts,id',
             'is_posting' => 'nullable|in:on,1,true',
         ]);
 
         try {
-            $account = ChartAccount::create($this->payload($validated, $request->boolean('is_posting')));
+            $account = AccAccount::create($this->payload($validated, $request->boolean('is_posting')));
 
             activity()
                 ->causedBy(Auth::user())
@@ -67,7 +67,7 @@ class ChartAccountController extends Controller
         }
     }
 
-    public function edit(ChartAccount $account): View|RedirectResponse
+    public function edit(AccAccount $account): View|RedirectResponse
     {
         Gate::authorize('accounting.accounts.edit');
 
@@ -77,13 +77,13 @@ class ChartAccountController extends Controller
             return redirect()->route('admin.chart-of-account.accounts.index');
         }
 
-        $parents = ChartAccount::parentOptions($account);
-        $maxNested = ChartAccount::maxNested();
+        $parents = AccAccount::parentOptions($account);
+        $maxNested = AccAccount::maxNested();
 
         return view('accounting.accounts.edit', compact('account', 'parents', 'maxNested'));
     }
 
-    public function update(Request $request, ChartAccount $account): RedirectResponse
+    public function update(Request $request, AccAccount $account): RedirectResponse
     {
         Gate::authorize('accounting.accounts.edit');
 
@@ -95,14 +95,14 @@ class ChartAccountController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'parent_id' => 'required|exists:chart_accounts,id',
+            'parent_id' => 'required|exists:acc_accounts,id',
             'is_posting' => 'nullable|in:on,1,true',
         ]);
 
         try {
             $payload = $this->payload($validated, $request->boolean('is_posting'), $account);
             $account->update($payload);
-            $refreshLevels = function (ChartAccount $item) use (&$refreshLevels): void {
+            $refreshLevels = function (AccAccount $item) use (&$refreshLevels): void {
                 foreach ($item->children as $child) {
                     $child->update(['level' => $item->level + 1]);
                     $refreshLevels($child);
@@ -129,7 +129,7 @@ class ChartAccountController extends Controller
         }
     }
 
-    public function destroy(Request $request, ChartAccount $account): RedirectResponse|JsonResponse
+    public function destroy(Request $request, AccAccount $account): RedirectResponse|JsonResponse
     {
         Gate::authorize('accounting.accounts.delete');
 
@@ -155,6 +155,19 @@ class ChartAccountController extends Controller
             }
 
             notify()->error('Delete child accounts first.', 'Error');
+
+            return redirect()->back();
+        }
+
+        if ($account->expenses()->exists()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Delete expenses first.',
+                ], 422);
+            }
+
+            notify()->error('Delete expenses first.', 'Error');
 
             return redirect()->back();
         }
@@ -194,12 +207,12 @@ class ChartAccountController extends Controller
         }
     }
 
-    private function payload(array $validated, bool $isPosting, ?ChartAccount $account = null): array
+    private function payload(array $validated, bool $isPosting, ?AccAccount $account = null): array
     {
         $parentId = filled($validated['parent_id'] ?? null) ? (int) $validated['parent_id'] : null;
-        $parent = $parentId ? ChartAccount::query()->find($parentId) : null;
+        $parent = $parentId ? AccAccount::query()->find($parentId) : null;
         $level = $parent ? $parent->level + 1 : 1;
-        $maxNested = ChartAccount::maxNested();
+        $maxNested = AccAccount::maxNested();
 
         if ($account && $parentId === $account->id) {
             throw ValidationException::withMessages(['parent_id' => 'Account cannot be its own parent.']);
@@ -215,7 +228,7 @@ class ChartAccountController extends Controller
 
         $height = 0;
         if ($account) {
-            $maxLevel = ChartAccount::query()->whereIn('id', [$account->id, ...$account->descendantIds()])->max('level');
+            $maxLevel = AccAccount::query()->whereIn('id', [$account->id, ...$account->descendantIds()])->max('level');
             $height = (int) $maxLevel - $account->level;
         }
         $allowed = $account ? max($maxNested, $account->level + $height) : $maxNested;
@@ -227,6 +240,10 @@ class ChartAccountController extends Controller
 
         if ($isPosting && $account && $account->children()->exists()) {
             throw ValidationException::withMessages(['is_posting' => 'Account with children cannot be posting.']);
+        }
+
+        if (! $isPosting && $account && $account->expenses()->exists()) {
+            throw ValidationException::withMessages(['is_posting' => 'Account with expenses must stay posting.']);
         }
 
         return [

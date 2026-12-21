@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\ChartAccount;
+use App\Models\AccAccount;
 use Illuminate\Database\Seeder;
 use ZipArchive;
 
@@ -12,7 +12,7 @@ class ChartAccountSeeder extends Seeder
 
     public function run(): void
     {
-        if (ChartAccount::query()->exists()) {
+        if (AccAccount::query()->exists()) {
             return;
         }
 
@@ -84,9 +84,9 @@ class ChartAccountSeeder extends Seeder
         return $hasLevel3 ? 4 : 3;
     }
 
-    private function create(string $name, ?int $parentId, int $level): ChartAccount
+    private function create(string $name, ?int $parentId, int $level): AccAccount
     {
-        return ChartAccount::create([
+        return AccAccount::create([
             'name' => $name,
             'parent_id' => $parentId,
             'level' => $level,

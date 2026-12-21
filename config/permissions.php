@@ -148,7 +148,7 @@ return [
             ],
             'expenses' => [
                 'guard' => 'web',
-                'actions' => ['index'],
+                'actions' => ['index', 'create', 'edit', 'delete'],
             ],
         ],
 

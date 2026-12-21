@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
-class ChartAccount extends BaseModel
+class AccAccount extends BaseModel
 {
+    protected $table = 'acc_accounts';
+
     protected $fillable = [
         'name',
         'parent_id',
@@ -37,6 +39,11 @@ class ChartAccount extends BaseModel
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(AccExpense::class, 'account_id');
     }
 
     public static function treeList(?string $search = null): Collection

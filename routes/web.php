@@ -168,6 +168,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
 
     Route::prefix('chart-of-account')->name('chart-of-account.')->group(function () {
         Route::resource('accounts', ChartAccountController::class)->except(['show']);
-        Route::get('expenses', [ChartExpenseController::class, 'index'])->name('expenses.index');
+        Route::resource('expenses', ChartExpenseController::class)->except(['show']);
     });
 });
