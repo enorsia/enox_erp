@@ -8,7 +8,6 @@
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Accounts</h1>
-                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Nested account setup. Max nested: {{ $maxNested }}</p>
             </div>
             @can('accounting.accounts.create')
                 <a href="{{ route('admin.chart-of-account.accounts.create') }}"
