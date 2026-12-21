@@ -63,4 +63,19 @@ class AccExpense extends BaseModel
             ->orderByDesc('expense_date')
             ->orderByDesc('id');
     }
+
+    public static function summaryRows(array $filters, Collection $accounts): Collection
+    {
+        $filters['published'] = '1';
+
+        return self::filtered($filters, $accounts)
+            ->reorder()
+            ->toBase()
+            ->select('account_id')
+            ->selectRaw("DATE_FORMAT(expense_date, '%Y-%m') as month_key")
+            ->selectRaw('SUM(amount) as total')
+            ->groupBy('account_id')
+            ->groupByRaw("DATE_FORMAT(expense_date, '%Y-%m')")
+            ->get();
+    }
 }

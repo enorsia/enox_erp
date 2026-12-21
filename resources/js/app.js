@@ -33,7 +33,7 @@ const has = (sel, byId = false) => byId ? !!document.getElementById(sel) : !!doc
 
 if (has('#user-page-content'))                import('./pages/users');
 if (has('#chart-account-page-content'))       import('./pages/chart-accounts');
-if (has('#chart-expense-page-content') || has('#chart-expense-index-content')) import('./pages/chart-expenses');
+if (has('#chart-expense-page-content'))       import('./pages/chart-expenses');
 if (has('#discounts-page-content'))           import('./pages/discounts');
 if (has('#forecasting-page-content'))         import('./pages/forecasting');
 if (has('#chart-page-content'))               import('./pages/selling-chart');

@@ -18,5 +18,11 @@ return [
             'filename_prefix' => 'Expenses',
             'route' => 'admin.chart-of-account.expenses.index',
         ],
+        'chart_expense_summary' => [
+            'label' => 'Expense Summary',
+            'permission' => 'accounting.expenses.index',
+            'filename_prefix' => 'Expense Summary',
+            'route' => 'admin.chart-of-account.expenses.index',
+        ],
     ],
 ];

@@ -30,22 +30,30 @@ class ChartExpenseController extends Controller
         $paths = $accounts->pluck('path', 'id');
         $filters = $this->exportFilters($request);
         $expenses = AccExpense::filtered($filters, $accounts)
-            ->paginate(20)
+            ->paginate(20, ['id', 'account_id', 'expense_date', 'amount', 'note', 'is_published'])
             ->withQueryString();
-        $activeExport = UserExport::getActiveForUser((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES);
-        if ($activeExport && ! $activeExport->isActive() && ($activeExport->filters['query'] ?? []) != $filters) {
-            $activeExport = null;
-        }
+        $activeExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES, $filters);
+        $activeSummaryExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSE_SUMMARY, $filters);
 
-        return view('accounting.expenses.index', compact('expenses', 'search', 'accountId', 'dateFrom', 'dateTo', 'published', 'accounts', 'paths', 'activeExport'));
+        return view('accounting.expenses.index', compact('expenses', 'search', 'accountId', 'dateFrom', 'dateTo', 'published', 'accounts', 'paths', 'activeExport', 'activeSummaryExport'));
     }
 
     public function export(Request $request): RedirectResponse
     {
+        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSES, 'Expenses - ' . now()->format('d M Y') . '.xlsx');
+    }
+
+    public function exportSummary(Request $request): RedirectResponse
+    {
+        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx');
+    }
+
+    private function queueExport(Request $request, string $type, string $filename): RedirectResponse
+    {
         Gate::authorize('accounting.expenses.index');
 
         $filters = $this->exportFilters($request);
-        $active = UserExport::getActiveForUser((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES);
+        $active = UserExport::getActiveForUser((int) $request->user()->id, $type);
 
         if (! $active?->isActive()) {
             if ($active?->isDownloadReady()) {
@@ -54,11 +62,11 @@ class ChartExpenseController extends Controller
 
             $export = UserExport::query()->create([
                 'user_id' => $request->user()->id,
-                'type' => UserExport::TYPE_CHART_EXPENSES,
+                'type' => $type,
                 'format' => 'xlsx',
                 'filters' => [
                     'query' => $filters,
-                    'filename' => 'Expenses - ' . now()->format('d M Y') . '.xlsx',
+                    'filename' => $filename,
                 ],
                 'status' => UserExport::STATUS_QUEUED,
                 'progress' => 0,
@@ -69,6 +77,16 @@ class ChartExpenseController extends Controller
         }
 
         return redirect()->route('admin.chart-of-account.expenses.index', $request->except(['_token', 'page']));
+    }
+
+    private function activeExportForFilters(int $userId, string $type, array $filters): ?UserExport
+    {
+        $activeExport = UserExport::getActiveForUser($userId, $type);
+        if ($activeExport && ! $activeExport->isActive() && ($activeExport->filters['query'] ?? []) != $filters) {
+            return null;
+        }
+
+        return $activeExport;
     }
 
     private function exportFilters(Request $request): array

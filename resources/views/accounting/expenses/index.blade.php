@@ -3,16 +3,59 @@
 @section('title', 'Expense')
 
 @section('content')
-    <div id="chart-expense-index-content" class="p-5 lg:p-6"
-        @if ($activeExport?->isActive())
-            data-export-status="{{ route('admin.exports.status', $activeExport) }}"
-        @endif
-    >
+    <div class="p-5 lg:p-6">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Expense</h1>
             </div>
+            <div class="flex flex-col items-end gap-1">
             <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    @if ($activeSummaryExport?->isDownloadReady())
+                        <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
+                            class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            Download Summary
+                        </a>
+                        <form method="POST" action="{{ route('admin.exports.dismiss', $activeSummaryExport) }}" class="inline-flex">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500"
+                                title="Delete file">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                                </svg>
+                            </button>
+                        </form>
+                    @elseif ($activeSummaryExport?->isActive())
+                        <button type="button" disabled
+                            class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium opacity-60 cursor-not-allowed">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                            Expense Summary Excel Export
+                        </button>
+                    @else
+                        <form method="POST" action="{{ route('admin.chart-of-account.expenses.summary-export', request()->except('page')) }}" class="inline-flex"
+                            onsubmit="const b=this.querySelector('button'); b.disabled=true; b.querySelector('[data-icon]').classList.add('hidden'); b.querySelector('[data-spinner]').classList.remove('hidden');">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                                <svg data-icon class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                <svg data-spinner class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                </svg>
+                                Expense Summary Excel Export
+                            </button>
+                        </form>
+                    @endif
+                </div>
                 @can('accounting.expenses.create')
                     <a href="{{ route('admin.chart-of-account.expenses.create') }}"
                         class="inline-flex items-center gap-2 h-9 px-4 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
@@ -29,7 +72,7 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
-                            Download
+                            Download Excel
                         </a>
                         <form method="POST" action="{{ route('admin.exports.dismiss', $activeExport) }}" class="inline-flex">
                             @csrf
@@ -68,6 +111,14 @@
                         </form>
                     @endif
                 </div>
+            </div>
+            @if ($activeSummaryExport?->isActive() || $activeExport?->isActive())
+                <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                    Reload after 1 min to check if download is ready.
+                    <a href="#" onclick="location.reload(); return false;"
+                        class="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Refresh page</a>
+                </p>
+            @endif
             </div>
         </div>
 
@@ -123,7 +174,7 @@
                     @forelse ($expenses as $expense)
                         <tr class="border-b border-slate-100 dark:border-slate-700/70">
                             <td class="px-4 py-2.5 text-slate-500 dark:text-slate-200">{{ $expense->expense_date?->format('Y-m-d') }}</td>
-                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100">{{ $paths[$expense->account_id] ?? $expense->account?->name }}</td>
+                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100">{{ $paths[$expense->account_id] ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-right text-slate-800 dark:text-slate-100">£{{ number_format((float) $expense->amount, 2) }}</td>
                             <td class="px-4 py-2.5 text-slate-500 dark:text-slate-200 whitespace-nowrap">{{ $expense->note ? Str::limit($expense->note, 40, '...') : '-' }}</td>
                             <td class="px-4 py-2.5">

@@ -130,9 +130,7 @@ class AccExpenseExport
         }
 
         $months = config('constants.months', []);
-        $sorted = $this->expenses
-            ->sortBy(fn ($expense) => ($expense->expense_date?->format('Y-m-d') ?? '') . sprintf('%010d', $expense->id))
-            ->values();
+        $sorted = $this->expenses;
 
         foreach ($sorted->groupBy(fn ($expense) => $expense->expense_date?->format('Y') ?? '') as $year => $yearExpenses) {
             $this->rows[] = [

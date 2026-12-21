@@ -3,6 +3,7 @@
 namespace App\Jobs\Exports;
 
 use App\Exports\AccExpenseExport;
+use App\Exports\AccExpenseSummaryExport;
 use App\Jobs\Exports\Concerns\HandlesExportFailures;
 use App\Models\AccAccount;
 use App\Models\AccExpense;
@@ -40,18 +41,27 @@ class ChartExpenseExportJob implements ShouldQueue
 
         try {
             $accounts = AccAccount::treeList();
-            $expenses = AccExpense::filtered($export->filters['query'] ?? [], $accounts)->get();
+            $filters = $export->filters['query'] ?? [];
+            $isSummary = $export->type === UserExport::TYPE_CHART_EXPENSE_SUMMARY;
+            $expenses = $isSummary
+                ? AccExpense::summaryRows($filters, $accounts)
+                : AccExpense::filtered($filters, $accounts)
+                    ->reorder()
+                    ->orderBy('expense_date')
+                    ->orderBy('id')
+                    ->get(['id', 'account_id', 'expense_date', 'amount', 'note', 'is_published']);
 
             $export->update([
                 'progress' => 40,
                 'total_rows' => $expenses->count(),
             ]);
-
-            $relativePath = 'exports/chart-expenses/' . $export->user_id . '/' . $export->id . '.xlsx';
+            $relativePath = ($isSummary ? 'exports/chart-expense-summaries/' : 'exports/chart-expenses/') . $export->user_id . '/' . $export->id . '.xlsx';
             Storage::makeDirectory(dirname($relativePath));
             $fullPath = Storage::path($relativePath);
 
-            $writer = new AccExpenseExport($accounts, $expenses);
+            $writer = $isSummary
+                ? new AccExpenseSummaryExport($accounts, $expenses)
+                : new AccExpenseExport($accounts, $expenses);
             $writer->store($fullPath);
 
             $export->refresh();

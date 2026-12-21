@@ -1,22 +1,4 @@
 (function () {
-    const indexPage = document.getElementById('chart-expense-index-content');
-    const statusUrl = indexPage?.dataset.exportStatus;
-    if (statusUrl) {
-        const waitForExport = () => {
-            fetch(statusUrl, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-                .then((response) => response.json())
-                .then((data) => {
-                    if (data.download_ready || data.status === 'failed' || data.status === 'cancelled') {
-                        window.location.reload();
-                        return;
-                    }
-                    setTimeout(waitForExport, 1000);
-                })
-                .catch(() => setTimeout(waitForExport, 1500));
-        };
-        waitForExport();
-    }
-
     const page = document.getElementById('chart-expense-page-content');
     if (!page) return;
 
