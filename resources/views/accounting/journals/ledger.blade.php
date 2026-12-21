@@ -12,23 +12,32 @@
         $currencyValue = (string) old('currency', $filters['currency'] ?? '');
         $keep = request()->except(['page', 'export']);
         $columns = 6;
+        $gbp = function ($amount, bool $keepZero = false) {
+            $amount = (float) $amount;
+            if ($amount == 0.0) {
+                return $keepZero ? '£0.00' : '';
+            }
+            $negative = $amount < 0;
+
+            return ($negative ? '-' : '').'£'.number_format(abs($amount), 2);
+        };
     @endphp
 
     <div id="accounting-general-ledger" class="min-w-0 p-4 sm:p-5 lg:p-6"
-        @if ($printMode && $report !== null)
+        @if ($printMode && $sections !== null)
             data-gl-print
             data-gl-return-url="{{ route('admin.accounting.journals.ledger', $keep) }}"
         @endif>
         <div class="mb-5 no-print flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">General ledger</h1>
-                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Posted lines with opening and running balance, in GBP</p>
+                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Posted lines with running balance, in GBP</p>
             </div>
-            @if ($report !== null)
+            @if ($sections !== null)
                 <div class="gl-export-actions flex flex-wrap items-center gap-2 shrink-0">
-                    <a href="{{ route('admin.accounting.journals.ledger', array_merge($keep, ['export' => 'csv'])) }}"
+                    <a href="{{ route('admin.accounting.journals.ledger', array_merge($keep, ['export' => 'excel'])) }}"
                         class="inline-flex items-center justify-center px-3 h-9 text-[13px] rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700">
-                        Export CSV
+                        Export Excel
                     </a>
                     <a href="{{ route('admin.accounting.journals.ledger', array_merge($keep, ['export' => 'print'])) }}" target="_blank" rel="noopener"
                         title="Opens the full ledger. Choose Save as PDF in the print dialog."
@@ -159,97 +168,77 @@
             </form>
         @endunless
 
-        @if ($report === null)
+        @if ($sections === null)
             <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-10 text-center">
                 <p class="text-sm text-slate-500 dark:text-slate-400">Select at least one posting account, then Apply.</p>
             </div>
         @else
             @if ($printMode)
                 <section class="gl-print-report-header mb-4 text-[12px] text-slate-800">
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{{ $header['company'] }}</p>
                     <h2 class="text-lg font-semibold mt-1">General ledger</h2>
-                    <dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1">
-                        <div class="flex gap-2"><dt class="text-slate-500 w-24 shrink-0">Office</dt><dd>{{ $header['office'] }}</dd></div>
-                        <div class="flex gap-2"><dt class="text-slate-500 w-24 shrink-0">Period</dt><dd>{{ $header['period'] }}</dd></div>
-                        <div class="flex gap-2"><dt class="text-slate-500 w-24 shrink-0">Currency</dt><dd>{{ $header['currency'] }}</dd></div>
-                        <div class="flex gap-2"><dt class="text-slate-500 w-24 shrink-0">Origin</dt><dd>{{ $header['origin'] }}</dd></div>
-                        <div class="flex gap-2"><dt class="text-slate-500 w-24 shrink-0">Voucher type</dt><dd>{{ $header['voucher_type'] }}</dd></div>
-                        <div class="flex gap-2 col-span-2"><dt class="text-slate-500 w-24 shrink-0">Generated</dt><dd>{{ $header['generated_by'] }} · {{ $header['generated_at'] }}</dd></div>
-                    </dl>
+                    <p class="mt-2">{{ $filters['from'] }} – {{ $filters['to'] }}</p>
                 </section>
             @endif
 
-            <p class="text-[12px] text-slate-500 dark:text-slate-400 mb-3 no-print">
-                {{ number_format($report['line_total']) }} posted {{ $report['line_total'] === 1 ? 'line' : 'lines' }} in this range.
-                Amounts are GBP. A blank debit or credit is zero.
-            </p>
-
             <div class="space-y-4">
-                @foreach ($report['sections'] as $section)
+                @foreach ($sections as $section)
                     <section class="gl-sheet bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                        <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 min-w-0">
-                            <div>
-                                <h3 class="text-[14px] font-semibold text-slate-900 dark:text-slate-100">
-                                    <span class="font-mono font-medium text-slate-500 dark:text-slate-400">{{ $section['code'] }}</span>
-                                    {{ $section['name'] }}
-                                </h3>
-                                <p class="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5 break-words">{{ $section['meta'] }}</p>
-                            </div>
-                            @if ($section['partial'])
-                                <p class="text-[12px] text-slate-500 dark:text-slate-400">
-                                    Lines {{ number_format($section['shown_from']) }}–{{ number_format($section['shown_to']) }}
-                                    of {{ number_format($section['line_count']) }}.
-                                    Totals cover the full range.
-                                </p>
-                            @endif
+                        <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-700">
+                            <h3 class="text-[14px] font-semibold text-slate-900 dark:text-slate-100">
+                                <span class="font-mono font-medium text-slate-500 dark:text-slate-400">{{ $section['account']->account_code }}</span>
+                                {{ $section['account']->account_name }}
+                            </h3>
                         </div>
 
                         <div class="gl-table-wrap overflow-x-auto">
                             <table class="w-full text-[13px] border-collapse min-w-[640px] sm:min-w-[760px]">
-                                <caption class="sr-only">{{ $section['code'] }} {{ $section['name'] }}</caption>
+                                <caption class="sr-only">{{ $section['account']->account_code }} {{ $section['account']->account_name }}</caption>
                                 <thead class="gl-table-head sticky top-0 z-10 bg-white dark:bg-slate-800">
                                     <tr class="border-b border-slate-200 dark:border-slate-700">
                                         <th scope="col" class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Date</th>
                                         <th scope="col" class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Journal</th>
                                         <th scope="col" class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Description</th>
-                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Debit</th>
-                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Credit</th>
-                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Balance</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Debit (GBP)</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Credit (GBP)</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Balance (GBP)</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr class="gl-summary-row bg-slate-50 dark:bg-slate-700/30 text-slate-600 dark:text-slate-200">
-                                        <td class="px-4 py-2.5" colspan="2"></td>
-                                        <td class="px-4 py-2.5 text-left font-medium">{{ $section['brought_forward'] ? 'Balance brought forward' : 'Opening balance' }}</td>
-                                        <td class="px-4 py-2.5"></td>
-                                        <td class="px-4 py-2.5"></td>
-                                        <td class="px-4 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap">
-                                            {{ $section['brought_forward'] ?? $section['opening'] }}
-                                        </td>
-                                    </tr>
-
                                     @forelse ($section['lines'] as $line)
+                                        @php
+                                            $rate = rtrim(rtrim((string) $line->exchange_rate_to_gbp, '0'), '.');
+                                        @endphp
                                         <tr class="border-t border-slate-100 dark:border-slate-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-700/40">
-                                            <td class="px-3 sm:px-4 py-2.5 text-left whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $line['date'] }}</td>
+                                            <td class="px-3 sm:px-4 py-2.5 text-left whitespace-nowrap text-slate-700 dark:text-slate-200">{{ \Illuminate\Support\Carbon::parse($line->journal_date)->format('d M Y') }}</td>
                                             <td class="px-3 sm:px-4 py-2.5 text-left whitespace-nowrap">
-                                                <a href="{{ $line['url'] }}" class="gl-journal-link font-mono text-[12px] font-medium">
-                                                    {{ $line['journal_number'] }}
+                                                @php
+                                                    $lineUrl = route('admin.accounting.journals.show', $line->journal_id);
+                                                @endphp
+                                                @can('accounting.vouchers.create')
+                                                    @if ($line->source_type === 'voucher' && $line->source_id)
+                                                        @php
+                                                            $lineUrl = route('admin.accounting.vouchers.create.form.review', $line->source_id);
+                                                        @endphp
+                                                    @endif
+                                                @endcan
+                                                <a href="{{ $lineUrl }}" class="gl-journal-link font-mono text-[12px] font-medium">
+                                                    {{ $line->journal_number }}
                                                 </a>
                                             </td>
-                                            <td class="px-3 sm:px-4 py-2.5 text-left text-slate-600 dark:text-slate-300 min-w-[8rem] max-w-[14rem] sm:max-w-none break-words">{{ $line['description'] }}</td>
+                                            <td class="px-3 sm:px-4 py-2.5 text-left text-slate-600 dark:text-slate-300 min-w-[8rem] max-w-[14rem] sm:max-w-none break-words">{{ trim(strip_tags((string) $line->description)) ?: '—' }}</td>
                                             <td class="px-3 sm:px-4 py-2.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100 whitespace-nowrap align-top">
-                                                {{ $line['debit'] }}
-                                                @if ($line['debit_origin'])
-                                                    <span class="block text-[11px] font-sans text-slate-400 dark:text-slate-500 font-normal">{{ $line['debit_origin'] }}</span>
+                                                {{ $gbp($line->debit_base_amount) }}
+                                                @if ($line->currency_code !== 'GBP' && (float) $line->debit_amount > 0)
+                                                    <span class="block text-[11px] font-sans text-slate-500 dark:text-slate-400 font-normal">৳{{ number_format((float) $line->debit_amount, 2) }} @ {{ $rate !== '' ? $rate : '0' }}</span>
                                                 @endif
                                             </td>
                                             <td class="px-3 sm:px-4 py-2.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100 whitespace-nowrap align-top">
-                                                {{ $line['credit'] }}
-                                                @if ($line['credit_origin'])
-                                                    <span class="block text-[11px] font-sans text-slate-400 dark:text-slate-500 font-normal">{{ $line['credit_origin'] }}</span>
+                                                {{ $gbp($line->credit_base_amount) }}
+                                                @if ($line->currency_code !== 'GBP' && (float) $line->credit_amount > 0)
+                                                    <span class="block text-[11px] font-sans text-slate-500 dark:text-slate-400 font-normal">৳{{ number_format((float) $line->credit_amount, 2) }} @ {{ $rate !== '' ? $rate : '0' }}</span>
                                                 @endif
                                             </td>
-                                            <td class="px-3 sm:px-4 py-2.5 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ $line['balance'] }}</td>
+                                            <td class="px-3 sm:px-4 py-2.5 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ $gbp($line->balance, true) }}</td>
                                         </tr>
                                     @empty
                                         <tr>
@@ -262,9 +251,9 @@
                                     <tr class="gl-summary-row border-t-2 border-slate-300 dark:border-slate-500 bg-slate-50 dark:bg-slate-700/30 font-semibold text-slate-900 dark:text-slate-100">
                                         <td class="px-4 py-3" colspan="2"></td>
                                         <td class="px-4 py-3 text-left">Totals / Closing balance</td>
-                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['period_debit'] }}</td>
-                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['period_credit'] }}</td>
-                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $section['closing'] }}</td>
+                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $gbp($section['period_debit']) }}</td>
+                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $gbp($section['period_credit']) }}</td>
+                                        <td class="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $gbp($section['closing'], true) }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -273,11 +262,6 @@
                 @endforeach
             </div>
 
-            @if ($report['paginator']?->hasPages())
-                <div class="mt-4 no-print">
-                    {{ $report['paginator']->links('pagination::tailwind') }}
-                </div>
-            @endif
         @endif
     </div>
 @endsection
