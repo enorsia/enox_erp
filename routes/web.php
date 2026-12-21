@@ -167,6 +167,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     });
 
     Route::prefix('chart-of-account')->name('chart-of-account.')->group(function () {
+        Route::get('accounts-export', [ChartAccountController::class, 'export'])->name('accounts.export');
+        Route::post('expenses-export', [ChartExpenseController::class, 'export'])->name('expenses.export');
         Route::resource('accounts', ChartAccountController::class)->except(['show']);
         Route::resource('expenses', ChartExpenseController::class)->except(['show']);
     });

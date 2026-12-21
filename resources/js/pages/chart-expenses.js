@@ -1,4 +1,22 @@
 (function () {
+    const indexPage = document.getElementById('chart-expense-index-content');
+    const statusUrl = indexPage?.dataset.exportStatus;
+    if (statusUrl) {
+        const waitForExport = () => {
+            fetch(statusUrl, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.download_ready || data.status === 'failed' || data.status === 'cancelled') {
+                        window.location.reload();
+                        return;
+                    }
+                    setTimeout(waitForExport, 1000);
+                })
+                .catch(() => setTimeout(waitForExport, 1500));
+        };
+        waitForExport();
+    }
+
     const page = document.getElementById('chart-expense-page-content');
     if (!page) return;
 
@@ -9,6 +27,7 @@
     const countEl = document.getElementById('row-count-label');
     const selectedByIdx = {};
     const tomMap = {};
+    const today = page.dataset.today || '';
     let rowIndex = 0;
 
     function takenIds(exceptIdx) {
@@ -45,8 +64,10 @@
     function updateCount() {
         const n = container.querySelectorAll('[data-expense-row]').length;
         if (countEl) countEl.textContent = n > 1 ? n + ' entries' : '';
+        const sheet = document.querySelector('.expense-sheet');
+        if (sheet) sheet.classList.toggle('expense-sheet-multi', n > 1);
         container.querySelectorAll('[data-remove-row]').forEach((btn) => {
-            btn.classList.toggle('invisible', n < 2);
+            btn.classList.toggle('hidden', n < 2);
         });
     }
 
@@ -78,15 +99,25 @@
         data = data || {};
         const idx = rowIndex++;
         const row = document.createElement('div');
-        row.className = '!mb-2';
+        row.className = 'expense-sheet-row expense-sheet-row-create';
         row.setAttribute('data-expense-row', '');
 
-        const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 lg:grid-cols-[1fr_140px_1fr_36px] gap-2 items-end';
+        const dateWrap = document.createElement('div');
+        const dateLbl = document.createElement('label');
+        dateLbl.className = 'f-label expense-sheet-mobile-label';
+        dateLbl.innerHTML = 'Date <span class="f-required">*</span>';
+        const dateEl = document.createElement('input');
+        dateEl.type = 'date';
+        dateEl.name = 'entries[' + idx + '][expense_date]';
+        dateEl.required = true;
+        dateEl.className = 'f-input';
+        dateEl.value = data.expense_date || today;
+        dateWrap.appendChild(dateLbl);
+        dateWrap.appendChild(dateEl);
 
         const accountWrap = document.createElement('div');
         const accountLbl = document.createElement('label');
-        accountLbl.className = 'f-label';
+        accountLbl.className = 'f-label expense-sheet-mobile-label';
         accountLbl.innerHTML = 'Posting Account <span class="f-required">*</span>';
         accountWrap.appendChild(accountLbl);
         const selectEl = makeSelect('entries[' + idx + '][account_id]', data.account_id || '');
@@ -94,7 +125,7 @@
 
         const amountWrap = document.createElement('div');
         const amountLbl = document.createElement('label');
-        amountLbl.className = 'f-label';
+        amountLbl.className = 'f-label expense-sheet-mobile-label';
         amountLbl.innerHTML = 'Amount <span class="f-required">*</span>';
         const amountEl = document.createElement('input');
         amountEl.type = 'number';
@@ -102,28 +133,54 @@
         amountEl.step = '0.01';
         amountEl.min = '0.01';
         amountEl.required = true;
-        amountEl.className = 'f-input';
-        amountEl.placeholder = '0.00';
+        amountEl.className = 'f-input expense-sheet-amount';
+        amountEl.placeholder = '£0.00';
         amountEl.value = data.amount ?? '';
         amountWrap.appendChild(amountLbl);
         amountWrap.appendChild(amountEl);
 
         const noteWrap = document.createElement('div');
         const noteLbl = document.createElement('label');
-        noteLbl.className = 'f-label';
+        noteLbl.className = 'f-label expense-sheet-mobile-label';
         noteLbl.textContent = 'Note';
         const noteEl = document.createElement('input');
         noteEl.type = 'text';
         noteEl.name = 'entries[' + idx + '][note]';
         noteEl.className = 'f-input';
+        noteEl.placeholder = 'Optional';
         noteEl.value = data.note ?? '';
         noteWrap.appendChild(noteLbl);
         noteWrap.appendChild(noteEl);
 
+        const publishedWrap = document.createElement('div');
+        publishedWrap.className = 'expense-sheet-published';
+        const publishedLbl = document.createElement('label');
+        publishedLbl.className = 'f-label expense-sheet-mobile-label';
+        publishedLbl.textContent = 'Published';
+        const hiddenPublished = document.createElement('input');
+        hiddenPublished.type = 'hidden';
+        hiddenPublished.name = 'entries[' + idx + '][is_published]';
+        hiddenPublished.value = '0';
+        const checkLbl = document.createElement('label');
+        checkLbl.className = 'expense-sheet-check';
+        const publishedEl = document.createElement('input');
+        publishedEl.type = 'checkbox';
+        publishedEl.name = 'entries[' + idx + '][is_published]';
+        publishedEl.value = '1';
+        publishedEl.className = 'w-4 h-4 rounded text-accent-400';
+        publishedEl.checked = data.is_published === undefined || data.is_published === true || data.is_published === 1 || data.is_published === '1';
+        const publishedText = document.createElement('span');
+        publishedText.textContent = 'Published';
+        checkLbl.appendChild(publishedEl);
+        checkLbl.appendChild(publishedText);
+        publishedWrap.appendChild(publishedLbl);
+        publishedWrap.appendChild(hiddenPublished);
+        publishedWrap.appendChild(checkLbl);
+
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.setAttribute('data-remove-row', '');
-        removeBtn.className = 'w-8 h-8 mb-0.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-400 hover:text-red-500 flex items-center justify-center';
+        removeBtn.className = 'expense-sheet-remove';
         removeBtn.title = 'Remove';
         removeBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>';
         removeBtn.addEventListener('click', () => {
@@ -137,11 +194,12 @@
             refreshAllToms();
         });
 
-        grid.appendChild(accountWrap);
-        grid.appendChild(amountWrap);
-        grid.appendChild(noteWrap);
-        grid.appendChild(removeBtn);
-        row.appendChild(grid);
+        row.appendChild(dateWrap);
+        row.appendChild(accountWrap);
+        row.appendChild(amountWrap);
+        row.appendChild(noteWrap);
+        row.appendChild(publishedWrap);
+        row.appendChild(removeBtn);
         container.appendChild(row);
 
         requestAnimationFrame(() => {
@@ -155,6 +213,7 @@
                 sortField: [{ field: '$order' }],
                 maxOptions: 500,
                 placeholder: 'Select posting account',
+                dropdownParent: 'body',
                 onChange(value) {
                     selectedByIdx[idx] = value || null;
                     refreshAllToms();

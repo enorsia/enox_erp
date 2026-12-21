@@ -14,6 +14,7 @@ return new class extends Migration
             $table->date('expense_date');
             $table->decimal('amount', 15, 2);
             $table->string('note', 255)->nullable();
+            $table->boolean('is_published')->default(true);
             $table->timestamps();
 
             $table->index('account_id');

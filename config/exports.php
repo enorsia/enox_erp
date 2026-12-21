@@ -11,5 +11,12 @@ return [
 
     'company_name' => env('EXPORT_COMPANY_NAME', 'PFD ENORSIA UK LTD'),
 
-    'types' => [],
+    'types' => [
+        'chart_expenses' => [
+            'label' => 'Expenses',
+            'permission' => 'accounting.expenses.index',
+            'filename_prefix' => 'Expenses',
+            'route' => 'admin.chart-of-account.expenses.index',
+        ],
+    ],
 ];

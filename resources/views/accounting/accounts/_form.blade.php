@@ -36,5 +36,14 @@
             </label>
             @error('is_posting') <p class="f-error">{{ $message }}</p> @enderror
         </div>
+
+        <div>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="is_active" value="1" class="w-4 h-4 rounded text-accent-400"
+                    @checked(old('is_active', $account->is_active ?? true)) />
+                <span class="text-sm text-slate-600 dark:text-slate-300 font-medium">Active</span>
+            </label>
+            @error('is_active') <p class="f-error">{{ $message }}</p> @enderror
+        </div>
     </div>
 </div>

@@ -10,11 +10,14 @@ class AccAccount extends BaseModel
 {
     protected $table = 'acc_accounts';
 
+    private static ?array $descendantMap = null;
+
     protected $fillable = [
         'name',
         'parent_id',
         'level',
         'is_posting',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -23,6 +26,7 @@ class AccAccount extends BaseModel
             'parent_id' => 'integer',
             'level' => 'integer',
             'is_posting' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -101,14 +105,44 @@ class AccAccount extends BaseModel
 
     public function descendantIds(): array
     {
-        $ids = [];
-        $queue = [$this->id];
+        static::$descendantMap ??= static::buildDescendantMap(static::query()->get(['id', 'parent_id']));
 
-        while ($queue) {
-            $queue = static::query()->whereIn('parent_id', $queue)->pluck('id')->all();
-            $ids = [...$ids, ...$queue];
+        return static::$descendantMap[$this->id] ?? [];
+    }
+
+    public static function descendantIdsFrom(Collection $accounts, int $id): array
+    {
+        return static::buildDescendantMap($accounts)[$id] ?? [];
+    }
+
+    private static function buildDescendantMap(Collection $accounts): array
+    {
+        $children = [];
+        foreach ($accounts as $account) {
+            $children[(int) ($account->parent_id ?? 0)][] = (int) $account->id;
         }
 
-        return $ids;
+        $map = [];
+        $walk = function (int $id) use (&$walk, &$map, $children): array {
+            if (isset($map[$id])) {
+                return $map[$id];
+            }
+
+            $ids = [];
+            foreach ($children[$id] ?? [] as $childId) {
+                $ids[] = $childId;
+                array_push($ids, ...$walk($childId));
+            }
+
+            return $map[$id] = $ids;
+        };
+
+        foreach ($children as $childIds) {
+            foreach ($childIds as $id) {
+                $walk($id);
+            }
+        }
+
+        return $map;
     }
 }

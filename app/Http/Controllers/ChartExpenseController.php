@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\Exports\ChartExpenseExportJob;
 use App\Models\AccAccount;
 use App\Models\AccExpense;
+use App\Models\UserExport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,21 +22,64 @@ class ChartExpenseController extends Controller
         Gate::authorize('accounting.expenses.index');
 
         $search = $request->string('q')->trim()->toString();
-        $paths = AccAccount::treeList()->pluck('path', 'id');
-        $expenses = AccExpense::query()
-            ->with('account')
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($inner) use ($search) {
-                    $inner->where('note', 'like', '%' . $search . '%')
-                        ->orWhereHas('account', fn ($account) => $account->where('name', 'like', '%' . $search . '%'));
-                });
-            })
-            ->orderByDesc('expense_date')
-            ->orderByDesc('id')
+        $accountId = $request->integer('account_id') ?: null;
+        $dateFrom = $request->date('date_from')?->toDateString() ?? '';
+        $dateTo = $request->date('date_to')?->toDateString() ?? '';
+        $published = in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '';
+        $accounts = AccAccount::treeList();
+        $paths = $accounts->pluck('path', 'id');
+        $filters = $this->exportFilters($request);
+        $expenses = AccExpense::filtered($filters, $accounts)
             ->paginate(20)
             ->withQueryString();
+        $activeExport = UserExport::getActiveForUser((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES);
+        if ($activeExport && ! $activeExport->isActive() && ($activeExport->filters['query'] ?? []) != $filters) {
+            $activeExport = null;
+        }
 
-        return view('accounting.expenses.index', compact('expenses', 'search', 'paths'));
+        return view('accounting.expenses.index', compact('expenses', 'search', 'accountId', 'dateFrom', 'dateTo', 'published', 'accounts', 'paths', 'activeExport'));
+    }
+
+    public function export(Request $request): RedirectResponse
+    {
+        Gate::authorize('accounting.expenses.index');
+
+        $filters = $this->exportFilters($request);
+        $active = UserExport::getActiveForUser((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES);
+
+        if (! $active?->isActive()) {
+            if ($active?->isDownloadReady()) {
+                $active->dismiss();
+            }
+
+            $export = UserExport::query()->create([
+                'user_id' => $request->user()->id,
+                'type' => UserExport::TYPE_CHART_EXPENSES,
+                'format' => 'xlsx',
+                'filters' => [
+                    'query' => $filters,
+                    'filename' => 'Expenses - ' . now()->format('d M Y') . '.xlsx',
+                ],
+                'status' => UserExport::STATUS_QUEUED,
+                'progress' => 0,
+                'processed_rows' => 0,
+            ]);
+
+            ChartExpenseExportJob::dispatch($export->id);
+        }
+
+        return redirect()->route('admin.chart-of-account.expenses.index', $request->except(['_token', 'page']));
+    }
+
+    private function exportFilters(Request $request): array
+    {
+        return [
+            'q' => $request->string('q')->trim()->toString(),
+            'account_id' => $request->integer('account_id') ?: null,
+            'date_from' => $request->date('date_from')?->toDateString(),
+            'date_to' => $request->date('date_to')?->toDateString(),
+            'published' => in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '',
+        ];
     }
 
     public function create(): View
@@ -51,11 +96,12 @@ class ChartExpenseController extends Controller
         Gate::authorize('accounting.expenses.create');
 
         $validated = $request->validate([
-            'expense_date' => 'required|date',
             'entries' => 'required|array|min:1',
+            'entries.*.expense_date' => 'required|date',
             'entries.*.account_id' => 'required|exists:acc_accounts,id|distinct',
             'entries.*.amount' => 'required|numeric|min:0.01',
             'entries.*.note' => 'nullable|string|max:255',
+            'entries.*.is_published' => 'nullable|boolean',
         ]);
 
         $postingIds = AccAccount::query()->where('is_posting', true)->pluck('id')->all();
@@ -72,9 +118,10 @@ class ChartExpenseController extends Controller
                 foreach ($validated['entries'] as $entry) {
                     $expense = AccExpense::create([
                         'account_id' => $entry['account_id'],
-                        'expense_date' => $validated['expense_date'],
+                        'expense_date' => $entry['expense_date'],
                         'amount' => $entry['amount'],
                         'note' => $entry['note'] ?? null,
+                        'is_published' => (bool) ($entry['is_published'] ?? false),
                     ]);
 
                     activity()
@@ -166,12 +213,15 @@ class ChartExpenseController extends Controller
             'expense_date' => 'required|date',
             'amount' => 'required|numeric|min:0.01',
             'note' => 'nullable|string|max:255',
+            'is_published' => 'nullable|boolean',
         ]);
 
         $account = AccAccount::query()->find($validated['account_id']);
         if (! $account || ! $account->is_posting) {
             throw ValidationException::withMessages(['account_id' => 'Select a posting account.']);
         }
+
+        $validated['is_published'] = (bool) ($validated['is_published'] ?? false);
 
         return $validated;
     }

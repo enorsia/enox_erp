@@ -13,13 +13,14 @@
 
     <div id="chart-expense-page-content"
         data-accounts='@json($accountPayload)'
-        data-entries='@json(array_values(old('entries', [])))'></div>
+        data-entries='@json(array_values(old('entries', [])))'
+        data-today='{{ date('Y-m-d') }}'></div>
 
     <div class="px-5 py-6 pb-28">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Add Expense</h1>
-                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Record one or more expenses for a single date</p>
+                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Record one or more expenses</p>
             </div>
         </div>
 
@@ -37,29 +38,27 @@
         <form method="POST" action="{{ route('admin.chart-of-account.expenses.store') }}" id="expense-form">
             @csrf
 
-            <div class="section-card !mb-4">
-                <div class="flex flex-wrap items-end gap-5">
-                    <div class="w-56">
-                        <label class="f-label">Date <span class="f-required">*</span></label>
-                        <input type="date" name="expense_date" class="f-input @error('expense_date') border-red-400 @enderror"
-                            value="{{ old('expense_date', date('Y-m-d')) }}" required />
-                        @error('expense_date') <p class="f-error">{{ $message }}</p> @enderror
-                    </div>
-                    <p class="text-xs text-slate-400 dark:text-slate-500 pb-1.5">All expense entries below will be saved for this date.</p>
+            <div class="expense-sheet">
+                <div class="expense-sheet-cols expense-sheet-cols-create">
+                    <span>Date <span class="f-required">*</span></span>
+                    <span>Posting Account <span class="f-required">*</span></span>
+                    <span class="expense-sheet-amount-head">Amount <span class="f-required">*</span></span>
+                    <span>Note</span>
+                    <span>Published</span>
+                    <span></span>
                 </div>
-            </div>
 
-            <div id="entries-container" class="space-y-2"></div>
+                <div id="entries-container"></div>
 
-            <div class="mt-3 flex items-center gap-3">
-                <button type="button" id="add-more-btn"
-                    class="flex items-center gap-2 px-4 py-2 text-sm rounded-xl border border-dashed border-accent-400 text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors font-medium">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    Add More
-                </button>
-                <span class="text-xs text-slate-400 dark:text-slate-500" id="row-count-label"></span>
+                <div class="expense-sheet-foot">
+                    <button type="button" id="add-more-btn" class="expense-sheet-add">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Add More
+                    </button>
+                    <span class="text-xs text-slate-400 dark:text-slate-500" id="row-count-label"></span>
+                </div>
             </div>
 
             <div class="sticky-footer mt-5 -mx-5 rounded-none">

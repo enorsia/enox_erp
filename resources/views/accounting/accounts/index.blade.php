@@ -9,20 +9,43 @@
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Accounts</h1>
             </div>
-            @can('accounting.accounts.create')
-                <a href="{{ route('admin.chart-of-account.accounts.create') }}"
-                    class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+            <div class="flex items-center gap-2 flex-wrap">
+                @can('accounting.accounts.create')
+                    <a href="{{ route('admin.chart-of-account.accounts.create') }}"
+                        class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                        </svg>
+                        Add Account
+                    </a>
+                @endcan
+                <a href="{{ route('admin.chart-of-account.accounts.export', request()->except('page')) }}"
+                    class="flex items-center gap-2 px-3.5 py-2 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                        <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    Add Account
+                    Export Excel
                 </a>
-            @endcan
+            </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.chart-of-account.accounts.index') }}" class="flex flex-col sm:flex-row sm:items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.chart-of-account.accounts.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+            <div class="w-full sm:w-40 shrink-0">
+                <select name="is_posting" class="tom-select w-full" data-placeholder="All posting" data-dropdown-parent="body">
+                    <option value="">All posting</option>
+                    <option value="1" @selected($posting === '1')>Yes</option>
+                    <option value="0" @selected($posting === '0')>No</option>
+                </select>
+            </div>
+            <div class="w-full sm:w-40 shrink-0">
+                <select name="is_active" class="tom-select w-full" data-placeholder="All status" data-dropdown-parent="body">
+                    <option value="">All status</option>
+                    <option value="1" @selected($status === '1')>Active</option>
+                    <option value="0" @selected($status === '0')>Inactive</option>
+                </select>
+            </div>
             <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
-                class="w-full sm:flex-1 pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
+                class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <button type="submit"
                 class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
             <a href="{{ route('admin.chart-of-account.accounts.index') }}"
@@ -32,7 +55,7 @@
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
             x-data="{
                 open: {},
-                searching: {{ $search !== '' ? 'true' : 'false' }},
+                searching: {{ $filtering ? 'true' : 'false' }},
                 toggle(id) { this.open[id] = !this.open[id] },
                 isOpen(id) { return !!this.open[id] },
                 isVisible(ancestorIds) {
@@ -46,6 +69,7 @@
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Level</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Posting</th>
+                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Status</th>
                         <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Action</th>
                     </tr>
                 </thead>
@@ -56,7 +80,7 @@
                             data-parent-id="{{ $account->parent_id }}"
                             data-child-count="{{ $account->child_count ?? 0 }}"
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
-                            @if (!empty($account->ancestor_ids) && $search === '') style="display:none" @endif>
+                            @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
                             <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
                                 <div class="flex items-center gap-2">
                                     @if ($account->has_children)
@@ -72,7 +96,7 @@
                                         <span class="w-6 h-6 inline-block" data-account-toggle-spacer></span>
                                     @endif
                                     <span>
-                                        {{ $search !== '' ? ($account->path ?? $account->name) : $account->name }}
+                                        {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
                                         @if (($account->child_count ?? 0) > 0)
                                             <span data-child-count-label>({{ $account->child_count }})</span>
                                         @endif
@@ -85,6 +109,13 @@
                                     <span class="badge-custom badge-green">Yes</span>
                                 @else
                                     <span class="badge-custom badge-blue">No</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-2.5">
+                                @if ($account->is_active)
+                                    <span class="badge-custom badge-green">Active</span>
+                                @else
+                                    <span class="badge-custom badge-red">Inactive</span>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5">
@@ -119,11 +150,15 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">No accounts found.</td>
+                            <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">No accounts found.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <div class="mt-4">
+            @include('layouts.pagination', ['paginator' => $accounts])
         </div>
     </div>
 @endsection

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 class AccExpense extends BaseModel
 {
@@ -13,6 +15,7 @@ class AccExpense extends BaseModel
         'expense_date',
         'amount',
         'note',
+        'is_published',
     ];
 
     protected function casts(): array
@@ -21,11 +24,43 @@ class AccExpense extends BaseModel
             'account_id' => 'integer',
             'expense_date' => 'date',
             'amount' => 'decimal:2',
+            'is_published' => 'boolean',
         ];
     }
 
     public function account(): BelongsTo
     {
         return $this->belongsTo(AccAccount::class, 'account_id');
+    }
+
+    public static function filtered(array $filters, Collection $accounts): Builder
+    {
+        $search = trim((string) ($filters['q'] ?? ''));
+        $accountId = (int) ($filters['account_id'] ?? 0) ?: null;
+        $dateFrom = $filters['date_from'] ?? null;
+        $dateTo = $filters['date_to'] ?? null;
+        $published = in_array((string) ($filters['published'] ?? ''), ['0', '1'], true) ? (string) $filters['published'] : '';
+        $accountIds = [];
+
+        if ($accountId) {
+            $account = $accounts->firstWhere('id', $accountId);
+            $accountIds = $account
+                ? [$account->id, ...AccAccount::descendantIdsFrom($accounts, (int) $account->id)]
+                : [$accountId];
+        }
+
+        return self::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('note', 'like', '%' . $search . '%')
+                        ->orWhereHas('account', fn ($account) => $account->where('name', 'like', '%' . $search . '%'));
+                });
+            })
+            ->when($accountIds !== [], fn ($query) => $query->whereIn('account_id', $accountIds))
+            ->when($dateFrom, fn ($query) => $query->where('expense_date', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->where('expense_date', '<=', $dateTo))
+            ->when($published !== '', fn ($query) => $query->where('is_published', $published === '1'))
+            ->orderByDesc('expense_date')
+            ->orderByDesc('id');
     }
 }

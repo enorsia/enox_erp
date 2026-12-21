@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AccAccountExport;
 use App\Models\AccAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ChartAccountController extends Controller
 {
@@ -19,10 +23,25 @@ class ChartAccountController extends Controller
         Gate::authorize('accounting.accounts.index');
 
         $search = $request->string('q')->trim()->toString();
-        $accounts = AccAccount::treeList($search !== '' ? $search : null);
+        $posting = in_array((string) $request->input('is_posting'), ['0', '1'], true) ? (string) $request->input('is_posting') : '';
+        $status = in_array((string) $request->input('is_active'), ['0', '1'], true) ? (string) $request->input('is_active') : '';
+        $filtering = $search !== '' || $posting !== '' || $status !== '';
+        $accounts = $this->paginateAccounts($this->filteredAccounts($request), $request, $filtering);
         $maxNested = AccAccount::maxNested();
 
-        return view('accounting.accounts.index', compact('accounts', 'search', 'maxNested'));
+        return view('accounting.accounts.index', compact('accounts', 'search', 'posting', 'status', 'filtering', 'maxNested'));
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        Gate::authorize('accounting.accounts.index');
+
+        $accounts = $this->filteredAccounts($request, true);
+
+        return Excel::download(
+            new AccAccountExport($accounts),
+            'Accounts - ' . now()->format('d M Y') . '.xlsx'
+        );
     }
 
     public function create(): View
@@ -43,10 +62,11 @@ class ChartAccountController extends Controller
             'name' => 'required|string|max:150',
             'parent_id' => 'required|exists:acc_accounts,id',
             'is_posting' => 'nullable|in:on,1,true',
+            'is_active' => 'nullable|in:on,1,true',
         ]);
 
         try {
-            $account = AccAccount::create($this->payload($validated, $request->boolean('is_posting')));
+            $account = AccAccount::create($this->payload($validated, $request->boolean('is_posting'), $request->boolean('is_active')));
 
             activity()
                 ->causedBy(Auth::user())
@@ -97,10 +117,11 @@ class ChartAccountController extends Controller
             'name' => 'required|string|max:150',
             'parent_id' => 'required|exists:acc_accounts,id',
             'is_posting' => 'nullable|in:on,1,true',
+            'is_active' => 'nullable|in:on,1,true',
         ]);
 
         try {
-            $payload = $this->payload($validated, $request->boolean('is_posting'), $account);
+            $payload = $this->payload($validated, $request->boolean('is_posting'), $request->boolean('is_active'), $account);
             $account->update($payload);
             $refreshLevels = function (AccAccount $item) use (&$refreshLevels): void {
                 foreach ($item->children as $child) {
@@ -207,7 +228,101 @@ class ChartAccountController extends Controller
         }
     }
 
-    private function payload(array $validated, bool $isPosting, ?AccAccount $account = null): array
+    private function paginateAccounts($accounts, Request $request, bool $filtering): LengthAwarePaginator
+    {
+        $perPage = 20;
+        $page = max(1, (int) $request->input('page', 1));
+        $options = [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ];
+
+        if ($filtering) {
+            return new LengthAwarePaginator(
+                $accounts->forPage($page, $perPage)->values(),
+                $accounts->count(),
+                $perPage,
+                $page,
+                $options
+            );
+        }
+
+        $roots = $accounts->filter(fn (AccAccount $item) => $item->parent_id === null)->values();
+        $pageRootIds = $roots->forPage($page, $perPage)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $items = $accounts->filter(function (AccAccount $item) use ($pageRootIds) {
+            if (in_array((int) $item->id, $pageRootIds, true)) {
+                return true;
+            }
+            foreach ($item->ancestor_ids ?? [] as $ancestorId) {
+                if (in_array((int) $ancestorId, $pageRootIds, true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        })->values();
+
+        return new class($items, $roots->count(), $perPage, $page, $options) extends LengthAwarePaginator
+        {
+            public function firstItem()
+            {
+                return $this->total() > 0 ? (($this->currentPage() - 1) * $this->perPage()) + 1 : null;
+            }
+
+            public function lastItem()
+            {
+                if ($this->total() === 0) {
+                    return null;
+                }
+
+                return min($this->total(), $this->currentPage() * $this->perPage());
+            }
+        };
+    }
+
+    private function filteredAccounts(Request $request, bool $withAncestors = false)
+    {
+        $search = $request->string('q')->trim()->toString();
+        $posting = in_array((string) $request->input('is_posting'), ['0', '1'], true) ? (string) $request->input('is_posting') : '';
+        $status = in_array((string) $request->input('is_active'), ['0', '1'], true) ? (string) $request->input('is_active') : '';
+        $accounts = AccAccount::treeList();
+
+        if ($search === '' && $posting === '' && $status === '') {
+            return $accounts;
+        }
+
+        $needle = mb_strtolower($search);
+        $matched = $accounts->filter(function (AccAccount $item) use ($search, $needle, $posting, $status) {
+            if ($search !== '' && ! str_contains(mb_strtolower($item->name), $needle)) {
+                return false;
+            }
+            if ($posting !== '' && (int) $item->is_posting !== (int) $posting) {
+                return false;
+            }
+            if ($status !== '' && (int) $item->is_active !== (int) $status) {
+                return false;
+            }
+
+            return true;
+        });
+
+        if (! $withAncestors) {
+            return $matched->values();
+        }
+
+        $ids = [];
+        foreach ($matched as $item) {
+            $ids[] = (int) $item->id;
+            foreach ($item->ancestor_ids ?? [] as $ancestorId) {
+                $ids[] = (int) $ancestorId;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+
+        return $accounts->filter(fn (AccAccount $item) => in_array((int) $item->id, $ids, true))->values();
+    }
+
+    private function payload(array $validated, bool $isPosting, bool $isActive, ?AccAccount $account = null): array
     {
         $parentId = filled($validated['parent_id'] ?? null) ? (int) $validated['parent_id'] : null;
         $parent = $parentId ? AccAccount::query()->find($parentId) : null;
@@ -251,6 +366,7 @@ class ChartAccountController extends Controller
             'parent_id' => $parentId,
             'level' => $level,
             'is_posting' => $isPosting,
+            'is_active' => $isActive,
         ];
     }
 }

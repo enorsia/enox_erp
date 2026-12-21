@@ -14,6 +14,7 @@ return new class extends Migration
             $table->foreignId('parent_id')->nullable()->constrained('acc_accounts')->restrictOnDelete();
             $table->unsignedTinyInteger('level')->default(1);
             $table->boolean('is_posting')->default(false);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             $table->index('parent_id');
