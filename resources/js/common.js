@@ -236,6 +236,30 @@ window.initTomSelectElements = function (root) {
             };
         }
 
+        if (element.dataset.treeSelect === 'true') {
+            options.searchField = ['text', 'path', 'name'];
+            options.sortField = [{ field: '$order' }];
+            options.render = {
+                option: function (data, escape) {
+                    if (!data.value) {
+                        return '<div class="account-tree-option is-placeholder">' + escape(data.text) + '</div>';
+                    }
+
+                    const level = Number(data.level || 1);
+                    const indent = Math.max(0, level - 1);
+                    const name = data.name || data.text;
+
+                    return '<div class="account-tree-option' + (level === 1 ? ' is-root' : ' is-child') + '" style="--tree-level:' + indent + '">'
+                        + (level > 1 ? '<span class="account-tree-branch" aria-hidden="true"></span>' : '<span class="account-tree-root-mark" aria-hidden="true"></span>')
+                        + '<span class="account-tree-name">' + escape(name) + '</span>'
+                        + '</div>';
+                },
+                item: function (data, escape) {
+                    return '<div>' + escape(data.name || data.text) + '</div>';
+                },
+            };
+        }
+
         new TomSelect(element, options);
     });
 };

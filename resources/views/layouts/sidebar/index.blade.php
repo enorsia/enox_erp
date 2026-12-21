@@ -169,6 +169,7 @@
         @canany(array_merge(
                 avaiablePermissionsMap()['prefix']['general_'] ?? [],
                 avaiablePermissionsMap()['prefix']['ecommerce_'] ?? [],
+                avaiablePermissionsMap()['prefix']['accounting_'] ?? [],
                 config('tracker.enabled') ? (avaiablePermissionsMap()['prefix']['ecom_tracker_'] ?? []) : []
             ))
             <div class="sidebar-section" data-section="insights">
@@ -288,6 +289,43 @@
                                     <a href="{{ route('admin.ecom-tracker.dashboard') }}"
                                         class="sidebar-sub-link block px-3 rounded-md transition-colors {{ $isTrackingRoute ? 'is-active' : '' }}">
                                         Enox Tracking
+                                    </a>
+                                @endcan
+                            </div>
+                        </div>
+                    </div>
+                @endcanany
+
+                @canany(avaiablePermissionsMap()['prefix']['accounting_'] ?? [])
+                    <div x-data="{ open: {{ Request::is('admin/chart-of-account*') ? 'true' : 'false' }} }">
+                        <button @click="open = !open"
+                            class="w-full nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/chart-of-account*') ? 'text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                            <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+                            </svg>
+                            <span class="flex-1 text-left">Chart of Account</span>
+                            <svg class="sidebar-chevron w-3 h-3 ml-auto opacity-40 transition-transform duration-200"
+                                :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div class="sidebar-submenu" x-show="open" x-collapse>
+                            <div class="ml-[18px] pl-4 border-l border-white/10 py-1 space-y-0.5">
+                                @can('accounting.accounts.index')
+                                    <a href="{{ route('admin.chart-of-account.accounts.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/chart-of-account/accounts*') ? 'is-active' : '' }}">
+                                        Accounts
+                                    </a>
+                                @endcan
+
+                                @can('accounting.expenses.index')
+                                    <a href="{{ route('admin.chart-of-account.expenses.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/chart-of-account/expenses*') ? 'is-active' : '' }}">
+                                        Expense
                                     </a>
                                 @endcan
                             </div>

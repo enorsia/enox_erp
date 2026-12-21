@@ -27,6 +27,8 @@ use App\Http\Controllers\EcommerceRankingProductsController;
 use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
+use App\Http\Controllers\ChartAccountController;
+use App\Http\Controllers\ChartExpenseController;
 use Illuminate\Support\Facades\Auth;
 
 
@@ -162,5 +164,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::get('daily-returns-export', [DailyReturnController::class, 'export'])->name('daily-returns.export');
         // Returns platform IDs already saved for a given date (used by JS to block duplicates)
         Route::get('daily-sales-used-platforms', [DailySaleController::class, 'usedPlatformsForDate'])->name('daily-sales.usedPlatforms');
+    });
+
+    Route::prefix('chart-of-account')->name('chart-of-account.')->group(function () {
+        Route::resource('accounts', ChartAccountController::class)->except(['show']);
+        Route::get('expenses', [ChartExpenseController::class, 'index'])->name('expenses.index');
     });
 });

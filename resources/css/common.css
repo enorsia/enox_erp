@@ -689,18 +689,22 @@ button {
     cursor: text;
 }
 
-.ts-wrapper .ts-control > [data-value],
-.ts-wrapper:not(.multi) .ts-control > input {
+.ts-wrapper .ts-control > [data-value] {
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     min-width: 0 !important;
-    flex: 1 1 auto !important;
-    max-width: 100% !important;
+    flex: 0 1 auto !important;
+    max-width: calc(100% - 1.25rem) !important;
 }
 
-.ts-wrapper.single .ts-control > [data-value] {
-    max-width: calc(100% - 1.25rem);
+.ts-wrapper:not(.multi) .ts-control > input {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 4px !important;
+    flex: 1 1 auto !important;
+    max-width: 100% !important;
 }
 
 .ts-wrapper.multi.has-items .ts-control > .item,
@@ -823,6 +827,71 @@ button {
 .ts-wrapper .ts-dropdown .ts-dropdown-content .option.selected {
     background: var(--color-accent-400) !important;
     color: #fff !important;
+}
+
+.ts-wrapper.account-parent-tree .ts-dropdown {
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+}
+
+.ts-wrapper.account-parent-tree .ts-dropdown-content {
+    max-height: 320px;
+    padding: 6px;
+}
+
+.ts-wrapper.account-parent-tree .ts-dropdown .ts-dropdown-content .option {
+    padding: 7px 10px !important;
+    border-radius: 8px;
+}
+
+.account-tree-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 20px;
+    padding-left: calc(var(--tree-level, 0) * 18px);
+}
+
+.account-tree-option.is-root .account-tree-name {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.account-tree-option.is-child .account-tree-name {
+    font-weight: 500;
+}
+
+.account-tree-root-mark {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--color-accent-400);
+    flex-shrink: 0;
+}
+
+.account-tree-branch {
+    width: 11px;
+    height: 11px;
+    border-left: 1.5px solid #cbd5e1;
+    border-bottom: 1.5px solid #cbd5e1;
+    border-bottom-left-radius: 4px;
+    flex-shrink: 0;
+    margin-top: -7px;
+}
+
+.ts-wrapper.account-parent-tree .option.selected .account-tree-root-mark {
+    background: #fff;
+}
+
+.ts-wrapper.account-parent-tree .option.selected .account-tree-branch {
+    border-color: rgba(255, 255, 255, 0.75);
+}
+
+.dark .account-tree-branch {
+    border-color: #64748b;
+}
+
+.dark .ts-wrapper.account-parent-tree .ts-dropdown {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Dark mode */

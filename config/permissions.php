@@ -12,6 +12,7 @@ return [
             'ecommerce' => 'Ecommerce',
             'ecom_tracker' => 'Ecom Tracker',
             'settings' => 'Settings',
+            'accounting' => 'Accounting',
         ],
         'resources' => [
             'ecommerce' => [
@@ -136,6 +137,18 @@ return [
             'platforms' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'delete'],
+            ],
+        ],
+
+        // ACCOUNTING MODULE
+        'accounting' => [
+            'accounts' => [
+                'guard' => 'web',
+                'actions' => ['index', 'create', 'edit', 'delete'],
+            ],
+            'expenses' => [
+                'guard' => 'web',
+                'actions' => ['index'],
             ],
         ],
 

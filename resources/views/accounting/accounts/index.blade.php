@@ -1,0 +1,130 @@
+@extends('layouts.app')
+
+@section('title', 'Accounts')
+
+@section('content')
+    <div id="chart-account-page-content"></div>
+    <div class="p-5 lg:p-6">
+        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Accounts</h1>
+                <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Nested account setup. Max nested: {{ $maxNested }}</p>
+            </div>
+            @can('accounting.accounts.create')
+                <a href="{{ route('admin.chart-of-account.accounts.create') }}"
+                    class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    Add Account
+                </a>
+            @endcan
+        </div>
+
+        <form method="GET" action="{{ route('admin.chart-of-account.accounts.index') }}" class="flex flex-col sm:flex-row sm:items-center gap-2 mb-5">
+            <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
+                class="w-full sm:flex-1 pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
+            <button type="submit"
+                class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
+            <a href="{{ route('admin.chart-of-account.accounts.index') }}"
+                class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+        </form>
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
+            x-data="{
+                open: {},
+                searching: {{ $search !== '' ? 'true' : 'false' }},
+                toggle(id) { this.open[id] = !this.open[id] },
+                isOpen(id) { return !!this.open[id] },
+                isVisible(ancestorIds) {
+                    if (this.searching) return true;
+                    return ancestorIds.every(id => this.open[id]);
+                }
+            }">
+            <table class="w-full text-[13px]">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
+                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Level</th>
+                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Posting</th>
+                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($accounts as $account)
+                        <tr class="border-b border-slate-100 dark:border-slate-700/70"
+                            data-account-id="{{ $account->id }}"
+                            data-parent-id="{{ $account->parent_id }}"
+                            data-child-count="{{ $account->child_count ?? 0 }}"
+                            x-show="isVisible(@js($account->ancestor_ids ?? []))"
+                            @if (!empty($account->ancestor_ids) && $search === '') style="display:none" @endif>
+                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
+                                <div class="flex items-center gap-2">
+                                    @if ($account->has_children)
+                                        <button type="button" data-account-toggle @click="toggle({{ $account->id }})"
+                                            class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-700"
+                                            title="Toggle">
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': isOpen({{ $account->id }}) }"
+                                                fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </button>
+                                    @else
+                                        <span class="w-6 h-6 inline-block" data-account-toggle-spacer></span>
+                                    @endif
+                                    <span>
+                                        {{ $account->name }}
+                                        @if (($account->child_count ?? 0) > 0)
+                                            <span data-child-count-label>({{ $account->child_count }})</span>
+                                        @endif
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-2.5 text-slate-500">{{ $account->level }}</td>
+                            <td class="px-4 py-2.5">
+                                @if ($account->is_posting)
+                                    <span class="badge-custom badge-green">Yes</span>
+                                @else
+                                    <span class="badge-custom badge-blue">No</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-2.5">
+                                <div class="flex justify-end gap-1">
+                                    @if (!$account->isFixed())
+                                        @can('accounting.accounts.edit')
+                                            <a href="{{ route('admin.chart-of-account.accounts.edit', $account->id) }}"
+                                                class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600"
+                                                title="Edit">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                            </a>
+                                        @endcan
+                                        @can('accounting.accounts.delete')
+                                            <button type="button" onclick="deleteAccount({{ $account->id }})"
+                                                class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500"
+                                                title="Delete">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                            </button>
+                                            <form id="delete-form-{{ $account->id }}" method="POST"
+                                                action="{{ route('admin.chart-of-account.accounts.destroy', $account->id) }}" style="display:none;">
+                                                @csrf
+                                                @method('DELETE')
+                                            </form>
+                                        @endcan
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">No accounts found.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endsection

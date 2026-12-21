@@ -32,6 +32,7 @@ import './common';
 const has = (sel, byId = false) => byId ? !!document.getElementById(sel) : !!document.querySelector(sel);
 
 if (has('#user-page-content'))                import('./pages/users');
+if (has('#chart-account-page-content'))       import('./pages/chart-accounts');
 if (has('#discounts-page-content'))           import('./pages/discounts');
 if (has('#forecasting-page-content'))         import('./pages/forecasting');
 if (has('#chart-page-content'))               import('./pages/selling-chart');
