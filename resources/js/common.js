@@ -127,10 +127,8 @@ window.deleteData = function (id) {
         text: "You won't be able to revert this!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#1D9E75',
-        cancelButtonColor: '#ef4444',
-        confirmButtonText: 'Yes, delete it!',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
     }).then((result) => {
         if (result.isConfirmed) {
             if (typeof window.saveScrollPosition === 'function') window.saveScrollPosition();

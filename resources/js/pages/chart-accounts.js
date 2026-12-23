@@ -4,10 +4,8 @@ window.deleteAccount = function (id) {
         text: "You won't be able to revert this!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#1D9E75',
-        cancelButtonColor: '#ef4444',
-        confirmButtonText: 'Yes, delete it!',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
     }).then(async (result) => {
         if (!result.isConfirmed) return;
 

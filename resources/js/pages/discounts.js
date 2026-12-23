@@ -691,10 +691,8 @@ $(document).ready(function () {
             text: 'Do you want to save discounts for all platforms?',
             icon: 'question',
             showCancelButton:   true,
-            confirmButtonText:  'Yes, Save it!',
-            cancelButtonText:   'Cancel',
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor:  '#d33'
+            confirmButtonText:  'Yes',
+            cancelButtonText:   'No'
         }).then((result) => {
             if (!result.isConfirmed) return;
 
@@ -759,9 +757,8 @@ window.approveData = function (id, action = 'approve') {
         text: "You won't be able to revert this!",
         icon: 'warning',
         showCancelButton:   true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor:  '#d33',
-        confirmButtonText:  'Yes, approve it!'
+        confirmButtonText:  'Yes',
+        cancelButtonText:   'No'
     }).then((result) => {
         if (result.isConfirmed) {
             let form  = document.getElementById('approve-form-' + id);

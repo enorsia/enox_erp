@@ -14795,7 +14795,7 @@ main:has(> #ecom-tracker-dashboard-content) {
     text-align: left !important;
 }
 
-.etd-sync-toast--success { --etd-toast-accent: #10b981; --etd-toast-tint: #ecfdf5; }
+.etd-sync-toast--success { --etd-toast-accent: #1D9E75; --etd-toast-tint: #E1F5EE; }
 .etd-sync-toast--info { --etd-toast-accent: #3b82f6; --etd-toast-tint: #eff6ff; }
 .etd-sync-toast--warning { --etd-toast-accent: #f59e0b; --etd-toast-tint: #fffbeb; }
 .etd-sync-toast--error { --etd-toast-accent: #ef4444; --etd-toast-tint: #fef2f2; }

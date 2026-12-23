@@ -20,11 +20,23 @@ window.TomSelect = TomSelect;
 
 // ── SweetAlert2 ──
 import Swal from 'sweetalert2';
-window.Swal = Swal;
+window.Swal = Swal.mixin({
+    buttonsStyling: true,
+    reverseButtons: true,
+    confirmButtonColor: '#1D9E75',
+    cancelButtonColor: '#ffffff',
+    confirmButtonText: 'OK',
+    cancelButtonText: 'No',
+});
 
 // ── iziToast ──
 import iziToast from 'izitoast';
 import 'izitoast/dist/css/iziToast.min.css';
+iziToast.settings({
+    position: 'topRight',
+    transitionIn: 'fadeInDown',
+    transitionOut: 'fadeOutUp',
+});
 window.iziToast = iziToast;
 
 import './common';
