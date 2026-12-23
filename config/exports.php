@@ -24,5 +24,11 @@ return [
             'filename_prefix' => 'Expense Summary',
             'route' => 'admin.accounting.ledger.index',
         ],
+        'chart_expense_summary_details' => [
+            'label' => 'Expense Summary with Details',
+            'permission' => 'accounting.ledger.export',
+            'filename_prefix' => 'Expense Summary with Details',
+            'route' => 'admin.accounting.ledger.index',
+        ],
     ],
 ];

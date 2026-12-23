@@ -3,6 +3,7 @@
 namespace App\Jobs\Exports;
 
 use App\Exports\AccExpenseExport;
+use App\Exports\AccExpenseSummaryDetailsExport;
 use App\Exports\AccExpenseSummaryExport;
 use App\Jobs\Exports\Concerns\HandlesExportFailures;
 use App\Models\AccAccount;
@@ -43,7 +44,8 @@ class ChartExpenseExportJob implements ShouldQueue
             $accounts = AccAccount::treeList();
             $filters = $export->filters['query'] ?? [];
             $isSummary = $export->type === UserExport::TYPE_CHART_EXPENSE_SUMMARY;
-            $expenses = $isSummary
+            $isSummaryDetails = $export->type === UserExport::TYPE_CHART_EXPENSE_SUMMARY_DETAILS;
+            $expenses = ($isSummary || $isSummaryDetails)
                 ? AccExpense::summaryRows($filters, $accounts)
                 : AccExpense::filtered($filters, $accounts)
                     ->reorder()
@@ -55,13 +57,18 @@ class ChartExpenseExportJob implements ShouldQueue
                 'progress' => 40,
                 'total_rows' => $expenses->count(),
             ]);
-            $relativePath = ($isSummary ? 'exports/chart-expense-summaries/' : 'exports/chart-expenses/') . $export->user_id . '/' . $export->id . '.xlsx';
+            $folder = $isSummaryDetails
+                ? 'exports/chart-expense-summary-details/'
+                : ($isSummary ? 'exports/chart-expense-summaries/' : 'exports/chart-expenses/');
+            $relativePath = $folder . $export->user_id . '/' . $export->id . '.xlsx';
             Storage::makeDirectory(dirname($relativePath));
             $fullPath = Storage::path($relativePath);
 
-            $writer = $isSummary
-                ? new AccExpenseSummaryExport($accounts, $expenses)
-                : new AccExpenseExport($accounts, $expenses);
+            $writer = $isSummaryDetails
+                ? new AccExpenseSummaryDetailsExport($accounts, $expenses)
+                : ($isSummary
+                    ? new AccExpenseSummaryExport($accounts, $expenses)
+                    : new AccExpenseExport($accounts, $expenses));
             $writer->store($fullPath);
 
             $export->refresh();

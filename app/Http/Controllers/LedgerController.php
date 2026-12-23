@@ -82,10 +82,8 @@ class LedgerController extends Controller
             'date_to' => $dateTo !== '' ? $dateTo : null,
             'published' => '',
         ];
-        $activeSummaryExport = UserExport::getActiveForUser((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSE_SUMMARY);
-        if ($activeSummaryExport && ! $activeSummaryExport->isActive() && ($activeSummaryExport->filters['query'] ?? []) != $filters) {
-            $activeSummaryExport = null;
-        }
+        $activeSummaryExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSE_SUMMARY, $filters);
+        $activeDetailsExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSE_SUMMARY_DETAILS, $filters);
 
         return view('accounting.ledger.index', compact(
             'accounts',
@@ -100,6 +98,7 @@ class LedgerController extends Controller
             'dateTo',
             'filtering',
             'activeSummaryExport',
+            'activeDetailsExport',
         ));
     }
 
@@ -114,7 +113,24 @@ class LedgerController extends Controller
             'date_to' => $periodMeta['dateTo'] !== '' ? $periodMeta['dateTo'] : null,
         ]);
 
-        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.accounting.ledger.index');
+        $details = $request->input('export_mode') === 'details';
+
+        return $this->queueExport(
+            $request,
+            $details ? UserExport::TYPE_CHART_EXPENSE_SUMMARY_DETAILS : UserExport::TYPE_CHART_EXPENSE_SUMMARY,
+            ($details ? 'Expense Summary with Details - ' : 'Expense Summary - ') . now()->format('d M Y') . '.xlsx',
+            'admin.accounting.ledger.index'
+        );
+    }
+
+    private function activeExportForFilters(int $userId, string $type, array $filters): ?UserExport
+    {
+        $activeExport = UserExport::getActiveForUser($userId, $type);
+        if ($activeExport && ! $activeExport->isActive() && ($activeExport->filters['query'] ?? []) != $filters) {
+            return null;
+        }
+
+        return $activeExport;
     }
 
     private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.accounting.ledger.index'): RedirectResponse

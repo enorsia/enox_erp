@@ -17,6 +17,8 @@ class UserExport extends Model
 
     public const TYPE_CHART_EXPENSE_SUMMARY = 'chart_expense_summary';
 
+    public const TYPE_CHART_EXPENSE_SUMMARY_DETAILS = 'chart_expense_summary_details';
+
     public const STATUS_QUEUED = 'queued';
 
     public const STATUS_PROCESSING = 'processing';

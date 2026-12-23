@@ -257,6 +257,7 @@ class AccExpenseSummaryExport
             foreach ($this->months as $monthKey) {
                 $grand[$monthKey] = $officeMonthTotals[$monthKey] + $marketingMonthTotals[$monthKey];
             }
+            $this->rows[] = ['kind' => 'blank', 'values' => []];
             $this->rows[] = [
                 'kind' => 'total',
                 'values' => $this->amountRow('Total Cost', $grand),
