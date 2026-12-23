@@ -3589,4 +3589,28 @@ tr.product-discounts-row {
     color: #e2e8f0;
 }
 
+.ledger-table .ledger-toggle {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+}
+
+.ledger-table .ledger-toggle:hover {
+    border-color: #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+}
+
+.dark .ledger-table .ledger-toggle {
+    border-color: #64748b;
+    background: rgba(30, 41, 59, 0.55);
+    color: #cbd5e1;
+}
+
+.dark .ledger-table .ledger-toggle:hover {
+    border-color: #94a3b8;
+    background: rgba(30, 41, 59, 0.75);
+    color: #e2e8f0;
+}
+
 

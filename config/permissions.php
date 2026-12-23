@@ -144,15 +144,15 @@ return [
         'accounting' => [
             'accounts' => [
                 'guard' => 'web',
-                'actions' => ['index', 'create', 'edit', 'delete'],
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'export'],
             ],
             'expenses' => [
                 'guard' => 'web',
-                'actions' => ['index', 'create', 'edit', 'delete'],
+                'actions' => ['index', 'create', 'edit', 'show', 'delete', 'export'],
             ],
             'ledger' => [
                 'guard' => 'web',
-                'actions' => ['index'],
+                'actions' => ['index', 'export'],
             ],
         ],
 

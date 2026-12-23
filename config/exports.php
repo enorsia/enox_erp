@@ -14,13 +14,13 @@ return [
     'types' => [
         'chart_expenses' => [
             'label' => 'Expenses',
-            'permission' => 'accounting.expenses.index',
+            'permission' => 'accounting.expenses.export',
             'filename_prefix' => 'Expenses',
             'route' => 'admin.accounting.expenses.index',
         ],
         'chart_expense_summary' => [
             'label' => 'Expense Summary',
-            'permission' => 'accounting.ledger.index',
+            'permission' => 'accounting.ledger.export',
             'filename_prefix' => 'Expense Summary',
             'route' => 'admin.accounting.ledger.index',
         ],

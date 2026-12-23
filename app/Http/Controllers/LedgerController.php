@@ -105,7 +105,7 @@ class LedgerController extends Controller
 
     public function exportSummary(Request $request): RedirectResponse
     {
-        Gate::authorize('accounting.ledger.index');
+        Gate::authorize('accounting.ledger.export');
 
         $periodMeta = $this->resolveLedgerPeriod($request);
         $request->merge([

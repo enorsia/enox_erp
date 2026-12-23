@@ -19,13 +19,15 @@
                         Add Account
                     </a>
                 @endcan
-                <a href="{{ route('admin.accounting.accounts.export', request()->except('page')) }}"
-                    class="flex items-center gap-2 px-3.5 py-2 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    Export All Excel
-                </a>
+                @can('accounting.accounts.export')
+                    <a href="{{ route('admin.accounting.accounts.export', request()->except('page')) }}"
+                        class="flex items-center gap-2 px-3.5 py-2 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export All Excel
+                    </a>
+                @endcan
             </div>
         </div>
 
@@ -128,7 +130,7 @@
                             </td>
                             <td class="px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
-                                    @can('accounting.accounts.index')
+                                    @can('accounting.accounts.show')
                                         <a href="{{ route('admin.accounting.accounts.show', $account->id) }}"
                                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-accent-500"
                                             title="View">

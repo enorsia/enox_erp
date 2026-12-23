@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Exports\AccAccountExport;
 use App\Models\AccAccount;
-use App\Models\AccExpense;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +33,7 @@ class ChartAccountController extends Controller
 
     public function export(Request $request): BinaryFileResponse
     {
-        Gate::authorize('accounting.accounts.index');
+        Gate::authorize('accounting.accounts.export');
 
         $accounts = $this->filteredAccounts($request, true);
 
@@ -46,7 +45,7 @@ class ChartAccountController extends Controller
 
     public function show(AccAccount $account): View
     {
-        Gate::authorize('accounting.accounts.index');
+        Gate::authorize('accounting.accounts.show');
 
         $account->load([
             'parent',
@@ -67,54 +66,7 @@ class ChartAccountController extends Controller
         $pathNames[] = $account->name;
         $fullPath = implode(' › ', $pathNames);
 
-        $descendantIds = $account->descendantIds();
-        $rollupIds = [$account->id, ...$descendantIds];
-
-        $siblingsCount = $account->parent_id
-            ? AccAccount::query()->where('parent_id', $account->parent_id)->where('id', '!=', $account->id)->count()
-            : AccAccount::query()->whereNull('parent_id')->where('id', '!=', $account->id)->count();
-
-        $directExpenseTotal = (float) AccExpense::query()
-            ->where('account_id', $account->id)
-            ->where('is_published', true)
-            ->sum('amount');
-        $directExpenseCount = (int) AccExpense::query()
-            ->where('account_id', $account->id)
-            ->where('is_published', true)
-            ->count();
-        $rollupExpenseTotal = (float) AccExpense::query()
-            ->whereIn('account_id', $rollupIds)
-            ->where('is_published', true)
-            ->sum('amount');
-        $postingAccountCount = (int) AccAccount::query()
-            ->whereIn('id', $rollupIds)
-            ->where('is_posting', true)
-            ->count();
-
-        $recentExpenses = AccExpense::query()
-            ->with(['account:id,name,parent_id'])
-            ->whereIn('account_id', $rollupIds)
-            ->where('is_published', true)
-            ->orderByDesc('expense_date')
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get();
-
-        $maxNested = AccAccount::maxNested();
-
-        return view('accounting.accounts.show', compact(
-            'account',
-            'breadcrumbs',
-            'fullPath',
-            'siblingsCount',
-            'descendantIds',
-            'directExpenseTotal',
-            'directExpenseCount',
-            'rollupExpenseTotal',
-            'postingAccountCount',
-            'recentExpenses',
-            'maxNested',
-        ));
+        return view('accounting.accounts.show', compact('account', 'breadcrumbs', 'fullPath'));
     }
 
     public function create(): View

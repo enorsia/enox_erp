@@ -9,6 +9,7 @@
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Ledger</h1>
             </div>
             <div class="flex flex-col items-end gap-1">
+            @can('accounting.ledger.export')
             <div class="flex items-center gap-1.5">
                 @if ($activeSummaryExport?->isDownloadReady())
                     <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
@@ -62,6 +63,7 @@
                         class="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Refresh page</a>
                 </p>
             @endif
+            @endcan
             </div>
         </div>
 
@@ -165,7 +167,7 @@
                                 <div class="flex items-center gap-2">
                                     @if ($account->has_children)
                                         <button type="button" @click.stop="toggle({{ $account->id }}, @js($collapseIds))"
-                                            class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-700"
+                                            class="ledger-toggle w-6 h-6 shrink-0 rounded-md border flex items-center justify-center transition-colors"
                                             title="Toggle">
                                             <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': isOpen({{ $account->id }}) }"
                                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

@@ -44,7 +44,7 @@ class ChartExpenseController extends Controller
 
     private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.accounting.expenses.index'): RedirectResponse
     {
-        Gate::authorize('accounting.expenses.index');
+        Gate::authorize('accounting.expenses.export');
 
         $filters = $this->exportFilters($request);
         $active = UserExport::getActiveForUser((int) $request->user()->id, $type);
@@ -118,7 +118,7 @@ class ChartExpenseController extends Controller
 
     public function show(AccExpense $expense): View
     {
-        Gate::authorize('accounting.expenses.index');
+        Gate::authorize('accounting.expenses.show');
 
         $expense->load('account');
         $accountPath = AccAccount::treeList()->firstWhere('id', (int) $expense->account_id)?->path

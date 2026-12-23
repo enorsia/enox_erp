@@ -19,6 +19,7 @@
                         Add Expense
                     </a>
                 @endcan
+                @can('accounting.expenses.export')
                 <div class="flex items-center gap-1.5">
                     @if ($activeExport?->isDownloadReady())
                         <a href="{{ $activeExport->signedDownloadUrl() }}"
@@ -65,7 +66,9 @@
                         </form>
                     @endif
                 </div>
+                @endcan
             </div>
+            @can('accounting.expenses.export')
             @if ($activeExport?->isActive())
                 <p class="text-[11px] text-slate-400 dark:text-slate-500">
                     Reload after 1 min to check if download is ready.
@@ -73,6 +76,7 @@
                         class="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Refresh page</a>
                 </p>
             @endif
+            @endcan
             </div>
         </div>
 
@@ -148,7 +152,7 @@
                             </td>
                             <td class="px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
-                                    @can('accounting.expenses.index')
+                                    @can('accounting.expenses.show')
                                         <a href="{{ route('admin.accounting.expenses.show', $expense->id) }}"
                                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-accent-500"
                                             title="View">
