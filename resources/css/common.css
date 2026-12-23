@@ -3412,4 +3412,181 @@ tr.product-discounts-row {
     }
 }
 
+/* ── Accounting ledger tree ── */
+.ledger-table .ledger-row {
+    transition: background-color 0.15s ease;
+}
+
+.ledger-table .ledger-name {
+    letter-spacing: -0.01em;
+}
+
+.ledger-table .ledger-count {
+    margin-left: 0.15rem;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.ledger-table .ledger-amount {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+.ledger-table .ledger-row--l1 {
+    background: #d1fae5;
+    box-shadow: inset 4px 0 0 #047857;
+}
+
+.ledger-table .ledger-row--l1 .ledger-name {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: #064e3b;
+}
+
+.ledger-table .ledger-row--l1 .ledger-amount {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #065f46;
+}
+
+.ledger-table .ledger-row--l2 {
+    background: #dbeafe;
+}
+
+.ledger-table .ledger-row--l2 .ledger-name {
+    font-size: 13px;
+    font-weight: 550;
+    color: #1e3a8a;
+}
+
+.ledger-table .ledger-row--l2 .ledger-amount {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d4ed8;
+}
+
+.ledger-table .ledger-row--l3 {
+    background: #ccfbf1;
+}
+
+.ledger-table .ledger-row--l3 .ledger-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #115e59;
+}
+
+.ledger-table .ledger-row--l3 .ledger-amount {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #0f766e;
+}
+
+.ledger-table .ledger-row--l4 {
+    background: #ede9fe;
+}
+
+.ledger-table .ledger-row--l4 .ledger-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #5b21b6;
+}
+
+.ledger-table .ledger-row--l4 .ledger-amount {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #6d28d9;
+}
+
+.ledger-table .ledger-row--l5 {
+    background: #e2e8f0;
+}
+
+.ledger-table .ledger-row--l5 .ledger-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.ledger-table .ledger-row--l5 .ledger-amount {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.ledger-table .ledger-row--posting {
+    background: #f8fafc;
+    box-shadow: none;
+}
+
+.ledger-table .ledger-row--posting .ledger-name,
+.ledger-table .ledger-row--posting .ledger-amount {
+    font-size: 13px;
+    font-weight: 400;
+    color: #334155;
+}
+
+.dark .ledger-table .ledger-row--l1 {
+    background: rgba(16, 185, 129, 0.28);
+    box-shadow: inset 4px 0 0 #34d399;
+}
+
+.dark .ledger-table .ledger-row--l1 .ledger-name {
+    color: #ecfdf5;
+}
+
+.dark .ledger-table .ledger-row--l1 .ledger-amount {
+    color: #6ee7b7;
+}
+
+.dark .ledger-table .ledger-row--l2 {
+    background: rgba(59, 130, 246, 0.26);
+}
+
+.dark .ledger-table .ledger-row--l2 .ledger-name {
+    color: #eff6ff;
+}
+
+.dark .ledger-table .ledger-row--l2 .ledger-amount {
+    color: #93c5fd;
+}
+
+.dark .ledger-table .ledger-row--l3 {
+    background: rgba(20, 184, 166, 0.24);
+}
+
+.dark .ledger-table .ledger-row--l3 .ledger-name,
+.dark .ledger-table .ledger-row--l3 .ledger-amount {
+    color: #99f6e4;
+}
+
+.dark .ledger-table .ledger-row--l4 {
+    background: rgba(139, 92, 246, 0.26);
+}
+
+.dark .ledger-table .ledger-row--l4 .ledger-name {
+    color: #f5f3ff;
+}
+
+.dark .ledger-table .ledger-row--l4 .ledger-amount {
+    color: #c4b5fd;
+}
+
+.dark .ledger-table .ledger-row--l5 {
+    background: rgba(148, 163, 184, 0.22);
+}
+
+.dark .ledger-table .ledger-row--l5 .ledger-name,
+.dark .ledger-table .ledger-row--l5 .ledger-amount {
+    color: #f1f5f9;
+}
+
+.dark .ledger-table .ledger-row--posting {
+    background: rgba(15, 23, 42, 0.35);
+}
+
+.dark .ledger-table .ledger-row--posting .ledger-name,
+.dark .ledger-table .ledger-row--posting .ledger-amount {
+    color: #e2e8f0;
+}
+
 

@@ -141,7 +141,7 @@
                     return ancestorIds.every(id => this.open[id]);
                 }
             }">
-            <table class="w-full text-[13px]">
+            <table class="ledger-table w-full text-[13px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
@@ -154,12 +154,14 @@
                             $collapseIds = $account->has_children
                                 ? \App\Models\AccAccount::descendantIdsFrom($accounts, (int) $account->id)
                                 : [];
+                            $ledgerLevel = min(5, max(1, (int) $account->level));
+                            $ledgerRowClass = 'ledger-row ledger-row--l' . $ledgerLevel . ($account->is_posting ? ' ledger-row--posting' : ' ledger-row--group');
                         @endphp
-                        <tr class="border-b border-slate-100 dark:border-slate-700/70 even:bg-slate-50/35 dark:even:bg-slate-700/12 {{ $account->has_children ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/25' : '' }}"
+                        <tr class="border-b border-slate-100 dark:border-slate-700/70 {{ $ledgerRowClass }} {{ $account->has_children ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/25' : '' }}"
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
                             @if ($account->has_children) @click="toggle({{ $account->id }}, @js($collapseIds))" @endif
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
-                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
+                            <td class="px-4 py-2.5" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
                                 <div class="flex items-center gap-2">
                                     @if ($account->has_children)
                                         <button type="button" @click.stop="toggle({{ $account->id }}, @js($collapseIds))"
@@ -173,15 +175,15 @@
                                     @else
                                         <span class="w-6 h-6 inline-block"></span>
                                     @endif
-                                    <span>
+                                    <span class="ledger-name">
                                         {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
                                         @if (($account->child_count ?? 0) > 0)
-                                            ({{ $account->child_count }})
+                                            <span class="ledger-count">({{ $account->child_count }})</span>
                                         @endif
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-6 py-3.5 text-right text-[15px] font-medium tabular-nums leading-relaxed text-slate-900 dark:text-slate-100">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
+                            <td class="ledger-amount px-6 py-3.5 text-right tabular-nums leading-relaxed">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
                         </tr>
                     @empty
                         <tr>
