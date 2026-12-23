@@ -3233,12 +3233,14 @@ tr.product-discounts-row {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: flex-start;
     min-height: 2.34375rem;
 }
 
 .expense-sheet-check {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
     min-height: 2.34375rem;
     font-size: 0.8125rem;
@@ -3364,6 +3366,19 @@ tr.product-discounts-row {
         grid-template-columns: 148px minmax(0, 1.35fr) 120px minmax(0, 1fr) 108px;
     }
 
+    .expense-sheet-cols-create > span:nth-child(5),
+    .expense-sheet-cols-edit > span:nth-child(5) {
+        text-align: center;
+    }
+
+    .expense-sheet-published {
+        align-items: center;
+    }
+
+    .expense-sheet-check {
+        width: 100%;
+    }
+
     .expense-sheet-row-create {
         grid-template-columns: 148px minmax(0, 1.35fr) 120px minmax(0, 1fr) 108px;
         align-items: center;
@@ -3378,7 +3393,7 @@ tr.product-discounts-row {
 
     .expense-sheet-row-edit {
         grid-template-columns: 148px minmax(0, 1.35fr) 120px minmax(0, 1fr) 108px;
-        align-items: start;
+        align-items: center;
         gap: 0.75rem;
         padding-top: 0.3rem;
         padding-bottom: 1.15rem;

@@ -114,10 +114,10 @@ class LedgerController extends Controller
             'date_to' => $periodMeta['dateTo'] !== '' ? $periodMeta['dateTo'] : null,
         ]);
 
-        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.chart-of-account.ledger.index');
+        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.accounting.ledger.index');
     }
 
-    private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.chart-of-account.ledger.index'): RedirectResponse
+    private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.accounting.ledger.index'): RedirectResponse
     {
         $filters = $this->exportFilters($request);
         $active = UserExport::getActiveForUser((int) $request->user()->id, $type);

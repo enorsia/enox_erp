@@ -23,8 +23,7 @@ class ChartExpenseController extends Controller
 
         $search = $request->string('q')->trim()->toString();
         $accountId = $request->integer('account_id') ?: null;
-        $dateFrom = $request->date('date_from')?->toDateString() ?? '';
-        $dateTo = $request->date('date_to')?->toDateString() ?? '';
+        [$dateFrom, $dateTo] = $this->resolveExpenseDateRange($request);
         $published = in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '';
         $accounts = AccAccount::treeList();
         $accountOptions = AccAccount::activeBranch($accounts);
@@ -43,7 +42,7 @@ class ChartExpenseController extends Controller
         return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSES, 'Expenses - ' . now()->format('d M Y') . '.xlsx');
     }
 
-    private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.chart-of-account.expenses.index'): RedirectResponse
+    private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.accounting.expenses.index'): RedirectResponse
     {
         Gate::authorize('accounting.expenses.index');
 
@@ -86,13 +85,47 @@ class ChartExpenseController extends Controller
 
     private function exportFilters(Request $request): array
     {
+        [$dateFrom, $dateTo] = $this->resolveExpenseDateRange($request);
+
         return [
             'q' => $request->string('q')->trim()->toString(),
             'account_id' => $request->integer('account_id') ?: null,
-            'date_from' => $request->date('date_from')?->toDateString(),
-            'date_to' => $request->date('date_to')?->toDateString(),
+            'date_from' => $dateFrom !== '' ? $dateFrom : null,
+            'date_to' => $dateTo !== '' ? $dateTo : null,
             'published' => in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '',
         ];
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function resolveExpenseDateRange(Request $request): array
+    {
+        if ($request->filled('date_from') || $request->filled('date_to')) {
+            return [
+                $request->date('date_from')?->toDateString() ?? '',
+                $request->date('date_to')?->toDateString() ?? '',
+            ];
+        }
+
+        $lastMonth = now()->subMonthNoOverflow();
+
+        return [
+            $lastMonth->copy()->startOfMonth()->toDateString(),
+            $lastMonth->copy()->endOfMonth()->toDateString(),
+        ];
+    }
+
+    public function show(AccExpense $expense): View
+    {
+        Gate::authorize('accounting.expenses.index');
+
+        $expense->load('account');
+        $accountPath = AccAccount::treeList()->firstWhere('id', (int) $expense->account_id)?->path
+            ?? $expense->account?->name
+            ?? '—';
+
+        return view('accounting.expenses.show', compact('expense', 'accountPath'));
     }
 
     public function create(): View
@@ -112,7 +145,7 @@ class ChartExpenseController extends Controller
             'entries' => 'required|array|min:1',
             'entries.*.expense_date' => 'required|date',
             'entries.*.account_id' => 'required|exists:acc_accounts,id|distinct',
-            'entries.*.amount' => 'required|numeric|min:0.01',
+            'entries.*.amount' => 'required|numeric|gt:0',
             'entries.*.note' => 'nullable|string|max:255',
             'entries.*.is_published' => 'nullable|boolean',
         ]);
@@ -147,7 +180,7 @@ class ChartExpenseController extends Controller
 
             notify()->success('Expense created successfully.', 'Success');
 
-            return redirect()->route('admin.chart-of-account.expenses.index');
+            return redirect()->route('admin.accounting.expenses.index');
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -191,7 +224,7 @@ class ChartExpenseController extends Controller
 
             notify()->success('Expense updated successfully.', 'Success');
 
-            return redirect()->route('admin.chart-of-account.expenses.index');
+            return redirect()->route('admin.accounting.expenses.index');
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -231,7 +264,7 @@ class ChartExpenseController extends Controller
         $validated = $request->validate([
             'account_id' => 'required|exists:acc_accounts,id',
             'expense_date' => 'required|date',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|gt:0',
             'note' => 'nullable|string|max:255',
             'is_published' => 'nullable|boolean',
         ]);

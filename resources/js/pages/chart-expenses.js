@@ -118,6 +118,9 @@
         amountEl.className = 'f-input expense-sheet-amount';
         amountEl.placeholder = '£0.00';
         amountEl.value = data.amount ?? '';
+        if (typeof window.bindNonNegativeAmountInput === 'function') {
+            window.bindNonNegativeAmountInput(amountEl);
+        }
         amountWrap.appendChild(amountLbl);
         amountWrap.appendChild(amountEl);
 

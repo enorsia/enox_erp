@@ -399,7 +399,39 @@ document.addEventListener('DOMContentLoaded', function () {
    SESSION FLASH (iziToast notifications)
 ══════════════════════════════════════ */
 // Flash messages are injected as data attributes on <body>
+function bindNonNegativeAmountInput(input) {
+    if (!input || input.dataset.nonNegativeAmount === '1') {
+        return;
+    }
+
+    input.dataset.nonNegativeAmount = '1';
+
+    input.addEventListener('keydown', (event) => {
+        if (event.key === '-' || event.key === '+' || event.key === 'e' || event.key === 'E') {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        const value = input.value;
+
+        if (value === '' || value === '.') {
+            return;
+        }
+
+        const amount = Number.parseFloat(value);
+
+        if (!Number.isNaN(amount) && amount < 0) {
+            input.value = String(Math.abs(amount));
+        }
+    });
+}
+
+window.bindNonNegativeAmountInput = bindNonNegativeAmountInput;
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.expense-sheet-amount').forEach(bindNonNegativeAmountInput);
+
     const body    = document.body;
     const success = body.dataset.flashSuccess;
     const error   = body.dataset.flashError;

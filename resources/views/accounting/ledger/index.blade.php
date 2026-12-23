@@ -35,10 +35,10 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                         </svg>
-                        Expense Summary Excel Export
+                        Expense Summary Export
                     </button>
                 @else
-                    <form method="POST" action="{{ route('admin.chart-of-account.expenses.summary-export', array_filter(['period' => $period, 'date_from' => $period === 'custom' ? $dateFrom : null, 'date_to' => $period === 'custom' ? $dateTo : null, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '')) }}" class="inline-flex"
+                    <form method="POST" action="{{ route('admin.accounting.expenses.summary-export', array_filter(['period' => $period, 'date_from' => $period === 'custom' ? $dateFrom : null, 'date_to' => $period === 'custom' ? $dateTo : null, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '')) }}" class="inline-flex"
                         onsubmit="const b=this.querySelector('button'); b.disabled=true; b.querySelector('[data-icon]').classList.add('hidden'); b.querySelector('[data-spinner]').classList.remove('hidden');">
                         @csrf
                         <button type="submit"
@@ -50,7 +50,7 @@
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                             </svg>
-                            Expense Summary Excel Export
+                            Expense Summary Export
                         </button>
                     </form>
                 @endif
@@ -66,7 +66,7 @@
         </div>
 
         @php
-            $ledgerPresetUrl = fn (string $preset) => route('admin.chart-of-account.ledger.index', array_filter([
+            $ledgerPresetUrl = fn (string $preset) => route('admin.accounting.ledger.index', array_filter([
                 'period' => $preset,
                 'date_from' => $preset === 'custom' ? $dateFrom : null,
                 'date_to' => $preset === 'custom' ? $dateTo : null,
@@ -75,7 +75,7 @@
             ], fn ($value) => $value !== null && $value !== ''));
         @endphp
 
-        <form method="GET" action="{{ route('admin.chart-of-account.ledger.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.accounting.ledger.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
             <div class="etd-segmented etd-segmented--compact flex h-9 shrink-0 items-center [&_.etd-segmented-btn]:flex [&_.etd-segmented-btn]:h-full [&_.etd-segmented-btn]:items-center [&_.etd-segmented-btn]:px-3.5 [&_.etd-segmented-btn]:text-[13px]"
                 role="group" aria-label="Date range">
                 <a href="{{ $ledgerPresetUrl('year') }}"
@@ -120,7 +120,7 @@
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <button type="submit"
                 class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.chart-of-account.ledger.index') }}"
+            <a href="{{ route('admin.accounting.ledger.index') }}"
                 class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
         </form>
 

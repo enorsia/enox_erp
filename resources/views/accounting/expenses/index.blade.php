@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Expense')
+@section('title', 'Expenses')
 
 @section('content')
     <div class="p-5 lg:p-6">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
-                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Expense</h1>
+                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Expenses</h1>
             </div>
             <div class="flex flex-col items-end gap-1">
             <div class="flex items-center gap-2 flex-wrap">
                 @can('accounting.expenses.create')
-                    <a href="{{ route('admin.chart-of-account.expenses.create') }}"
+                    <a href="{{ route('admin.accounting.expenses.create') }}"
                         class="inline-flex items-center gap-2 h-9 px-4 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" d="M12 5v14M5 12h14" />
@@ -48,7 +48,7 @@
                             Export Excel
                         </button>
                     @else
-                        <form method="POST" action="{{ route('admin.chart-of-account.expenses.export', request()->except('page')) }}" class="inline-flex"
+                        <form method="POST" action="{{ route('admin.accounting.expenses.export', request()->except('page')) }}" class="inline-flex"
                             onsubmit="const b=this.querySelector('button'); b.disabled=true; b.querySelector('[data-icon]').classList.add('hidden'); b.querySelector('[data-spinner]').classList.remove('hidden');">
                             @csrf
                             <button type="submit"
@@ -76,7 +76,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.chart-of-account.expenses.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.accounting.expenses.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
             <div class="w-full sm:w-64 shrink-0">
                 <select name="account_id" class="tom-select account-parent-tree w-full"
                     data-placeholder="All accounts" data-max-options="500" data-tree-select="true" data-dropdown-parent="body">
@@ -92,10 +92,18 @@
                     @endforeach
                 </select>
             </div>
-            <input type="date" name="date_from" value="{{ $dateFrom }}"
-                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
-            <input type="date" name="date_to" value="{{ $dateTo }}"
-                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
+            <div class="flex shrink-0 items-center" data-etd-date-range-single>
+                <input type="text"
+                    class="etd-flatpickr-date-range"
+                    data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[12rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
+                    data-default-from="{{ $dateFrom }}"
+                    data-default-to="{{ $dateTo }}"
+                    placeholder="Select date range"
+                    readonly
+                    aria-label="Expense date range">
+                <input type="hidden" name="date_from" data-range="from" value="{{ $dateFrom }}">
+                <input type="hidden" name="date_to" data-range="to" value="{{ $dateTo }}">
+            </div>
             <div class="w-full sm:w-40 shrink-0">
                 <select name="published" class="tom-select w-full"
                     data-placeholder="All status" data-dropdown-parent="body">
@@ -108,7 +116,7 @@
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <button type="submit"
                 class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.chart-of-account.expenses.index') }}"
+            <a href="{{ route('admin.accounting.expenses.index') }}"
                 class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
         </form>
 
@@ -121,7 +129,7 @@
                         <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-28">Amount</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold">Note</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Published</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-24">Action</th>
+                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -140,8 +148,18 @@
                             </td>
                             <td class="px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
+                                    @can('accounting.expenses.index')
+                                        <a href="{{ route('admin.accounting.expenses.show', $expense->id) }}"
+                                            class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-accent-500"
+                                            title="View">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                <path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </a>
+                                    @endcan
                                     @can('accounting.expenses.edit')
-                                        <a href="{{ route('admin.chart-of-account.expenses.edit', $expense->id) }}"
+                                        <a href="{{ route('admin.accounting.expenses.edit', $expense->id) }}"
                                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600"
                                             title="Edit">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -158,7 +176,7 @@
                                             </svg>
                                         </button>
                                         <form id="delete-form-{{ $expense->id }}" method="POST"
-                                            action="{{ route('admin.chart-of-account.expenses.destroy', $expense->id) }}" style="display:none;">
+                                            action="{{ route('admin.accounting.expenses.destroy', $expense->id) }}" style="display:none;">
                                             @csrf
                                             @method('DELETE')
                                         </form>

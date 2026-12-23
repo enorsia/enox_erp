@@ -11,7 +11,7 @@
             </div>
             <div class="flex items-center gap-2 flex-wrap">
                 @can('accounting.accounts.create')
-                    <a href="{{ route('admin.chart-of-account.accounts.create') }}"
+                    <a href="{{ route('admin.accounting.accounts.create') }}"
                         class="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" d="M12 5v14M5 12h14" />
@@ -19,17 +19,19 @@
                         Add Account
                     </a>
                 @endcan
-                <a href="{{ route('admin.chart-of-account.accounts.export', request()->except('page')) }}"
+                <a href="{{ route('admin.accounting.accounts.export', request()->except('page')) }}"
                     class="flex items-center gap-2 px-3.5 py-2 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    Export Excel
+                    Export All Excel
                 </a>
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.chart-of-account.accounts.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.accounting.accounts.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+            <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
+                class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <div class="w-full sm:w-40 shrink-0">
                 <select name="is_posting" class="tom-select w-full" data-placeholder="All posting" data-dropdown-parent="body">
                     <option value="">All posting</option>
@@ -44,11 +46,9 @@
                     <option value="0" @selected($status === '0')>Inactive</option>
                 </select>
             </div>
-            <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
-                class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <button type="submit"
                 class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.chart-of-account.accounts.index') }}"
+            <a href="{{ route('admin.accounting.accounts.index') }}"
                 class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
         </form>
 
@@ -70,7 +70,7 @@
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Level</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Posting</th>
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Status</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Action</th>
+                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-32">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,26 +82,34 @@
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
                             <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
-                                <div class="flex items-center gap-2">
-                                    @if ($account->has_children)
-                                        <button type="button" data-account-toggle @click="toggle({{ $account->id }})"
-                                            class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-700"
-                                            title="Toggle">
+                                @if ($account->has_children)
+                                    <button type="button" data-account-toggle @click="toggle({{ $account->id }})"
+                                        class="flex items-center gap-2 text-left max-w-full rounded-md -mx-1 px-1 py-0.5 hover:bg-slate-100/80 dark:hover:bg-slate-700/25 transition-colors cursor-pointer"
+                                        title="Toggle">
+                                        <span class="w-6 h-6 shrink-0 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500">
                                             <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': isOpen({{ $account->id }}) }"
                                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" d="M9 5l7 7-7 7" />
                                             </svg>
-                                        </button>
-                                    @else
-                                        <span class="w-6 h-6 inline-block" data-account-toggle-spacer></span>
-                                    @endif
-                                    <span>
-                                        {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
-                                        @if (($account->child_count ?? 0) > 0)
-                                            <span data-child-count-label>({{ $account->child_count }})</span>
-                                        @endif
-                                    </span>
-                                </div>
+                                        </span>
+                                        <span class="text-slate-800 dark:text-slate-100">
+                                            {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
+                                            @if (($account->child_count ?? 0) > 0)
+                                                <span data-child-count-label>({{ $account->child_count }})</span>
+                                            @endif
+                                        </span>
+                                    </button>
+                                @else
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-6 h-6 inline-block shrink-0" data-account-toggle-spacer></span>
+                                        <span>
+                                            {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
+                                            @if (($account->child_count ?? 0) > 0)
+                                                <span data-child-count-label>({{ $account->child_count }})</span>
+                                            @endif
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-2.5 text-slate-500">{{ $account->level }}</td>
                             <td class="px-4 py-2.5">
@@ -120,9 +128,19 @@
                             </td>
                             <td class="px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
+                                    @can('accounting.accounts.index')
+                                        <a href="{{ route('admin.accounting.accounts.show', $account->id) }}"
+                                            class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-accent-500"
+                                            title="View">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                <path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </a>
+                                    @endcan
                                     @if ($account->parent_id)
                                         @can('accounting.accounts.edit')
-                                            <a href="{{ route('admin.chart-of-account.accounts.edit', $account->id) }}"
+                                            <a href="{{ route('admin.accounting.accounts.edit', $account->id) }}"
                                                 class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-600"
                                                 title="Edit">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -139,7 +157,7 @@
                                                 </svg>
                                             </button>
                                             <form id="delete-form-{{ $account->id }}" method="POST"
-                                                action="{{ route('admin.chart-of-account.accounts.destroy', $account->id) }}" style="display:none;">
+                                                action="{{ route('admin.accounting.accounts.destroy', $account->id) }}" style="display:none;">
                                                 @csrf
                                                 @method('DELETE')
                                             </form>

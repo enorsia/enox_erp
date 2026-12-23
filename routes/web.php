@@ -167,12 +167,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::get('daily-sales-used-platforms', [DailySaleController::class, 'usedPlatformsForDate'])->name('daily-sales.usedPlatforms');
     });
 
-    Route::prefix('chart-of-account')->name('chart-of-account.')->group(function () {
+    Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::get('accounts-export', [ChartAccountController::class, 'export'])->name('accounts.export');
         Route::post('expenses-export', [ChartExpenseController::class, 'export'])->name('expenses.export');
         Route::post('expenses-summary-export', [LedgerController::class, 'exportSummary'])->name('expenses.summary-export');
-        Route::resource('accounts', ChartAccountController::class)->except(['show']);
-        Route::resource('expenses', ChartExpenseController::class)->except(['show']);
+        Route::resource('accounts', ChartAccountController::class);
+        Route::resource('expenses', ChartExpenseController::class);
         Route::get('ledger', [LedgerController::class, 'index'])->name('ledger.index');
     });
 });

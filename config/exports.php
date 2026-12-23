@@ -16,13 +16,13 @@ return [
             'label' => 'Expenses',
             'permission' => 'accounting.expenses.index',
             'filename_prefix' => 'Expenses',
-            'route' => 'admin.chart-of-account.expenses.index',
+            'route' => 'admin.accounting.expenses.index',
         ],
         'chart_expense_summary' => [
             'label' => 'Expense Summary',
             'permission' => 'accounting.ledger.index',
             'filename_prefix' => 'Expense Summary',
-            'route' => 'admin.chart-of-account.ledger.index',
+            'route' => 'admin.accounting.ledger.index',
         ],
     ],
 ];
