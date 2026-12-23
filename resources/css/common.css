@@ -1186,6 +1186,10 @@ body > .ts-dropdown .ts-dropdown-content .option.account-tree-option {
     opacity: 0.7 !important;
 }
 
+.dark .iziToast > .iziToast-body .iziToast-icon {
+    filter: invert(1);
+}
+
 /* ── Alpine.js cloak — prevents flash before Alpine inits ── */
 [x-cloak] { display: none !important; }
 

@@ -108,11 +108,11 @@ class ChartExpenseController extends Controller
             ];
         }
 
-        $lastMonth = now()->subMonthNoOverflow();
+        $today = now()->startOfDay();
 
         return [
-            $lastMonth->copy()->startOfMonth()->toDateString(),
-            $lastMonth->copy()->endOfMonth()->toDateString(),
+            $today->copy()->subDays(29)->toDateString(),
+            $today->toDateString(),
         ];
     }
 
