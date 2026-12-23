@@ -150,7 +150,7 @@ return [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'delete'],
             ],
-            'account_summaries' => [
+            'ledger' => [
                 'guard' => 'web',
                 'actions' => ['index'],
             ],

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Chart Account Summary')
+@section('title', 'Ledger')
 
 @section('content')
     <div class="p-5 lg:p-6">
         <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
-                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Chart Account Summary</h1>
+                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Ledger</h1>
             </div>
             <div class="flex flex-col items-end gap-1">
             <div class="flex items-center gap-1.5">
@@ -65,7 +65,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.chart-of-account.account-summaries.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.chart-of-account.ledger.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
             <input type="date" name="date_from" value="{{ $dateFrom }}"
                 class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
             <input type="date" name="date_to" value="{{ $dateTo }}"
@@ -89,7 +89,7 @@
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <button type="submit"
                 class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.chart-of-account.account-summaries.index') }}"
+            <a href="{{ route('admin.chart-of-account.ledger.index') }}"
                 class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
         </form>
 

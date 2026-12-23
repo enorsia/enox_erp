@@ -20,9 +20,9 @@ return [
         ],
         'chart_expense_summary' => [
             'label' => 'Expense Summary',
-            'permission' => 'accounting.account_summaries.index',
+            'permission' => 'accounting.ledger.index',
             'filename_prefix' => 'Expense Summary',
-            'route' => 'admin.chart-of-account.account-summaries.index',
+            'route' => 'admin.chart-of-account.ledger.index',
         ],
     ],
 ];

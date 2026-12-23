@@ -43,25 +43,9 @@ class ChartExpenseController extends Controller
         return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSES, 'Expenses - ' . now()->format('d M Y') . '.xlsx');
     }
 
-    public function exportSummary(Request $request): RedirectResponse
-    {
-        Gate::authorize('accounting.account_summaries.index');
-
-        $dateFrom = $request->filled('date_from') ? ($request->date('date_from')?->toDateString() ?? '') : now()->startOfYear()->toDateString();
-        $dateTo = $request->filled('date_to') ? ($request->date('date_to')?->toDateString() ?? '') : now()->endOfYear()->toDateString();
-        $request->merge([
-            'date_from' => $dateFrom,
-            'date_to' => $dateTo,
-        ]);
-
-        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.chart-of-account.account-summaries.index');
-    }
-
     private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.chart-of-account.expenses.index'): RedirectResponse
     {
-        if ($type !== UserExport::TYPE_CHART_EXPENSE_SUMMARY) {
-            Gate::authorize('accounting.expenses.index');
-        }
+        Gate::authorize('accounting.expenses.index');
 
         $filters = $this->exportFilters($request);
         $active = UserExport::getActiveForUser((int) $request->user()->id, $type);
