@@ -3488,7 +3488,7 @@ tr.product-discounts-row {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.75rem;
-    padding: 0.9rem 1.5rem;
+    padding: 0.9rem 1rem;
     border-bottom: 1px solid #f1f5f9;
 }
 
@@ -3666,8 +3666,7 @@ tr.product-discounts-row {
         grid-template-columns: 148px minmax(0, 1.35fr) 120px minmax(0, 1fr) 108px;
         align-items: center;
         gap: 0.75rem;
-        padding-top: 0.3rem;
-        padding-bottom: 0.7rem;
+        padding: 0.3rem 1.5rem 0.7rem;
     }
 
     .expense-sheet-multi .expense-sheet-row-create {
@@ -3678,8 +3677,7 @@ tr.product-discounts-row {
         grid-template-columns: 148px minmax(0, 1.35fr) 120px minmax(0, 1fr) 108px;
         align-items: center;
         gap: 0.75rem;
-        padding-top: 0.3rem;
-        padding-bottom: 1.15rem;
+        padding: 0.3rem 1.5rem 1.15rem;
     }
 
     .expense-sheet-check span {
@@ -3692,6 +3690,88 @@ tr.product-discounts-row {
 
     .expense-sheet-amount {
         text-align: right;
+    }
+}
+
+/* ── Accounting list pages ── */
+.acc-tree-cell {
+    padding-left: calc(16px + var(--acc-depth, 0) * 18px);
+}
+
+.acc-sticky-action {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: #fff;
+}
+
+thead .acc-sticky-action {
+    background: #f8fafc;
+}
+
+.dark .acc-sticky-action {
+    background: #1e293b;
+}
+
+.dark thead .acc-sticky-action {
+    background: rgba(30, 41, 59, 0.8);
+}
+
+@media (max-width: 639px) {
+    .acc-tree-cell {
+        padding-left: calc(12px + var(--acc-depth, 0) * 10px);
+    }
+
+    [data-etd-date-range-single] {
+        width: 100%;
+    }
+
+    [data-etd-date-range-single] .flatpickr-wrapper,
+    [data-etd-date-range-single] input.flatpickr-input,
+    [data-etd-date-range-single] input.form-control {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .acc-page h1 {
+        font-size: 1.05rem;
+    }
+
+    .acc-page table {
+        font-size: 11px;
+    }
+
+    .acc-page thead th,
+    .acc-page tfoot td {
+        font-size: 10px;
+    }
+
+    .acc-page input,
+    .acc-page .ts-control,
+    .acc-page .etd-segmented-btn {
+        font-size: 12px;
+    }
+
+    .acc-page .badge-custom {
+        font-size: 10px;
+        padding: 2px 7px;
+    }
+
+    .acc-page .ledger-table .ledger-name,
+    .acc-page .ledger-table .ledger-amount {
+        font-size: 11px;
+    }
+
+    .acc-page .ledger-table .ledger-row--l1 .ledger-name,
+    .acc-page .ledger-table .ledger-row--l1 .ledger-amount,
+    .acc-page .ledger-table tfoot td:last-child {
+        font-size: 12px;
+    }
+
+    .acc-expense-card {
+        font-size: 11px;
     }
 }
 

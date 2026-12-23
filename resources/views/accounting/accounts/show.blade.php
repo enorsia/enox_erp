@@ -67,7 +67,7 @@
                 <div class="divide-y divide-slate-100 dark:divide-slate-700/60 mt-3">
                     <div class="flex items-start justify-between gap-4 py-3 first:pt-0">
                         <span class="text-[12px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide w-28 shrink-0">Path</span>
-                        <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right">{{ $fullPath }}</span>
+                        <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right min-w-0 break-words">{{ $fullPath }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-4 py-3">
                         <span class="text-[12px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide w-28 shrink-0">Parent</span>

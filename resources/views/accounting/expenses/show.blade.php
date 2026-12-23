@@ -57,12 +57,12 @@
                         @if ($expense->account)
                             @can('accounting.accounts.show')
                                 <a href="{{ route('admin.accounting.accounts.show', $expense->account_id) }}"
-                                    class="text-[13px] font-medium text-accent-600 dark:text-accent-400 hover:underline text-right">{{ $accountPath }}</a>
+                                    class="text-[13px] font-medium text-accent-600 dark:text-accent-400 hover:underline text-right min-w-0 break-words">{{ $accountPath }}</a>
                             @else
-                                <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right">{{ $accountPath }}</span>
+                                <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right min-w-0 break-words">{{ $accountPath }}</span>
                             @endcan
                         @else
-                            <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right">{{ $accountPath }}</span>
+                            <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right min-w-0 break-words">{{ $accountPath }}</span>
                         @endif
                     </div>
                     <div class="flex items-center justify-between gap-4 py-3">
@@ -75,7 +75,7 @@
                     </div>
                     <div class="flex items-start justify-between gap-4 py-3">
                         <span class="text-[12px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide w-28 shrink-0">Note</span>
-                        <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right">{{ $expense->note ?: '—' }}</span>
+                        <span class="text-[13px] text-slate-800 dark:text-slate-100 font-medium text-right min-w-0 break-words">{{ $expense->note ?: '—' }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-4 py-3 last:pb-0">
                         <span class="text-[12px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide w-28 shrink-0">Status</span>

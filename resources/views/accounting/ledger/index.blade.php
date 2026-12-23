@@ -3,17 +3,17 @@
 @section('title', 'Ledger')
 
 @section('content')
-    <div class="p-5 lg:p-6">
-        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+    <div class="acc-page p-4 sm:p-5 lg:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5 gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Ledger</h1>
             </div>
-            <div class="flex flex-col items-end gap-1" x-data="{ exportOpen: false }">
+            <div class="flex flex-col items-stretch sm:items-end gap-1" x-data="{ exportOpen: false }">
             @can('accounting.ledger.export')
             @php
                 $exportQuery = array_filter(['period' => $period, 'date_from' => $period === 'custom' ? $dateFrom : null, 'date_to' => $period === 'custom' ? $dateTo : null, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '');
             @endphp
-            <div class="flex items-center gap-1.5 flex-wrap justify-end">
+            <div class="flex items-center gap-1.5 flex-wrap justify-start sm:justify-end">
                 @if ($activeSummaryExport?->isDownloadReady())
                     <div class="inline-flex h-9 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 overflow-hidden">
                         <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
@@ -133,8 +133,8 @@
             ], fn ($value) => $value !== null && $value !== ''));
         @endphp
 
-        <form method="GET" action="{{ route('admin.accounting.ledger.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
-            <div class="etd-segmented etd-segmented--compact flex h-9 shrink-0 items-center [&_.etd-segmented-btn]:flex [&_.etd-segmented-btn]:h-full [&_.etd-segmented-btn]:items-center [&_.etd-segmented-btn]:px-3.5 [&_.etd-segmented-btn]:text-[13px]"
+        <form method="GET" action="{{ route('admin.accounting.ledger.index') }}" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 mb-5">
+            <div class="etd-segmented etd-segmented--compact flex h-9 w-full sm:w-auto sm:shrink-0 items-center [&_.etd-segmented-btn]:flex [&_.etd-segmented-btn]:h-full [&_.etd-segmented-btn]:flex-1 sm:[&_.etd-segmented-btn]:flex-none [&_.etd-segmented-btn]:items-center [&_.etd-segmented-btn]:justify-center [&_.etd-segmented-btn]:px-3.5 [&_.etd-segmented-btn]:text-[13px]"
                 role="group" aria-label="Date range">
                 <a href="{{ $ledgerPresetUrl('year') }}"
                     class="etd-segmented-btn {{ $period === 'year' ? 'active' : '' }} no-underline">{{ $currentYear }}</a>
@@ -146,10 +146,10 @@
             </div>
             @if ($period === 'custom')
                 <input type="hidden" name="period" value="custom">
-                <div id="ledger-custom-dates" class="flex shrink-0 items-center" data-etd-date-range-single>
+                <div id="ledger-custom-dates" class="flex w-full sm:w-auto sm:shrink-0 items-center" data-etd-date-range-single>
                     <input type="text"
-                        class="etd-flatpickr-date-range"
-                        data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[12rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
+                        class="etd-flatpickr-date-range w-full"
+                        data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[14rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
                         data-default-from="{{ $dateFrom }}"
                         data-default-to="{{ $dateTo }}"
                         placeholder="Select date range"
@@ -176,10 +176,12 @@
             </div>
             <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
-            <button type="submit"
-                class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.accounting.ledger.index') }}"
-                class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                    class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
+                <a href="{{ route('admin.accounting.ledger.index') }}"
+                    class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            </div>
         </form>
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
@@ -199,11 +201,12 @@
                     return ancestorIds.every(id => this.open[id]);
                 }
             }">
+            <div class="overflow-x-auto">
             <table class="ledger-table w-full text-[13px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
-                        <th class="px-6 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold w-44">Amount</th>
+                        <th class="px-2 sm:px-6 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold sm:w-44">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -219,7 +222,7 @@
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
                             @if ($account->has_children) @click="toggle({{ $account->id }}, @js($collapseIds))" @endif
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
-                            <td class="px-4 py-2.5" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
+                            <td class="acc-tree-cell px-4 py-2.5" style="--acc-depth: {{ (int) $account->depth }}">
                                 <div class="flex items-center gap-2">
                                     @if ($account->has_children)
                                         <button type="button" @click.stop="toggle({{ $account->id }}, @js($collapseIds))"
@@ -241,7 +244,7 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="ledger-amount px-6 py-3.5 text-right tabular-nums leading-relaxed">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
+                            <td class="ledger-amount px-2 sm:px-6 py-3.5 text-right tabular-nums leading-relaxed whitespace-nowrap">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -253,11 +256,12 @@
                     <tfoot>
                         <tr class="border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
                             <td class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Total</td>
-                            <td class="px-6 py-3.5 text-right text-[15px] font-semibold tabular-nums leading-relaxed text-slate-900 dark:text-slate-100">£{{ number_format((float) $grandTotal, 2) }}</td>
+                            <td class="px-2 sm:px-6 py-3.5 text-right text-[15px] font-semibold tabular-nums leading-relaxed whitespace-nowrap text-slate-900 dark:text-slate-100">£{{ number_format((float) $grandTotal, 2) }}</td>
                         </tr>
                     </tfoot>
                 @endif
             </table>
+            </div>
         </div>
     </div>
 @endsection

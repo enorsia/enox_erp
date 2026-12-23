@@ -3,12 +3,12 @@
 @section('title', 'Expenses')
 
 @section('content')
-    <div class="p-5 lg:p-6">
-        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+    <div class="acc-page p-4 sm:p-5 lg:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5 gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Expenses</h1>
             </div>
-            <div class="flex flex-col items-end gap-1">
+            <div class="flex flex-col items-stretch sm:items-end gap-1">
             <div class="flex items-center gap-2 flex-wrap">
                 @can('accounting.expenses.create')
                     <a href="{{ route('admin.accounting.expenses.create') }}"
@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.accounting.expenses.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.accounting.expenses.index') }}" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 mb-5">
             <div class="w-full sm:w-64 shrink-0">
                 <select name="account_id" class="tom-select account-parent-tree w-full"
                     data-placeholder="All accounts" data-max-options="500" data-tree-select="true" data-dropdown-parent="body">
@@ -96,10 +96,10 @@
                     @endforeach
                 </select>
             </div>
-            <div class="flex shrink-0 items-center" data-etd-date-range-single>
+            <div class="flex w-full sm:w-auto sm:shrink-0 items-center" data-etd-date-range-single>
                 <input type="text"
-                    class="etd-flatpickr-date-range"
-                    data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[12rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
+                    class="etd-flatpickr-date-range w-full"
+                    data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[14rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
                     data-default-from="{{ $dateFrom }}"
                     data-default-to="{{ $dateTo }}"
                     placeholder="Select date range"
@@ -118,39 +118,103 @@
             </div>
             <input type="text" name="q" placeholder="Search expenses…" value="{{ $search }}"
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
-            <button type="submit"
-                class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.accounting.expenses.index') }}"
-                class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                    class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
+                <a href="{{ route('admin.accounting.expenses.index') }}"
+                    class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            </div>
         </form>
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-            <table class="w-full text-[13px]">
+            <div class="md:hidden grid grid-cols-2 gap-2 p-2">
+                @forelse ($expenses as $expense)
+                    <article class="acc-expense-card min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-2 flex flex-col gap-1.5">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ $expense->expense_date?->format('Y-m-d') }}</span>
+                            @if ($expense->is_published)
+                                <span class="badge-custom badge-green">Published</span>
+                            @else
+                                <span class="badge-custom badge-red">Unpublished</span>
+                            @endif
+                        </div>
+                        <p class="text-[11px] leading-snug text-slate-800 dark:text-slate-100 break-words">{{ $paths[$expense->account_id] ?? '-' }}</p>
+                        <p class="text-[12px] font-semibold tabular-nums text-slate-800 dark:text-slate-100">£{{ number_format((float) $expense->amount, 2) }}</p>
+                        @if ($expense->note)
+                            <p class="text-[10px] leading-snug text-slate-500 dark:text-slate-400 break-words">{{ Str::limit($expense->note, 40, '...') }}</p>
+                        @endif
+                        <div class="mt-auto flex justify-end gap-1 pt-0.5">
+                            @can('accounting.expenses.show')
+                                <a href="{{ route('admin.accounting.expenses.show', $expense->id) }}"
+                                    class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 flex items-center justify-center text-slate-400"
+                                    title="View">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                        <path stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </a>
+                            @endcan
+                            @can('accounting.expenses.edit')
+                                <a href="{{ route('admin.accounting.expenses.edit', $expense->id) }}"
+                                    class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 flex items-center justify-center text-slate-400"
+                                    title="Edit">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </a>
+                            @endcan
+                            @can('accounting.expenses.delete')
+                                <button type="button" onclick="deleteData({{ $expense->id }})"
+                                    class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 flex items-center justify-center text-slate-400"
+                                    title="Delete">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            @endcan
+                        </div>
+                    </article>
+                @empty
+                    <p class="col-span-2 px-2 py-8 text-center text-[12px] text-slate-400 dark:text-slate-200">No expenses found.</p>
+                @endforelse
+            </div>
+            <div class="hidden md:block overflow-x-auto">
+            <table class="w-full xl:min-w-[820px] text-[13px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Date</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold">Account</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-28">Amount</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold">Note</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Published</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Action</th>
+                        <th class="px-1.5 md:px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold md:w-32">Date</th>
+                        <th class="px-1.5 md:px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold">Account</th>
+                        <th class="hidden md:table-cell px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-28">Amount</th>
+                        <th class="hidden xl:table-cell px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold">Note</th>
+                        <th class="hidden xl:table-cell px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold w-32">Published</th>
+                        <th class="acc-sticky-action px-1 md:px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-200 font-semibold md:w-32">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($expenses as $expense)
                         <tr class="border-b border-slate-100 dark:border-slate-700/70">
-                            <td class="px-4 py-2.5 text-slate-500 dark:text-slate-200">{{ $expense->expense_date?->format('Y-m-d') }}</td>
-                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100">{{ $paths[$expense->account_id] ?? '-' }}</td>
-                            <td class="px-4 py-2.5 text-right text-slate-800 dark:text-slate-100">£{{ number_format((float) $expense->amount, 2) }}</td>
-                            <td class="px-4 py-2.5 text-slate-500 dark:text-slate-200 whitespace-nowrap">{{ $expense->note ? Str::limit($expense->note, 40, '...') : '-' }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-1.5 md:px-4 py-2.5 text-slate-500 dark:text-slate-200 whitespace-nowrap">{{ $expense->expense_date?->format('Y-m-d') }}</td>
+                            <td class="px-1.5 md:px-4 py-2.5 text-slate-800 dark:text-slate-100 break-words">
+                                <div>{{ $paths[$expense->account_id] ?? '-' }}</div>
+                                <div class="xl:hidden mt-0.5 flex flex-wrap items-center gap-1.5">
+                                    <span class="md:hidden font-semibold tabular-nums">£{{ number_format((float) $expense->amount, 2) }}</span>
+                                    @if ($expense->is_published)
+                                        <span class="badge-custom badge-green">Published</span>
+                                    @else
+                                        <span class="badge-custom badge-red">Unpublished</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="hidden md:table-cell px-4 py-2.5 text-right text-slate-800 dark:text-slate-100">£{{ number_format((float) $expense->amount, 2) }}</td>
+                            <td class="hidden xl:table-cell px-4 py-2.5 text-slate-500 dark:text-slate-200 whitespace-nowrap">{{ $expense->note ? Str::limit($expense->note, 40, '...') : '-' }}</td>
+                            <td class="hidden xl:table-cell px-4 py-2.5">
                                 @if ($expense->is_published)
                                     <span class="badge-custom badge-green">Published</span>
                                 @else
                                     <span class="badge-custom badge-red">Unpublished</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td class="acc-sticky-action px-1 md:px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
                                     @can('accounting.expenses.show')
                                         <a href="{{ route('admin.accounting.expenses.show', $expense->id) }}"
@@ -195,6 +259,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
 
         <div class="mt-4">

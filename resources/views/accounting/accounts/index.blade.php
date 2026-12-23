@@ -4,8 +4,8 @@
 
 @section('content')
     <div id="chart-account-page-content"></div>
-    <div class="p-5 lg:p-6">
-        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+    <div class="acc-page p-4 sm:p-5 lg:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5 gap-3">
             <div>
                 <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Accounts</h1>
             </div>
@@ -31,7 +31,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.accounting.accounts.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+        <form method="GET" action="{{ route('admin.accounting.accounts.index') }}" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 mb-5">
             <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
                 class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
             <div class="w-full sm:w-40 shrink-0">
@@ -48,10 +48,12 @@
                     <option value="0" @selected($status === '0')>Inactive</option>
                 </select>
             </div>
-            <button type="submit"
-                class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
-            <a href="{{ route('admin.accounting.accounts.index') }}"
-                class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                    class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
+                <a href="{{ route('admin.accounting.accounts.index') }}"
+                    class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+            </div>
         </form>
 
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
@@ -65,14 +67,15 @@
                     return ancestorIds.every(id => this.open[id]);
                 }
             }">
-            <table class="w-full text-[13px]">
+            <div class="overflow-x-auto">
+            <table class="w-full sm:min-w-[640px] text-[13px]">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Level</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Posting</th>
-                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Status</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-32">Action</th>
+                        <th class="hidden sm:table-cell px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-24">Level</th>
+                        <th class="hidden sm:table-cell px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Posting</th>
+                        <th class="hidden sm:table-cell px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-28">Status</th>
+                        <th class="acc-sticky-action px-2 sm:px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-32">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -83,7 +86,7 @@
                             data-child-count="{{ $account->child_count ?? 0 }}"
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
-                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
+                            <td class="acc-tree-cell px-4 py-2.5 text-slate-800 dark:text-slate-100" style="--acc-depth: {{ (int) $account->depth }}">
                                 @if ($account->has_children)
                                     <button type="button" data-account-toggle @click="toggle({{ $account->id }})"
                                         class="flex items-center gap-2 text-left max-w-full rounded-md -mx-1 px-1 py-0.5 hover:bg-slate-100/80 dark:hover:bg-slate-700/25 transition-colors cursor-pointer"
@@ -113,22 +116,22 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 text-slate-500">{{ $account->level }}</td>
-                            <td class="px-4 py-2.5">
+                            <td class="hidden sm:table-cell px-4 py-2.5 text-slate-500">{{ $account->level }}</td>
+                            <td class="hidden sm:table-cell px-4 py-2.5">
                                 @if ($account->is_posting)
                                     <span class="badge-custom badge-green">Yes</span>
                                 @else
                                     <span class="badge-custom badge-blue">No</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td class="hidden sm:table-cell px-4 py-2.5">
                                 @if ($account->is_active)
                                     <span class="badge-custom badge-green">Active</span>
                                 @else
                                     <span class="badge-custom badge-red">Inactive</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td class="acc-sticky-action px-2 sm:px-4 py-2.5">
                                 <div class="flex justify-end gap-1">
                                     @can('accounting.accounts.show')
                                         <a href="{{ route('admin.accounting.accounts.show', $account->id) }}"
@@ -175,6 +178,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 @endsection
