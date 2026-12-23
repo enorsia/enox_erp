@@ -64,12 +64,11 @@ class AccExpenseExport
         $options = new Options;
         $options->setColumnWidth(58, 1);
         $options->setColumnWidth(16, 2);
-        $options->setColumnWidth(15, 3);
-        $options->setColumnWidth(46, 4);
-        $options->setColumnWidth(14, 5);
-        $options->mergeCells(0, 1, 4, 1);
-        $options->mergeCells(0, 2, 4, 2);
-        $options->mergeCells(0, 3, 4, 3);
+        $options->setColumnWidth(46, 3);
+        $options->setColumnWidth(14, 4);
+        $options->mergeCells(0, 1, 3, 1);
+        $options->mergeCells(0, 2, 3, 2);
+        $options->mergeCells(0, 3, 3, 3);
         $options->setPageMargin(new PageMargin(0.5, 0.5, 0.5, 0.5));
         $options->setPageSetup(new PageSetup(PageOrientation::LANDSCAPE, null, 0, 1));
         $options->setHeaderFooter(new HeaderFooter(oddFooter: '&amp;LExpenses&amp;RPage &amp;P of &amp;N'));
@@ -88,14 +87,13 @@ class AccExpenseExport
         $writer->addRow(Row::fromValues([]));
         $writer->addRow(Row::fromValues([]));
         $writer->addRow(Row::fromValuesWithStyles(
-            ['Line Item', 'Amount', 'Date', 'Note', 'Published'],
+            ['Line Item', 'Amount', 'Note', 'Published'],
             null,
             [
                 0 => $this->headingStyle(0),
                 1 => $this->headingStyle(1),
                 2 => $this->headingStyle(2),
                 3 => $this->headingStyle(3),
-                4 => $this->headingStyle(4),
             ]
         )->setHeight(20));
 
@@ -104,14 +102,14 @@ class AccExpenseExport
             $isLast = $index === $lastIndex;
             $kind = $row['kind'];
             $level = $row['level'];
-            $note = (string) ($row['values'][3] ?? '');
+            $note = (string) ($row['values'][2] ?? '');
             $rowHeight = in_array($kind, ['year', 'group'], true) && $level === 1 ? 24 : 21;
             if (mb_strlen($note) > 42) {
                 $rowHeight = 34;
             }
 
             $columnStyles = [];
-            for ($column = 0; $column < 5; $column++) {
+            for ($column = 0; $column < 4; $column++) {
                 $columnStyles[$column] = $this->dataStyle($kind, $level, $index, $column, $isLast);
             }
 
@@ -134,21 +132,21 @@ class AccExpenseExport
 
         foreach ($sorted->groupBy(fn ($expense) => $expense->expense_date?->format('Y') ?? '') as $year => $yearExpenses) {
             $this->rows[] = [
-                'values' => [(string) $year, (float) $yearExpenses->sum('amount'), null, null, null],
+                'values' => [(string) $year, (float) $yearExpenses->sum('amount'), null, null],
                 'level' => 1,
                 'kind' => 'year',
             ];
 
             foreach ($yearExpenses->groupBy(fn ($expense) => (int) $expense->expense_date?->format('n')) as $month => $monthExpenses) {
                 $this->rows[] = [
-                    'values' => [$months[(int) $month] ?? (string) $month, (float) $monthExpenses->sum('amount'), null, null, null],
+                    'values' => [$months[(int) $month] ?? (string) $month, (float) $monthExpenses->sum('amount'), null, null],
                     'level' => 2,
                     'kind' => 'month',
                 ];
 
                 foreach ($monthExpenses->groupBy(fn ($expense) => $expense->expense_date?->format('Y-m-d') ?? '') as $day => $dayExpenses) {
                     $this->rows[] = [
-                        'values' => [(string) $day, (float) $dayExpenses->sum('amount'), (string) $day, null, null],
+                        'values' => [(string) $day, (float) $dayExpenses->sum('amount'), null, null],
                         'level' => 3,
                         'kind' => 'day',
                     ];
@@ -159,7 +157,7 @@ class AccExpenseExport
         }
 
         $this->rows[] = [
-            'values' => ['Total', (float) $this->expenses->sum('amount'), null, null, null],
+            'values' => ['Total', (float) $this->expenses->sum('amount'), null, null],
             'level' => 1,
             'kind' => 'total',
         ];
@@ -216,7 +214,6 @@ class AccExpenseExport
                 'values' => [
                     $account->name,
                     $amount > 0 ? $amount : null,
-                    $single?->expense_date?->format('Y-m-d'),
                     $single ? ($single->note ?: null) : ($count > 1 ? $count . ' expenses' : null),
                     $single ? ($single->is_published ? 'Published' : 'Unpublished') : null,
                 ],
@@ -230,7 +227,6 @@ class AccExpenseExport
                         'values' => [
                             null,
                             (float) $expense->amount,
-                            $expense->expense_date?->format('Y-m-d'),
                             $expense->note ?: null,
                             $expense->is_published ? 'Published' : 'Unpublished',
                         ],
@@ -297,7 +293,7 @@ class AccExpenseExport
             ->setBackgroundColor(Color::toARGB(self::GREEN))
             ->setCellAlignment(CellAlignment::CENTER)
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
-            ->setBorder($this->border($column, $column === 4, true, false));
+            ->setBorder($this->border($column, $column === 3, true, false));
     }
 
     private function dataStyle(string $kind, int $level, int $index, int $column, bool $isLast): Style
@@ -314,7 +310,7 @@ class AccExpenseExport
             ->setFontColor($fontColor)
             ->setBackgroundColor(Color::toARGB($fill))
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
-            ->setBorder($this->border($column, $column === 4, false, $isLast));
+            ->setBorder($this->border($column, $column === 3, false, $isLast));
 
         if ($bold) {
             $style->setFontBold();
@@ -328,7 +324,7 @@ class AccExpenseExport
         } elseif ($column === 1) {
             $style->setCellAlignment(CellAlignment::RIGHT);
             $style->setFormat(self::MONEY_FORMAT);
-        } elseif ($column === 3) {
+        } elseif ($column === 2) {
             $style->setShouldWrapText(true);
         } else {
             $style->setCellAlignment(CellAlignment::CENTER);
