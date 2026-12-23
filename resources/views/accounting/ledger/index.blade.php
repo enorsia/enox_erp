@@ -15,23 +15,25 @@
             @endphp
             <div class="flex items-center gap-1.5 flex-wrap justify-end">
                 @if ($activeSummaryExport?->isDownloadReady())
-                    <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
-                        class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Download Summary
-                    </a>
-                    <form method="POST" action="{{ route('admin.exports.dismiss', $activeSummaryExport) }}" class="inline-flex">
-                        @csrf
-                        <button type="submit"
-                            class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500"
-                            title="Delete file">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                    <div class="inline-flex h-9 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 overflow-hidden">
+                        <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
+                            class="inline-flex items-center gap-2 px-3.5 text-[13px] border-r border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors font-medium">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
-                        </button>
-                    </form>
+                            Download Summary
+                        </a>
+                        <form method="POST" action="{{ route('admin.exports.dismiss', $activeSummaryExport) }}" class="inline-flex">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex items-center justify-center h-full w-9 text-slate-400 hover:text-red-500 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                                title="Delete file">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
                 @elseif ($activeSummaryExport?->isActive())
                     <button type="button" disabled
                         class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium opacity-60 cursor-not-allowed">
@@ -43,23 +45,25 @@
                     </button>
                 @endif
                 @if ($activeDetailsExport?->isDownloadReady())
-                    <a href="{{ $activeDetailsExport->signedDownloadUrl() }}"
-                        class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Download Details
-                    </a>
-                    <form method="POST" action="{{ route('admin.exports.dismiss', $activeDetailsExport) }}" class="inline-flex">
-                        @csrf
-                        <button type="submit"
-                            class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500"
-                            title="Delete file">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                    <div class="inline-flex h-9 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 overflow-hidden">
+                        <a href="{{ $activeDetailsExport->signedDownloadUrl() }}"
+                            class="inline-flex items-center gap-2 px-3.5 text-[13px] border-r border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors font-medium">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
-                        </button>
-                    </form>
+                            Download Details
+                        </a>
+                        <form method="POST" action="{{ route('admin.exports.dismiss', $activeDetailsExport) }}" class="inline-flex">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex items-center justify-center h-full w-9 text-slate-400 hover:text-red-500 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                                title="Delete file">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
                 @elseif ($activeDetailsExport?->isActive())
                     <button type="button" disabled
                         class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium opacity-60 cursor-not-allowed">
