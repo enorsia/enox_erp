@@ -7,7 +7,6 @@ use App\Models\AccAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +25,7 @@ class ChartAccountController extends Controller
         $posting = in_array((string) $request->input('is_posting'), ['0', '1'], true) ? (string) $request->input('is_posting') : '';
         $status = in_array((string) $request->input('is_active'), ['0', '1'], true) ? (string) $request->input('is_active') : '';
         $filtering = $search !== '' || $posting !== '' || $status !== '';
-        $accounts = $this->paginateAccounts($this->filteredAccounts($request), $request, $filtering);
+        $accounts = $this->filteredAccounts($request);
         $maxNested = AccAccount::maxNested();
 
         return view('accounting.accounts.index', compact('accounts', 'search', 'posting', 'status', 'filtering', 'maxNested'));
@@ -226,58 +225,6 @@ class ChartAccountController extends Controller
 
             return redirect()->back();
         }
-    }
-
-    private function paginateAccounts($accounts, Request $request, bool $filtering): LengthAwarePaginator
-    {
-        $perPage = 20;
-        $page = max(1, (int) $request->input('page', 1));
-        $options = [
-            'path' => $request->url(),
-            'query' => $request->query(),
-        ];
-
-        if ($filtering) {
-            return new LengthAwarePaginator(
-                $accounts->forPage($page, $perPage)->values(),
-                $accounts->count(),
-                $perPage,
-                $page,
-                $options
-            );
-        }
-
-        $roots = $accounts->filter(fn (AccAccount $item) => $item->parent_id === null)->values();
-        $pageRootIds = $roots->forPage($page, $perPage)->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $items = $accounts->filter(function (AccAccount $item) use ($pageRootIds) {
-            if (in_array((int) $item->id, $pageRootIds, true)) {
-                return true;
-            }
-            foreach ($item->ancestor_ids ?? [] as $ancestorId) {
-                if (in_array((int) $ancestorId, $pageRootIds, true)) {
-                    return true;
-                }
-            }
-
-            return false;
-        })->values();
-
-        return new class($items, $roots->count(), $perPage, $page, $options) extends LengthAwarePaginator
-        {
-            public function firstItem()
-            {
-                return $this->total() > 0 ? (($this->currentPage() - 1) * $this->perPage()) + 1 : null;
-            }
-
-            public function lastItem()
-            {
-                if ($this->total() === 0) {
-                    return null;
-                }
-
-                return min($this->total(), $this->currentPage() * $this->perPage());
-            }
-        };
     }
 
     private function filteredAccounts(Request $request, bool $withAncestors = false)

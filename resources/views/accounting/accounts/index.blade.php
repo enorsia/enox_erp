@@ -156,9 +156,5 @@
                 </tbody>
             </table>
         </div>
-
-        <div class="mt-4">
-            @include('layouts.pagination', ['paginator' => $accounts])
-        </div>
     </div>
 @endsection

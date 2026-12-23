@@ -108,12 +108,12 @@
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
                         <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
-                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-36">Amount</th>
+                        <th class="px-6 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold w-44">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($accounts as $account)
-                        <tr class="border-b border-slate-100 dark:border-slate-700/70"
+                        <tr class="border-b border-slate-100 dark:border-slate-700/70 even:bg-slate-50/35 dark:even:bg-slate-700/12"
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
                             <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
@@ -138,7 +138,7 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-4 py-2.5 text-right text-slate-800 dark:text-slate-100">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
+                            <td class="px-6 py-3.5 text-right text-[15px] font-medium tabular-nums leading-relaxed text-slate-900 dark:text-slate-100">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -146,6 +146,14 @@
                         </tr>
                     @endforelse
                 </tbody>
+                @if ($accounts->isNotEmpty())
+                    <tfoot>
+                        <tr class="border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+                            <td class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Total</td>
+                            <td class="px-6 py-3.5 text-right text-[15px] font-semibold tabular-nums leading-relaxed text-slate-900 dark:text-slate-100">£{{ number_format((float) $grandTotal, 2) }}</td>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     </div>

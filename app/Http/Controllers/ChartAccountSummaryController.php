@@ -51,6 +51,10 @@ class ChartAccountSummaryController extends Controller
             $accounts = $accounts->filter(fn (AccAccount $item) => str_contains(mb_strtolower($item->name), $needle))->values();
         }
 
+        $grandTotal = $filtering
+            ? $accounts->sum(fn (AccAccount $item) => (float) ($own[$item->id] ?? 0))
+            : (float) $own->sum();
+
         $filters = [
             'q' => $search,
             'account_id' => $accountId,
@@ -63,6 +67,6 @@ class ChartAccountSummaryController extends Controller
             $activeSummaryExport = null;
         }
 
-        return view('accounting.account-summaries.index', compact('accounts', 'filterAccounts', 'totals', 'search', 'accountId', 'dateFrom', 'dateTo', 'filtering', 'activeSummaryExport'));
+        return view('accounting.account-summaries.index', compact('accounts', 'filterAccounts', 'totals', 'grandTotal', 'search', 'accountId', 'dateFrom', 'dateTo', 'filtering', 'activeSummaryExport'));
     }
 }
