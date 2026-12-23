@@ -50,6 +50,14 @@ class AccAccount extends BaseModel
         return $this->hasMany(AccExpense::class, 'account_id');
     }
 
+    public function hasPostedExpenses(): bool
+    {
+        return static::query()
+            ->whereIn('id', [$this->id, ...$this->descendantIds()])
+            ->whereHas('expenses')
+            ->exists();
+    }
+
     public static function treeList(?string $search = null): Collection
     {
         $grouped = static::query()->orderBy('id')->get()->groupBy(fn (self $item) => $item->parent_id ?? 0);

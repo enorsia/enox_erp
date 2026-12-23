@@ -98,8 +98,9 @@ class ChartAccountController extends Controller
 
         $parents = AccAccount::parentOptions($account);
         $maxNested = AccAccount::maxNested();
+        $hasPosting = $account->hasPostedExpenses();
 
-        return view('accounting.accounts.edit', compact('account', 'parents', 'maxNested'));
+        return view('accounting.accounts.edit', compact('account', 'parents', 'maxNested', 'hasPosting'));
     }
 
     public function update(Request $request, AccAccount $account): RedirectResponse
@@ -306,6 +307,10 @@ class ChartAccountController extends Controller
 
         if (! $isPosting && $account && $account->expenses()->exists()) {
             throw ValidationException::withMessages(['is_posting' => 'Account with expenses must stay posting.']);
+        }
+
+        if (! $isActive && $account && $account->hasPostedExpenses()) {
+            throw ValidationException::withMessages(['is_active' => 'Account with expenses must stay active.']);
         }
 
         return [

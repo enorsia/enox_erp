@@ -41,8 +41,10 @@ class ChartAccountSummaryController extends Controller
             }
         }
 
+        $tree = $accounts;
+
         if ($accountId) {
-            $ids = [$accountId, ...AccAccount::descendantIdsFrom($accounts, $accountId)];
+            $ids = [$accountId, ...AccAccount::descendantIdsFrom($tree, $accountId)];
             $accounts = $accounts->filter(fn (AccAccount $item) => in_array((int) $item->id, $ids, true))->values();
         }
 
@@ -51,9 +53,21 @@ class ChartAccountSummaryController extends Controller
             $accounts = $accounts->filter(fn (AccAccount $item) => str_contains(mb_strtolower($item->name), $needle))->values();
         }
 
-        $grandTotal = $filtering
-            ? $accounts->sum(fn (AccAccount $item) => (float) ($own[$item->id] ?? 0))
-            : (float) $own->sum();
+        if ($filtering) {
+            $covered = [];
+            foreach ($accounts as $item) {
+                $covered[(int) $item->id] = true;
+                foreach (AccAccount::descendantIdsFrom($tree, (int) $item->id) as $descendantId) {
+                    $covered[(int) $descendantId] = true;
+                }
+            }
+            $grandTotal = 0.0;
+            foreach (array_keys($covered) as $id) {
+                $grandTotal += (float) ($own[$id] ?? 0);
+            }
+        } else {
+            $grandTotal = (float) $own->sum();
+        }
 
         $filters = [
             'q' => $search,

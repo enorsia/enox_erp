@@ -97,7 +97,13 @@
             x-data="{
                 open: {},
                 searching: {{ $filtering ? 'true' : 'false' }},
-                toggle(id) { this.open[id] = !this.open[id] },
+                toggle(id, descendantIds = []) {
+                    const closing = !!this.open[id];
+                    this.open[id] = !this.open[id];
+                    if (closing) {
+                        descendantIds.forEach((childId) => { delete this.open[childId]; });
+                    }
+                },
                 isOpen(id) { return !!this.open[id] },
                 isVisible(ancestorIds) {
                     if (this.searching) return true;
@@ -113,13 +119,19 @@
                 </thead>
                 <tbody>
                     @forelse ($accounts as $account)
-                        <tr class="border-b border-slate-100 dark:border-slate-700/70 even:bg-slate-50/35 dark:even:bg-slate-700/12"
+                        @php
+                            $collapseIds = $account->has_children
+                                ? \App\Models\AccAccount::descendantIdsFrom($accounts, (int) $account->id)
+                                : [];
+                        @endphp
+                        <tr class="border-b border-slate-100 dark:border-slate-700/70 even:bg-slate-50/35 dark:even:bg-slate-700/12 {{ $account->has_children ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/25' : '' }}"
                             x-show="isVisible(@js($account->ancestor_ids ?? []))"
+                            @if ($account->has_children) @click="toggle({{ $account->id }}, @js($collapseIds))" @endif
                             @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
                             <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
                                 <div class="flex items-center gap-2">
                                     @if ($account->has_children)
-                                        <button type="button" @click="toggle({{ $account->id }})"
+                                        <button type="button" @click.stop="toggle({{ $account->id }}, @js($collapseIds))"
                                             class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-700"
                                             title="Toggle">
                                             <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': isOpen({{ $account->id }}) }"

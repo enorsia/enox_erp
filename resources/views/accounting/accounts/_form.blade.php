@@ -38,11 +38,16 @@
         </div>
 
         <div>
-            <label class="flex items-center gap-2 cursor-pointer">
+            <label class="flex items-center gap-2 {{ ($hasPosting ?? false) ? 'cursor-not-allowed' : 'cursor-pointer' }}">
                 <input type="checkbox" name="is_active" value="1" class="w-4 h-4 rounded text-accent-400"
-                    @checked(old('is_active', $account->is_active ?? true)) />
+                    @checked(($hasPosting ?? false) ? true : old('is_active', $account->is_active ?? true))
+                    @disabled($hasPosting ?? false) />
                 <span class="text-sm text-slate-600 dark:text-slate-300 font-medium">Active</span>
             </label>
+            @if ($hasPosting ?? false)
+                <input type="hidden" name="is_active" value="1" />
+                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Account with expenses must stay active.</p>
+            @endif
             @error('is_active') <p class="f-error">{{ $message }}</p> @enderror
         </div>
     </div>
