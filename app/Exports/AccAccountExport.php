@@ -16,6 +16,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
 class AccAccountExport implements FromCollection, WithHeadings, WithEvents, WithCustomStartCell, WithColumnWidths
 {
+    private const FRAME = 'FF064E3B';
+
+    private const GRAY = 'FFB0B0B0';
+
     private array $rows = [];
 
     public function __construct(private Collection $accounts)
@@ -140,11 +144,6 @@ class AccAccountExport implements FromCollection, WithHeadings, WithEvents, With
                 ]);
             }
 
-            $sheet->getStyle("A{$excelRow}:D{$excelRow}")->applyFromArray([
-                'borders' => [
-                    'bottom' => ['borderStyle' => Border::BORDER_HAIR, 'color' => ['argb' => 'FFE2E8F0']],
-                ],
-            ]);
             $sheet->getStyle("A{$excelRow}")->getAlignment()
                 ->setHorizontal(Alignment::HORIZONTAL_LEFT)
                 ->setVertical(Alignment::VERTICAL_CENTER)
@@ -152,17 +151,58 @@ class AccAccountExport implements FromCollection, WithHeadings, WithEvents, With
         }
 
         $last = max(6, 6 + count($this->rows));
+        $this->applyTableBorders($sheet, $last);
         $sheet->getStyle("A6:D{$last}")->applyFromArray([
             'borders' => [
-                'outline' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF009966']],
+                'outline' => [
+                    'borderStyle' => Border::BORDER_THICK,
+                    'color' => ['argb' => self::FRAME],
+                ],
             ],
         ]);
         $sheet->freezePane('A7');
-        $sheet->setShowGridlines(false);
+        $sheet->setShowGridlines(true);
         $sheet->getPageSetup()
             ->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)
             ->setFitToPage(true)
             ->setFitToWidth(1)
             ->setFitToHeight(0);
+    }
+
+    private function applyTableBorders($sheet, int $lastRow): void
+    {
+        $columns = ['A', 'B', 'C', 'D'];
+        $lastColumn = count($columns) - 1;
+
+        for ($row = 6; $row <= $lastRow; $row++) {
+            $isHeading = $row === 6;
+            $isLastRow = $row === $lastRow;
+
+            foreach ($columns as $columnIndex => $column) {
+                $isFirstColumn = $columnIndex === 0;
+                $isLastColumn = $columnIndex === $lastColumn;
+
+                $sheet->getStyle("{$column}{$row}")->applyFromArray([
+                    'borders' => [
+                        'left' => [
+                            'borderStyle' => $isFirstColumn ? Border::BORDER_MEDIUM : Border::BORDER_THIN,
+                            'color' => ['argb' => $isFirstColumn ? self::FRAME : self::GRAY],
+                        ],
+                        'right' => [
+                            'borderStyle' => $isLastColumn ? Border::BORDER_MEDIUM : Border::BORDER_THIN,
+                            'color' => ['argb' => $isLastColumn ? self::FRAME : self::GRAY],
+                        ],
+                        'top' => [
+                            'borderStyle' => $isHeading ? Border::BORDER_MEDIUM : Border::BORDER_THIN,
+                            'color' => ['argb' => $isHeading ? self::FRAME : self::GRAY],
+                        ],
+                        'bottom' => [
+                            'borderStyle' => $isLastRow ? Border::BORDER_MEDIUM : Border::BORDER_THIN,
+                            'color' => ['argb' => $isLastRow ? self::FRAME : self::GRAY],
+                        ],
+                    ],
+                ]);
+            }
+        }
     }
 }
