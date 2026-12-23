@@ -67,8 +67,28 @@ class AccExpense extends BaseModel
     public static function summaryRows(array $filters, Collection $accounts): Collection
     {
         $filters['published'] = '1';
+        $search = trim((string) ($filters['q'] ?? ''));
+        $filters['q'] = '';
 
-        return self::filtered($filters, $accounts)
+        $query = self::filtered($filters, $accounts);
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $ids = [];
+            foreach ($accounts as $account) {
+                if (! str_contains(mb_strtolower($account->name), $needle)) {
+                    continue;
+                }
+                $ids[] = (int) $account->id;
+                foreach (AccAccount::descendantIdsFrom($accounts, (int) $account->id) as $descendantId) {
+                    $ids[] = (int) $descendantId;
+                }
+            }
+            $ids = array_values(array_unique($ids));
+            $query->whereIn('account_id', $ids !== [] ? $ids : [0]);
+        }
+
+        return $query
             ->reorder()
             ->toBase()
             ->select('account_id')

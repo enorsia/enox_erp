@@ -131,16 +131,6 @@ class AccExpenseSummaryExport
             ->values()
             ->all();
 
-        if ($keys !== []) {
-            return $keys;
-        }
-
-        $year = now()->format('Y');
-        $keys = [];
-        for ($month = 1; $month <= 12; $month++) {
-            $keys[] = sprintf('%s-%02d', $year, $month);
-        }
-
         return $keys;
     }
 
@@ -151,6 +141,17 @@ class AccExpenseSummaryExport
 
     private function appendSummary(Collection $expenses): void
     {
+        $totals = $this->lineTotals($expenses);
+        $usedMonths = [];
+        foreach ($totals as $monthAmounts) {
+            foreach ($monthAmounts as $monthKey => $amount) {
+                if (abs((float) $amount) > 0) {
+                    $usedMonths[$monthKey] = true;
+                }
+            }
+        }
+        $this->months = array_values(array_filter($this->months, fn ($monthKey) => isset($usedMonths[$monthKey])));
+
         $monthNames = config('constants.months', []);
         $heading = ['Line Item', 'Average', 'Total'];
         foreach ($this->months as $monthKey) {
@@ -163,7 +164,6 @@ class AccExpenseSummaryExport
             'values' => $heading,
         ];
 
-        $totals = $this->lineTotals($expenses);
         $officeKeys = [
             'courier' => 'Courier Charges',
             'communication' => 'Communication Expenses',
@@ -189,54 +189,90 @@ class AccExpenseSummaryExport
             'promotion' => 'Promotion',
         ];
 
-        $this->rows[] = [
-            'kind' => 'section',
-            'values' => array_pad(['Office Expenses'], count($heading), null),
-        ];
         $officeMonthTotals = array_fill_keys($this->months, 0.0);
+        $officeLines = [];
         foreach ($officeKeys as $key => $label) {
-            $this->rows[] = [
-                'kind' => 'line',
-                'values' => $this->amountRow($label, $totals[$key] ?? []),
-            ];
+            if (! $this->hasAmount($totals[$key] ?? [])) {
+                continue;
+            }
+            $officeLines[] = ['label' => $label, 'amounts' => $totals[$key]];
             foreach ($this->months as $monthKey) {
                 $officeMonthTotals[$monthKey] += (float) ($totals[$key][$monthKey] ?? 0);
             }
         }
-        $this->rows[] = [
-            'kind' => 'total',
-            'values' => $this->amountRow('Total Office Expenses', $officeMonthTotals),
-        ];
-        $this->rows[] = ['kind' => 'blank', 'values' => []];
-        $this->rows[] = ['kind' => 'blank', 'values' => []];
 
-        $this->rows[] = [
-            'kind' => 'section',
-            'values' => array_pad(['Marketing Expenses'], count($heading), null),
-        ];
         $marketingMonthTotals = array_fill_keys($this->months, 0.0);
+        $marketingLines = [];
         foreach ($marketingKeys as $key => $label) {
-            $this->rows[] = [
-                'kind' => 'line',
-                'values' => $this->amountRow($label, $totals[$key] ?? []),
-            ];
+            if (! $this->hasAmount($totals[$key] ?? [])) {
+                continue;
+            }
+            $marketingLines[] = ['label' => $label, 'amounts' => $totals[$key]];
             foreach ($this->months as $monthKey) {
                 $marketingMonthTotals[$monthKey] += (float) ($totals[$key][$monthKey] ?? 0);
             }
         }
-        $this->rows[] = [
-            'kind' => 'total',
-            'values' => $this->amountRow('Total Marketing Expenses', $marketingMonthTotals),
-        ];
 
-        $grand = [];
-        foreach ($this->months as $monthKey) {
-            $grand[$monthKey] = $officeMonthTotals[$monthKey] + $marketingMonthTotals[$monthKey];
+        if ($officeLines !== []) {
+            $this->rows[] = [
+                'kind' => 'section',
+                'values' => array_pad(['Office Expenses'], count($heading), null),
+            ];
+            foreach ($officeLines as $line) {
+                $this->rows[] = [
+                    'kind' => 'line',
+                    'values' => $this->amountRow($line['label'], $line['amounts']),
+                ];
+            }
+            $this->rows[] = [
+                'kind' => 'total',
+                'values' => $this->amountRow('Total Office Expenses', $officeMonthTotals),
+            ];
         }
-        $this->rows[] = [
-            'kind' => 'total',
-            'values' => $this->amountRow('Total Cost', $grand),
-        ];
+
+        if ($officeLines !== [] && $marketingLines !== []) {
+            $this->rows[] = ['kind' => 'blank', 'values' => []];
+            $this->rows[] = ['kind' => 'blank', 'values' => []];
+        }
+
+        if ($marketingLines !== []) {
+            $this->rows[] = [
+                'kind' => 'section',
+                'values' => array_pad(['Marketing Expenses'], count($heading), null),
+            ];
+            foreach ($marketingLines as $line) {
+                $this->rows[] = [
+                    'kind' => 'line',
+                    'values' => $this->amountRow($line['label'], $line['amounts']),
+                ];
+            }
+            $this->rows[] = [
+                'kind' => 'total',
+                'values' => $this->amountRow('Total Marketing Expenses', $marketingMonthTotals),
+            ];
+        }
+
+        if ($officeLines !== [] && $marketingLines !== []) {
+            $grand = [];
+            foreach ($this->months as $monthKey) {
+                $grand[$monthKey] = $officeMonthTotals[$monthKey] + $marketingMonthTotals[$monthKey];
+            }
+            $this->rows[] = [
+                'kind' => 'total',
+                'values' => $this->amountRow('Total Cost', $grand),
+            ];
+        }
+    }
+
+    private function hasAmount(array $monthAmounts): bool
+    {
+        foreach ($monthAmounts as $amount) {
+            if (abs((float) $amount) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function lineTotals(Collection $expenses): array
