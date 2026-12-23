@@ -28,6 +28,7 @@ use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\ChartAccountController;
+use App\Http\Controllers\ChartAccountSummaryController;
 use App\Http\Controllers\ChartExpenseController;
 use Illuminate\Support\Facades\Auth;
 
@@ -172,5 +173,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::post('expenses-summary-export', [ChartExpenseController::class, 'exportSummary'])->name('expenses.summary-export');
         Route::resource('accounts', ChartAccountController::class)->except(['show']);
         Route::resource('expenses', ChartExpenseController::class)->except(['show']);
+        Route::get('account-summaries', [ChartAccountSummaryController::class, 'index'])->name('account-summaries.index');
     });
 });

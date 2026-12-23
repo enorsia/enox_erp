@@ -236,6 +236,17 @@ window.initTomSelectElements = function (root) {
             };
         }
 
+        if (element.dataset.treeSelect === 'true' || element.dataset.clearOnFocus === 'true') {
+            options.maxOptions = null;
+            const showAll = function () {
+                this.setTextboxValue('');
+                this.lastQuery = null;
+                this.refreshOptions(false);
+            };
+            options.onFocus = showAll;
+            options.onDropdownOpen = showAll;
+        }
+
         if (element.dataset.treeSelect === 'true') {
             options.searchField = ['text', 'path', 'name'];
             options.sortField = [{ field: '$order' }];

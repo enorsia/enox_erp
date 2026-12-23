@@ -328,6 +328,13 @@
                                         Expense
                                     </a>
                                 @endcan
+
+                                @can('accounting.account_summaries.index')
+                                    <a href="{{ route('admin.chart-of-account.account-summaries.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/chart-of-account/account-summaries*') ? 'is-active' : '' }}">
+                                        Chart Account Summary
+                                    </a>
+                                @endcan
                             </div>
                         </div>
                     </div>

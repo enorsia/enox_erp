@@ -150,6 +150,10 @@ return [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'delete'],
             ],
+            'account_summaries' => [
+                'guard' => 'web',
+                'actions' => ['index'],
+            ],
         ],
 
     ],

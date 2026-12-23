@@ -193,9 +193,19 @@
                 allowEmptyOption: true,
                 searchField: 'text',
                 sortField: [{ field: '$order' }],
-                maxOptions: 500,
+                maxOptions: null,
                 placeholder: 'Select posting account',
                 dropdownParent: 'body',
+                onFocus() {
+                    this.setTextboxValue('');
+                    this.lastQuery = null;
+                    this.refreshOptions(false);
+                },
+                onDropdownOpen() {
+                    this.setTextboxValue('');
+                    this.lastQuery = null;
+                    this.refreshOptions(false);
+                },
                 onChange(value) {
                     selectedByIdx[idx] = value || null;
                     refreshAllToms();

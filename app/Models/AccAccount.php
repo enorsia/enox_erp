@@ -79,16 +79,44 @@ class AccAccount extends BaseModel
         return $rows;
     }
 
+    public static function activeBranch(Collection $accounts): Collection
+    {
+        $active = [];
+        foreach ($accounts as $account) {
+            $active[(int) $account->id] = (bool) $account->is_active;
+        }
+
+        return $accounts->filter(function (self $account) use ($active) {
+            if (! ($active[(int) $account->id] ?? false)) {
+                return false;
+            }
+            foreach ($account->ancestor_ids ?? [] as $ancestorId) {
+                if (! ($active[(int) $ancestorId] ?? false)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+    }
+
     public static function parentOptions(?self $exclude = null): Collection
     {
         $max = static::maxNested();
         $blocked = $exclude ? [...$exclude->descendantIds(), $exclude->id] : [];
-        $grouped = static::query()->orderBy('id')->get(['id', 'name', 'level', 'parent_id', 'is_posting'])
+        $grouped = static::query()->orderBy('id')->get(['id', 'name', 'level', 'parent_id', 'is_posting', 'is_active'])
             ->groupBy(fn (self $item) => $item->parent_id ?? 0);
 
         $walk = function (int $parentId, array $names) use (&$walk, $grouped, $max, $blocked, $exclude): array {
             $rows = [];
             foreach ($grouped->get($parentId, collect()) as $item) {
+                if (! $item->is_active) {
+                    if ($exclude && (int) $exclude->parent_id === (int) $item->id) {
+                        $item->path = implode(' › ', [...$names, $item->name]);
+                        $rows[] = $item;
+                    }
+                    continue;
+                }
                 $item->path = implode(' › ', [...$names, $item->name]);
                 $allowed = ! $item->is_posting && $item->level < $max && ! in_array($item->id, $blocked, true);
                 if ($allowed || ($exclude && (int) $exclude->parent_id === (int) $item->id)) {

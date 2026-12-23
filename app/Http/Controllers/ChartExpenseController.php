@@ -27,15 +27,15 @@ class ChartExpenseController extends Controller
         $dateTo = $request->date('date_to')?->toDateString() ?? '';
         $published = in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '';
         $accounts = AccAccount::treeList();
+        $accountOptions = AccAccount::activeBranch($accounts);
         $paths = $accounts->pluck('path', 'id');
         $filters = $this->exportFilters($request);
         $expenses = AccExpense::filtered($filters, $accounts)
             ->paginate(20, ['id', 'account_id', 'expense_date', 'amount', 'note', 'is_published'])
             ->withQueryString();
         $activeExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSES, $filters);
-        $activeSummaryExport = $this->activeExportForFilters((int) $request->user()->id, UserExport::TYPE_CHART_EXPENSE_SUMMARY, $filters);
 
-        return view('accounting.expenses.index', compact('expenses', 'search', 'accountId', 'dateFrom', 'dateTo', 'published', 'accounts', 'paths', 'activeExport', 'activeSummaryExport'));
+        return view('accounting.expenses.index', compact('expenses', 'search', 'accountId', 'dateFrom', 'dateTo', 'published', 'accounts', 'accountOptions', 'paths', 'activeExport'));
     }
 
     public function export(Request $request): RedirectResponse
@@ -45,12 +45,23 @@ class ChartExpenseController extends Controller
 
     public function exportSummary(Request $request): RedirectResponse
     {
-        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx');
+        Gate::authorize('accounting.account_summaries.index');
+
+        $dateFrom = $request->filled('date_from') ? ($request->date('date_from')?->toDateString() ?? '') : now()->startOfYear()->toDateString();
+        $dateTo = $request->filled('date_to') ? ($request->date('date_to')?->toDateString() ?? '') : now()->endOfYear()->toDateString();
+        $request->merge([
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ]);
+
+        return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.chart-of-account.account-summaries.index');
     }
 
-    private function queueExport(Request $request, string $type, string $filename): RedirectResponse
+    private function queueExport(Request $request, string $type, string $filename, string $redirectRoute = 'admin.chart-of-account.expenses.index'): RedirectResponse
     {
-        Gate::authorize('accounting.expenses.index');
+        if ($type !== UserExport::TYPE_CHART_EXPENSE_SUMMARY) {
+            Gate::authorize('accounting.expenses.index');
+        }
 
         $filters = $this->exportFilters($request);
         $active = UserExport::getActiveForUser((int) $request->user()->id, $type);
@@ -76,7 +87,7 @@ class ChartExpenseController extends Controller
             ChartExpenseExportJob::dispatch($export->id);
         }
 
-        return redirect()->route('admin.chart-of-account.expenses.index', $request->except(['_token', 'page']));
+        return redirect()->route($redirectRoute, $request->except(['_token', 'page']));
     }
 
     private function activeExportForFilters(int $userId, string $type, array $filters): ?UserExport
@@ -104,7 +115,7 @@ class ChartExpenseController extends Controller
     {
         Gate::authorize('accounting.expenses.create');
 
-        $accounts = AccAccount::treeList()->filter(fn (AccAccount $item) => $item->is_posting)->values();
+        $accounts = AccAccount::activeBranch(AccAccount::treeList())->filter(fn (AccAccount $item) => $item->is_posting)->values();
 
         return view('accounting.expenses.create', compact('accounts'));
     }
@@ -167,7 +178,14 @@ class ChartExpenseController extends Controller
     {
         Gate::authorize('accounting.expenses.edit');
 
-        $accounts = AccAccount::treeList()->filter(fn (AccAccount $item) => $item->is_posting)->values();
+        $tree = AccAccount::treeList();
+        $accounts = AccAccount::activeBranch($tree)->filter(fn (AccAccount $item) => $item->is_posting)->values();
+        if (! $accounts->contains(fn (AccAccount $item) => (int) $item->id === (int) $expense->account_id)) {
+            $current = $tree->firstWhere('id', (int) $expense->account_id);
+            if ($current) {
+                $accounts->push($current);
+            }
+        }
 
         return view('accounting.expenses.edit', compact('expense', 'accounts'));
     }

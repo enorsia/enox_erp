@@ -1,0 +1,152 @@
+@extends('layouts.app')
+
+@section('title', 'Chart Account Summary')
+
+@section('content')
+    <div class="p-5 lg:p-6">
+        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-800 dark:text-slate-100">Chart Account Summary</h1>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+            <div class="flex items-center gap-1.5">
+                @if ($activeSummaryExport?->isDownloadReady())
+                    <a href="{{ $activeSummaryExport->signedDownloadUrl() }}"
+                        class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Download Summary
+                    </a>
+                    <form method="POST" action="{{ route('admin.exports.dismiss', $activeSummaryExport) }}" class="inline-flex">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500"
+                            title="Delete file">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                            </svg>
+                        </button>
+                    </form>
+                @elseif ($activeSummaryExport?->isActive())
+                    <button type="button" disabled
+                        class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium opacity-60 cursor-not-allowed">
+                        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        Expense Summary Excel Export
+                    </button>
+                @else
+                    <form method="POST" action="{{ route('admin.chart-of-account.expenses.summary-export', array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '')) }}" class="inline-flex"
+                        onsubmit="const b=this.querySelector('button'); b.disabled=true; b.querySelector('[data-icon]').classList.add('hidden'); b.querySelector('[data-spinner]').classList.remove('hidden');">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] border border-emerald-200 dark:border-emerald-700 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                            <svg data-icon class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <svg data-spinner class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                            Expense Summary Excel Export
+                        </button>
+                    </form>
+                @endif
+            </div>
+            @if ($activeSummaryExport?->isActive())
+                <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                    Reload after 1 min to check if download is ready.
+                    <a href="#" onclick="location.reload(); return false;"
+                        class="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Refresh page</a>
+                </p>
+            @endif
+            </div>
+        </div>
+
+        <form method="GET" action="{{ route('admin.chart-of-account.account-summaries.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
+            <input type="date" name="date_from" value="{{ $dateFrom }}"
+                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
+            <input type="date" name="date_to" value="{{ $dateTo }}"
+                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
+            <div class="w-full sm:w-64 shrink-0">
+                <select name="account_id" class="tom-select account-parent-tree w-full"
+                    data-placeholder="All accounts" data-max-options="500" data-tree-select="true" data-dropdown-parent="body">
+                    <option value="">All accounts</option>
+                    @foreach ($filterAccounts as $account)
+                        <option value="{{ $account->id }}"
+                            data-name="{{ $account->name }}"
+                            data-path="{{ $account->path ?? $account->name }}"
+                            data-level="{{ $account->level }}"
+                            @selected((string) $accountId === (string) $account->id)>
+                            {{ $account->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <input type="text" name="q" placeholder="Search accounts…" value="{{ $search }}"
+                class="w-full sm:flex-1 sm:min-w-[180px] pl-3 pr-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-accent-400 transition-colors" />
+            <button type="submit"
+                class="inline-flex items-center px-3 h-9 text-[13px] rounded-lg bg-accent-400 hover:bg-accent-600 text-white font-semibold transition-colors">Search</button>
+            <a href="{{ route('admin.chart-of-account.account-summaries.index') }}"
+                class="inline-flex items-center px-3 h-9 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">Reset</a>
+        </form>
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
+            x-data="{
+                open: {},
+                searching: {{ $filtering ? 'true' : 'false' }},
+                toggle(id) { this.open[id] = !this.open[id] },
+                isOpen(id) { return !!this.open[id] },
+                isVisible(ancestorIds) {
+                    if (this.searching) return true;
+                    return ancestorIds.every(id => this.open[id]);
+                }
+            }">
+            <table class="w-full text-[13px]">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+                        <th class="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Account</th>
+                        <th class="px-4 py-2.5 text-right text-[11px] uppercase tracking-wide text-slate-500 font-semibold w-36">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($accounts as $account)
+                        <tr class="border-b border-slate-100 dark:border-slate-700/70"
+                            x-show="isVisible(@js($account->ancestor_ids ?? []))"
+                            @if (!empty($account->ancestor_ids) && ! $filtering) style="display:none" @endif>
+                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-100" style="padding-left: {{ 16 + ($account->depth * 18) }}px">
+                                <div class="flex items-center gap-2">
+                                    @if ($account->has_children)
+                                        <button type="button" @click="toggle({{ $account->id }})"
+                                            class="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-700"
+                                            title="Toggle">
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-90': isOpen({{ $account->id }}) }"
+                                                fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </button>
+                                    @else
+                                        <span class="w-6 h-6 inline-block"></span>
+                                    @endif
+                                    <span>
+                                        {{ $filtering ? ($account->path ?? $account->name) : $account->name }}
+                                        @if (($account->child_count ?? 0) > 0)
+                                            ({{ $account->child_count }})
+                                        @endif
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-2.5 text-right text-slate-800 dark:text-slate-100">£{{ number_format((float) ($totals[$account->id] ?? 0), 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="2" class="px-4 py-8 text-center text-sm text-slate-400">No accounts found.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endsection

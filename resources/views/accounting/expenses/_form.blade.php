@@ -18,7 +18,7 @@
         <div>
             <label class="f-label expense-sheet-mobile-label">Posting Account <span class="f-required">*</span></label>
             <select name="account_id" class="tom-select @error('account_id') border-red-400 @enderror"
-                data-placeholder="Select posting account" data-max-options="500" data-dropdown-parent="body" required>
+                data-placeholder="Select posting account" data-clear-on-focus="true" data-dropdown-parent="body" required>
                 <option value="">Select posting account</option>
                 @foreach ($accounts as $account)
                     <option value="{{ $account->id }}"
