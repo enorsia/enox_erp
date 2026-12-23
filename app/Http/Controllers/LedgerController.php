@@ -19,8 +19,11 @@ class LedgerController extends Controller
 
         $search = $request->string('q')->trim()->toString();
         $accountId = $request->integer('account_id') ?: null;
-        $dateFrom = $request->filled('date_from') ? ($request->date('date_from')?->toDateString() ?? '') : now()->startOfYear()->toDateString();
-        $dateTo = $request->filled('date_to') ? ($request->date('date_to')?->toDateString() ?? '') : now()->endOfYear()->toDateString();
+        $periodMeta = $this->resolveLedgerPeriod($request);
+        $period = $periodMeta['period'];
+        $dateFrom = $periodMeta['dateFrom'];
+        $dateTo = $periodMeta['dateTo'];
+        $currentYear = $periodMeta['currentYear'];
         $filtering = $search !== '' || $accountId;
 
         $own = AccExpense::query()
@@ -74,6 +77,7 @@ class LedgerController extends Controller
         $filters = [
             'q' => $search,
             'account_id' => $accountId,
+            'period' => $period,
             'date_from' => $dateFrom !== '' ? $dateFrom : null,
             'date_to' => $dateTo !== '' ? $dateTo : null,
             'published' => '',
@@ -83,18 +87,31 @@ class LedgerController extends Controller
             $activeSummaryExport = null;
         }
 
-        return view('accounting.ledger.index', compact('accounts', 'filterAccounts', 'totals', 'grandTotal', 'search', 'accountId', 'dateFrom', 'dateTo', 'filtering', 'activeSummaryExport'));
+        return view('accounting.ledger.index', compact(
+            'accounts',
+            'filterAccounts',
+            'totals',
+            'grandTotal',
+            'search',
+            'accountId',
+            'period',
+            'currentYear',
+            'dateFrom',
+            'dateTo',
+            'filtering',
+            'activeSummaryExport',
+        ));
     }
 
     public function exportSummary(Request $request): RedirectResponse
     {
         Gate::authorize('accounting.ledger.index');
 
-        $dateFrom = $request->filled('date_from') ? ($request->date('date_from')?->toDateString() ?? '') : now()->startOfYear()->toDateString();
-        $dateTo = $request->filled('date_to') ? ($request->date('date_to')?->toDateString() ?? '') : now()->endOfYear()->toDateString();
+        $periodMeta = $this->resolveLedgerPeriod($request);
         $request->merge([
-            'date_from' => $dateFrom,
-            'date_to' => $dateTo,
+            'period' => $periodMeta['period'],
+            'date_from' => $periodMeta['dateFrom'] !== '' ? $periodMeta['dateFrom'] : null,
+            'date_to' => $periodMeta['dateTo'] !== '' ? $periodMeta['dateTo'] : null,
         ]);
 
         return $this->queueExport($request, UserExport::TYPE_CHART_EXPENSE_SUMMARY, 'Expense Summary - ' . now()->format('d M Y') . '.xlsx', 'admin.chart-of-account.ledger.index');
@@ -126,16 +143,73 @@ class LedgerController extends Controller
             ChartExpenseExportJob::dispatch($export->id);
         }
 
-        return redirect()->route($redirectRoute, $request->except(['_token', 'page']));
+        return redirect()->route($redirectRoute, $this->ledgerRouteParams($request));
+    }
+
+    /**
+     * @return array{period: string, dateFrom: string, dateTo: string, currentYear: int}
+     */
+    private function resolveLedgerPeriod(Request $request): array
+    {
+        $currentYear = (int) now()->format('Y');
+        $period = $request->string('period')->toString();
+
+        if (! in_array($period, ['year', 'lifetime', 'custom'], true)) {
+            $period = ($request->filled('date_from') || $request->filled('date_to')) ? 'custom' : 'year';
+        }
+
+        if ($period === 'lifetime') {
+            return [
+                'period' => 'lifetime',
+                'dateFrom' => '',
+                'dateTo' => '',
+                'currentYear' => $currentYear,
+            ];
+        }
+
+        if ($period === 'custom') {
+            $dateFrom = $request->filled('date_from') ? ($request->date('date_from')?->toDateString() ?? '') : now()->startOfYear()->toDateString();
+            $dateTo = $request->filled('date_to') ? ($request->date('date_to')?->toDateString() ?? '') : now()->endOfYear()->toDateString();
+
+            return [
+                'period' => 'custom',
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'currentYear' => $currentYear,
+            ];
+        }
+
+        return [
+            'period' => 'year',
+            'dateFrom' => now()->startOfYear()->toDateString(),
+            'dateTo' => now()->endOfYear()->toDateString(),
+            'currentYear' => $currentYear,
+        ];
+    }
+
+    private function ledgerRouteParams(Request $request): array
+    {
+        $periodMeta = $this->resolveLedgerPeriod($request);
+
+        return array_filter([
+            'period' => $periodMeta['period'],
+            'date_from' => $periodMeta['period'] === 'custom' ? $periodMeta['dateFrom'] : null,
+            'date_to' => $periodMeta['period'] === 'custom' ? $periodMeta['dateTo'] : null,
+            'account_id' => $request->integer('account_id') ?: null,
+            'q' => $request->string('q')->trim()->toString() ?: null,
+        ], fn ($value) => $value !== null && $value !== '');
     }
 
     private function exportFilters(Request $request): array
     {
+        $periodMeta = $this->resolveLedgerPeriod($request);
+
         return [
             'q' => $request->string('q')->trim()->toString(),
             'account_id' => $request->integer('account_id') ?: null,
-            'date_from' => $request->date('date_from')?->toDateString(),
-            'date_to' => $request->date('date_to')?->toDateString(),
+            'period' => $periodMeta['period'],
+            'date_from' => $periodMeta['dateFrom'] !== '' ? $periodMeta['dateFrom'] : null,
+            'date_to' => $periodMeta['dateTo'] !== '' ? $periodMeta['dateTo'] : null,
             'published' => in_array((string) $request->input('published'), ['0', '1'], true) ? (string) $request->input('published') : '',
         ];
     }

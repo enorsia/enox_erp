@@ -1305,8 +1305,35 @@ body.etd-filter-panel-open {
     border-color: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 35%, var(--etd-fp-border));
 }
 
-.dark .flatpickr-day.today {
-    border-color: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 50%, var(--etd-fp-border));
+.dark .flatpickr-calendar .flatpickr-day.today:not(.selected):not(.startRange):not(.endRange) {
+    background: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 20%, var(--etd-fp-surface-muted));
+    border-color: var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75));
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+.dark .flatpickr-calendar .flatpickr-day.prevMonthDay.today:not(.selected):not(.startRange):not(.endRange),
+.dark .flatpickr-calendar .flatpickr-day.nextMonthDay.today:not(.selected):not(.startRange):not(.endRange) {
+    background: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 12%, var(--etd-fp-surface));
+    border-color: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 45%, var(--etd-fp-border));
+    color: #cbd5e1;
+}
+
+.dark .flatpickr-calendar .flatpickr-day.today.inRange:not(.startRange):not(.endRange) {
+    background: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 32%, var(--etd-fp-surface-muted));
+    border-color: var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 65%, #fff);
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+.dark .flatpickr-calendar .flatpickr-day.today:hover,
+.dark .flatpickr-calendar .flatpickr-day.today:focus,
+.dark .flatpickr-calendar .flatpickr-day.today:hover.inRange,
+.dark .flatpickr-calendar .flatpickr-day.today:focus.inRange {
+    background: color-mix(in srgb, var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75)) 35%, var(--etd-fp-surface-muted));
+    border-color: var(--etd-flatpickr-accent, var(--etd-accent, #1d9e75));
+    color: #fff;
 }
 
 .dark .flatpickr-day.inRange {

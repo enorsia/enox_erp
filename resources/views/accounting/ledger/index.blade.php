@@ -38,7 +38,7 @@
                         Expense Summary Excel Export
                     </button>
                 @else
-                    <form method="POST" action="{{ route('admin.chart-of-account.expenses.summary-export', array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '')) }}" class="inline-flex"
+                    <form method="POST" action="{{ route('admin.chart-of-account.expenses.summary-export', array_filter(['period' => $period, 'date_from' => $period === 'custom' ? $dateFrom : null, 'date_to' => $period === 'custom' ? $dateTo : null, 'account_id' => $accountId, 'q' => $search], fn ($value) => $value !== null && $value !== '')) }}" class="inline-flex"
                         onsubmit="const b=this.querySelector('button'); b.disabled=true; b.querySelector('[data-icon]').classList.add('hidden'); b.querySelector('[data-spinner]').classList.remove('hidden');">
                         @csrf
                         <button type="submit"
@@ -65,11 +65,42 @@
             </div>
         </div>
 
+        @php
+            $ledgerPresetUrl = fn (string $preset) => route('admin.chart-of-account.ledger.index', array_filter([
+                'period' => $preset,
+                'date_from' => $preset === 'custom' ? $dateFrom : null,
+                'date_to' => $preset === 'custom' ? $dateTo : null,
+                'account_id' => $accountId,
+                'q' => $search !== '' ? $search : null,
+            ], fn ($value) => $value !== null && $value !== ''));
+        @endphp
+
         <form method="GET" action="{{ route('admin.chart-of-account.ledger.index') }}" class="flex flex-wrap items-center gap-2 mb-5">
-            <input type="date" name="date_from" value="{{ $dateFrom }}"
-                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
-            <input type="date" name="date_to" value="{{ $dateTo }}"
-                class="w-full sm:w-40 h-9 px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors" />
+            <div class="etd-segmented etd-segmented--compact flex h-9 shrink-0 items-center [&_.etd-segmented-btn]:flex [&_.etd-segmented-btn]:h-full [&_.etd-segmented-btn]:items-center [&_.etd-segmented-btn]:px-3.5 [&_.etd-segmented-btn]:text-[13px]"
+                role="group" aria-label="Date range">
+                <a href="{{ $ledgerPresetUrl('year') }}"
+                    class="etd-segmented-btn {{ $period === 'year' ? 'active' : '' }} no-underline">{{ $currentYear }}</a>
+                <a href="{{ $ledgerPresetUrl('lifetime') }}"
+                    class="etd-segmented-btn {{ $period === 'lifetime' ? 'active' : '' }} no-underline">Lifetime</a>
+                <a href="{{ $ledgerPresetUrl('custom') }}"
+                    class="etd-segmented-btn {{ $period === 'custom' ? 'active' : '' }} no-underline"
+                    aria-label="Custom date range">Custom</a>
+            </div>
+            @if ($period === 'custom')
+                <input type="hidden" name="period" value="custom">
+                <div id="ledger-custom-dates" class="flex shrink-0 items-center" data-etd-date-range-single>
+                    <input type="text"
+                        class="etd-flatpickr-date-range"
+                        data-fp-input-class="f-input h-9 w-full sm:w-56 min-w-[12rem] px-3 text-[13px] border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-400 transition-colors"
+                        data-default-from="{{ $dateFrom }}"
+                        data-default-to="{{ $dateTo }}"
+                        placeholder="Select date range"
+                        readonly
+                        aria-label="Custom date range">
+                    <input type="hidden" name="date_from" data-range="from" value="{{ $dateFrom }}">
+                    <input type="hidden" name="date_to" data-range="to" value="{{ $dateTo }}">
+                </div>
+            @endif
             <div class="w-full sm:w-64 shrink-0">
                 <select name="account_id" class="tom-select account-parent-tree w-full"
                     data-placeholder="All accounts" data-max-options="500" data-tree-select="true" data-dropdown-parent="body">
@@ -170,3 +201,24 @@
         </div>
     </div>
 @endsection
+
+@if ($period === 'custom')
+    @push('js')
+        <script>
+            (function () {
+                const panel = document.getElementById('ledger-custom-dates');
+                if (!panel) {
+                    return;
+                }
+
+                const init = () => window.refreshEtdFilterControls?.(panel);
+
+                if (typeof window.refreshEtdFilterControls === 'function') {
+                    init();
+                } else {
+                    document.addEventListener('DOMContentLoaded', init, { once: true });
+                }
+            })();
+        </script>
+    @endpush
+@endif
