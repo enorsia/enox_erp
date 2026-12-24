@@ -473,9 +473,9 @@ class EcommerceStyleProfitService
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRowsWithFob(array $rows, Collection $fobBySku): array
+    public function enrichRowsWithFob(array $rows, Collection $fobBySku, $conversionRate = null): array
     {
-        $rate = 0.93;
+        $rate = $conversionRate ?? $this->fobConversionRate();
 
         return (new StyleProfitFobCalculator())->enrichRows($rows, $fobBySku, $rate);
     }
