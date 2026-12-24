@@ -14959,46 +14959,6 @@ main:has(> #ecom-tracker-dashboard-content) {
     background: rgb(30 41 59 / 0.55);
 }
 
-.style-profit-detail__cell {
-    padding: 0.75rem 1rem 1rem;
-    background: rgb(248 250 252);
-    border-top: 1px solid rgb(226 232 240);
-}
-
-.dark .style-profit-detail__cell {
-    background: rgb(15 23 42);
-    border-top-color: rgb(51 65 85);
-}
-
-.style-profit-detail__layout {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    align-items: flex-start;
-}
-
-.style-profit-detail__image {
-    width: 7rem;
-    height: 7rem;
-    object-fit: cover;
-    border-radius: 0.5rem;
-    border: 1px solid rgb(226 232 240);
-    background: rgb(255 255 255);
-}
-
-.dark .style-profit-detail__image {
-    border-color: rgb(71 85 105);
-    background: rgb(30 41 59);
-}
-
-.style-profit-detail__image--placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgb(148 163 184);
-    font-size: 1.25rem;
-}
-
 .style-profit-platform-table th,
 .style-profit-platform-table td {
     padding: 0.35rem 0.5rem;
@@ -15019,124 +14979,217 @@ main:has(> #ecom-tracker-dashboard-content) {
     color: rgb(148 163 184);
 }
 
-.style-profit-status {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 9999px;
-    padding: 0.15rem 0.5rem;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-.style-profit-status--profit {
-    color: rgb(21 128 61);
-    background: rgb(220 252 231);
-}
-
-.style-profit-status--loss {
-    color: rgb(190 18 60);
-    background: rgb(255 228 230);
-}
-
-.style-profit-status--break-even {
-    color: rgb(71 85 105);
-    background: rgb(241 245 249);
-}
-
-.dark .style-profit-status--profit {
-    color: rgb(134 239 172);
-    background: rgb(20 83 45 / 0.35);
-}
-
-.dark .style-profit-status--loss {
-    color: rgb(251 113 133);
-    background: rgb(136 19 55 / 0.35);
-}
-
-.dark .style-profit-status--break-even {
-    color: rgb(203 213 225);
-    background: rgb(51 65 85 / 0.55);
-}
-
-.style-profit-detail__section-title {
-    letter-spacing: 0.01em;
-}
-
-.style-profit-fob-inline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 0.45rem;
-    font-size: 12px;
-    line-height: 1.35;
-    color: rgb(51 65 85);
-}
-
-.dark .style-profit-fob-inline {
-    color: rgb(226 232 240);
-}
-
-.style-profit-fob-inline__chip {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.3rem 0.35rem;
+#ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list {
     max-width: 100%;
-    padding: 0.2rem 0.5rem;
-    border-radius: 6px;
-    border: 1px solid rgb(226 232 240);
-    background: rgb(248 250 252);
-    white-space: nowrap;
+    overflow-x: clip;
 }
 
-.dark .style-profit-fob-inline__chip {
-    border-color: rgb(51 65 85);
-    background: rgb(30 41 59 / 0.55);
+.style-profit-detail__inner {
+    max-width: 100%;
 }
 
-.style-profit-fob-inline__chip--alloc {
-    border-color: rgb(191 219 254);
-    background: rgb(239 246 255);
+.style-profit-detail__inner > * {
+    min-width: 0;
+    max-width: 100%;
 }
 
-.dark .style-profit-fob-inline__chip--alloc {
-    border-color: rgb(30 58 138 / 0.45);
-    background: rgb(30 58 138 / 0.2);
+@media (max-width: 639px) {
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-table-scroll {
+        overflow-x: clip;
+        max-width: 100%;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row.style-profit-row--expanded {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-detail {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0 0 0.65rem;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-top: none;
+        border-radius: 0 0 0.625rem 0.625rem;
+        background: #f8fafc;
+    }
+
+    .dark #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-detail {
+        border-color: #334155;
+        background: #0f172a;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-detail.hidden {
+        display: none !important;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-detail td.style-profit-detail__td {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        grid-template-columns: unset !important;
+        overflow: hidden;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-detail td.style-profit-detail__td::before {
+        content: none !important;
+        display: none !important;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .style-profit-detail__td .style-profit-detail__inner {
+        padding: 0.75rem;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .style-profit-platform-table-wrap {
+        margin-inline: 0;
+        padding-inline: 0;
+        max-width: 100%;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem 0.75rem;
+        padding: 0.75rem 3rem 0.75rem 0.75rem;
+        position: relative;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        border: none;
+        text-align: left !important;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td::before {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1.25;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-expand {
+        position: absolute;
+        top: 0.55rem;
+        right: 0.55rem;
+        width: auto;
+        padding: 0;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-expand::before {
+        content: none !important;
+        display: none !important;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-style {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        padding-right: 0.25rem;
+        font-size: 13px;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-sku {
+        position: relative;
+        grid-row: 2;
+        grid-column: 1;
+        padding-right: 0.35rem;
+        padding-bottom: 0.55rem;
+        margin-bottom: 0.15rem;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-sku::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: calc(200% + 0.75rem);
+        border-bottom: 1px solid #e2e8f0;
+        pointer-events: none;
+    }
+
+    .dark #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-sku::after {
+        border-bottom-color: #334155;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-status {
+        grid-row: 2;
+        grid-column: 2;
+        align-items: flex-end;
+        justify-content: flex-end;
+        align-self: stretch;
+        padding-bottom: 0.55rem;
+        margin-bottom: 0.15rem;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-status::before {
+        content: none !important;
+        display: none !important;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Sold Qty'] {
+        grid-row: 3;
+        grid-column: 1;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Sold Amount'] {
+        grid-row: 3;
+        grid-column: 2;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Refund Qty'] {
+        grid-row: 4;
+        grid-column: 1;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Refund Amount'] {
+        grid-row: 4;
+        grid-column: 2;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Net Qty'] {
+        grid-row: 5;
+        grid-column: 1;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Net Amount'] {
+        grid-row: 5;
+        grid-column: 2;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td[data-label='Current FOB'] {
+        grid-row: 6;
+        grid-column: 1;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-pl {
+        grid-row: 6;
+        grid-column: 2;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-ctr-summary-list .etd-table--ctr-summary tbody tr.style-profit-row-card td.style-profit-mobile-pl {
+        font-size: 13px;
+    }
 }
 
-.style-profit-fob-inline__divider {
-    color: rgb(203 213 225);
-    font-size: 11px;
-    user-select: none;
-}
 
-.dark .style-profit-fob-inline__divider {
-    color: rgb(71 85 105);
-}
-
-.style-profit-fob-inline__net-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: rgb(100 116 139);
-}
-
-.dark .style-profit-fob-inline__net-label {
-    color: rgb(148 163 184);
-}
-
-.style-profit-fob-inline__range {
-    font-weight: 500;
-}
-
-.style-profit-fob-inline__arrow {
-    color: rgb(148 163 184);
-    font-size: 11px;
-}
-
-.style-profit-fob-inline__rates {
-    font-variant-numeric: tabular-nums;
-}
 

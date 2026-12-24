@@ -187,8 +187,8 @@
                                 $rowKey = 'style-profit-' . md5((string) $row['ecom_sku']);
                                 $fob = $row['fob'] ?? [];
                             @endphp
-                            <tr class="etd-ctr-summary-row style-profit-row" data-style-profit-row="{{ $rowKey }}">
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--expand" data-label="Expand">
+                            <tr class="etd-ctr-summary-row style-profit-row style-profit-row-card" data-style-profit-row="{{ $rowKey }}">
+                                <td class="style-profit-mobile-expand etd-ctr-summary-col etd-ctr-summary-col--expand" data-label="Expand">
                                     <button type="button"
                                             class="style-profit-expand-btn"
                                             data-target="{{ $rowKey }}"
@@ -200,25 +200,25 @@
                                         </svg>
                                     </button>
                                 </td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--label font-mono text-[12px]" data-label="PO Style Number">{{ $row['po_style_number'] }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--label font-mono text-[12px]" data-label="Ecom SKU">{{ $row['ecom_sku'] }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Qty">{{ number_format((int) $row['sold_qty']) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Amount">£{{ number_format((float) $row['sold_amount'], 2) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Refund Qty">{{ number_format((int) $row['refund_qty']) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Refund Amount">£{{ number_format((float) $row['refund_amount'], 2) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Net Qty">{{ number_format((int) $row['net_qty']) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Net Amount">£{{ number_format((float) $row['net_amount'], 2) }}</td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums text-[12px] leading-snug" data-label="Current FOB">
+                                <td class="style-profit-mobile-style etd-ctr-summary-col etd-ctr-summary-col--label text-[12px] font-semibold leading-snug text-slate-800 dark:text-slate-100" data-label="PO Style Number">{{ $row['po_style_number'] }}</td>
+                                <td class="style-profit-mobile-sku etd-ctr-summary-col etd-ctr-summary-col--label font-mono text-[12px] text-slate-600 dark:text-slate-300" data-label="Ecom SKU">{{ $row['ecom_sku'] }}</td>
+                                <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Qty">{{ number_format((int) $row['sold_qty']) }}</td>
+                                <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Amount">£{{ number_format((float) $row['sold_amount'], 2) }}</td>
+                                <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Refund Qty">{{ number_format((int) $row['refund_qty']) }}</td>
+                                <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Refund Amount">£{{ number_format((float) $row['refund_amount'], 2) }}</td>
+                                <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums font-semibold" data-label="Net Qty">{{ number_format((int) $row['net_qty']) }}</td>
+                                <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums font-semibold" data-label="Net Amount">£{{ number_format((float) $row['net_amount'], 2) }}</td>
+                                <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums text-[12px] leading-snug" data-label="Current FOB">
                                     <span class="block">{{ $fob['current_fob_usd'] ?? '—' }}</span>
                                     <span class="block text-slate-500 dark:text-slate-400">{{ $fob['current_fob_gbp'] ?? '—' }}</span>
                                 </td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--label" data-label="Status">
+                                <td class="style-profit-mobile-highlight style-profit-mobile-status etd-ctr-summary-col etd-ctr-summary-col--label" data-label="Status">
                                     @include('ecommerce.style_profit.partials.profit-status', [
                                         'statusKey' => $fob['status'] ?? 'break_even',
                                         'label' => $fob['status_label'] ?? 'Break-even',
                                     ])
                                 </td>
-                                <td class="etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="P/L">
+                                <td class="style-profit-mobile-highlight style-profit-mobile-pl etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="P/L">
                                     <span @class([
                                         'font-medium',
                                         'text-emerald-700 dark:text-emerald-300' => ($fob['status'] ?? '') === 'profit',
@@ -226,18 +226,18 @@
                                     ])>{{ $fob['profit_amount_formatted'] ?? '£0.00' }}</span>
                                 </td>
                             </tr>
-                            <tr id="{{ $rowKey }}-detail" class="style-profit-detail hidden" data-style-profit-detail="{{ $rowKey }}">
-                                <td colspan="12" class="style-profit-detail__cell">
-                                    <div class="style-profit-detail__layout">
-                                        <div class="style-profit-detail__media">
+                            <tr id="{{ $rowKey }}-detail" class="style-profit-detail style-profit-detail-row hidden" data-style-profit-detail="{{ $rowKey }}">
+                                <td colspan="12" class="style-profit-detail__td w-full max-w-full min-w-0 overflow-hidden border-t border-slate-200 bg-slate-50 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900/80">
+                                    <div class="style-profit-detail__inner box-border flex w-full max-w-full min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-start sm:gap-4">
+                                        <div class="h-28 w-28 shrink-0">
                                             @if (!empty($row['image_url']))
-                                                <img src="{{ $row['image_url'] }}" alt="" class="style-profit-detail__image" loading="lazy">
+                                                <img src="{{ $row['image_url'] }}" alt="" class="h-28 w-28 rounded-lg border border-slate-200 bg-white object-cover dark:border-slate-600 dark:bg-slate-800" loading="lazy">
                                             @else
-                                                <div class="style-profit-detail__image style-profit-detail__image--placeholder" aria-hidden="true">—</div>
+                                                <div class="flex h-28 w-28 items-center justify-center rounded-lg border border-slate-200 bg-white text-xl text-slate-400 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true">—</div>
                                             @endif
                                         </div>
-                                        <div class="style-profit-detail__body min-w-0 flex-1">
-                                            <p class="style-profit-detail__title m-0 mb-2">
+                                        <div class="min-w-0 w-full flex-1">
+                                            <p class="m-0 mb-2 break-words text-[13px] font-medium leading-snug sm:text-sm">
                                                 @if (!empty($row['product_url']) && filled($row['product_name'] ?? null))
                                                     <a href="{{ $row['product_url'] }}" target="_blank" rel="noopener noreferrer" class="text-accent-600 dark:text-accent-300 hover:underline font-semibold">{{ $row['product_name'] }}</a>
                                                 @elseif (filled($row['product_name'] ?? null))
@@ -247,84 +247,33 @@
                                                 @endif
                                             </p>
 
-                                            <div class="style-profit-detail__section mb-4">
-                                                <p class="style-profit-detail__section-title m-0 mb-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200">FOB tiers (FIFO stock)</p>
+                                            <div class="mb-4">
+                                                <p class="m-0 mb-1.5 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200">FOB tiers (FIFO stock)</p>
                                                 @if (($fob['tiers'] ?? []) === [])
                                                     <p class="text-[12px] text-slate-500 m-0">No FOB tiers found for this SKU.</p>
                                                 @else
-                                                    <div class="style-profit-fob-inline" role="list" aria-label="FOB tiers and net allocation">
-                                                        @foreach ($fob['tiers'] as $tier)
-                                                            <span class="style-profit-fob-inline__chip style-profit-fob-inline__chip--tier" role="listitem">
-                                                                <span class="style-profit-fob-inline__range tabular-nums">Qty {{ $tier['range_label'] }}</span>
-                                                                <span class="style-profit-fob-inline__arrow" aria-hidden="true">→</span>
-                                                                <span class="style-profit-fob-inline__rates">{{ $tier['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $tier['display_gbp'] }}</span>
-                                                            </span>
-                                                        @endforeach
-                                                        @if (($fob['allocation'] ?? []) !== [])
-                                                            <span class="style-profit-fob-inline__divider" aria-hidden="true">|</span>
-                                                            <span class="style-profit-fob-inline__net-label">Net</span>
-                                                            @foreach ($fob['allocation'] as $line)
-                                                                <span class="style-profit-fob-inline__chip style-profit-fob-inline__chip--alloc" role="listitem">
-                                                                    <span class="font-medium tabular-nums">{{ $line['qty'] }}×</span>
-                                                                    <span class="style-profit-fob-inline__rates">{{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }}</span>
-                                                                </span>
-                                                            @endforeach
-                                                        @endif
-                                                    </div>
+                                                    @include('ecommerce.style_profit.partials.fob-inline', [
+                                                        'fobTiers' => $fob['tiers'] ?? [],
+                                                        'fobAllocation' => $fob['allocation'] ?? [],
+                                                    ])
                                                 @endif
                                             </div>
 
-                                            @if (($row['platforms'] ?? []) === [])
-                                                <p class="text-[12px] text-slate-500 m-0">No platform breakdown for this style.</p>
-                                            @else
-                                                <div class="overflow-x-auto">
-                                                    <table class="style-profit-platform-table w-full text-[12px] border-collapse">
-                                                        <thead>
-                                                            <tr>
-                                                                <th class="text-left">Platform</th>
-                                                                <th class="text-right">Sold Qty</th>
-                                                                <th class="text-right">Sold Amount</th>
-                                                                <th class="text-right">Refund Qty</th>
-                                                                <th class="text-right">Refund Amount</th>
-                                                                <th class="text-right">Net Qty</th>
-                                                                <th class="text-right">Net Amount</th>
-                                                                <th class="text-right">FOB</th>
-                                                                <th class="text-left">Status</th>
-                                                                <th class="text-right" title="Profit / Loss">P/L</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            @foreach ($row['platforms'] as $platform)
-                                                                @php $platformFob = $platform['fob'] ?? []; @endphp
-                                                                <tr>
-                                                                    <td>{{ $platform['label'] }}</td>
-                                                                    <td class="tabular-nums text-right">{{ number_format((int) $platform['sold_qty']) }}</td>
-                                                                    <td class="tabular-nums text-right">£{{ number_format((float) $platform['sold_amount'], 2) }}</td>
-                                                                    <td class="tabular-nums text-right">{{ number_format((int) $platform['refund_qty']) }}</td>
-                                                                    <td class="tabular-nums text-right">£{{ number_format((float) $platform['refund_amount'], 2) }}</td>
-                                                                    <td class="tabular-nums text-right">{{ number_format((int) $platform['net_qty']) }}</td>
-                                                                    <td class="tabular-nums text-right">£{{ number_format((float) $platform['net_amount'], 2) }}</td>
-                                                                    <td class="tabular-nums text-right text-[11px] leading-snug">
-                                                                        <span class="block">{{ $platformFob['current_fob_usd'] ?? '—' }}</span>
-                                                                        <span class="block text-slate-500 dark:text-slate-400">{{ $platformFob['current_fob_gbp'] ?? '—' }}</span>
-                                                                    </td>
-                                                                    <td>
-                                                                        @include('ecommerce.style_profit.partials.profit-status', [
-                                                                            'statusKey' => $platformFob['status'] ?? 'break_even',
-                                                                            'label' => $platformFob['status_label'] ?? 'Break-even',
-                                                                        ])
-                                                                    </td>
-                                                                    <td class="tabular-nums text-right">
-                                                                        <span @class([
-                                                                            'font-medium',
-                                                                            'text-emerald-700 dark:text-emerald-300' => ($platformFob['status'] ?? '') === 'profit',
-                                                                            'text-rose-700 dark:text-rose-300' => ($platformFob['status'] ?? '') === 'loss',
-                                                                        ])>{{ $platformFob['profit_amount_formatted'] ?? '£0.00' }}</span>
-                                                                    </td>
-                                                                </tr>
-                                                            @endforeach
-                                                        </tbody>
-                                                    </table>
+                                            @php
+                                                $platformFobBreakdowns = collect($row['platforms'] ?? [])->filter(
+                                                    fn (array $platform): bool => (bool) (($platform['fob']['show_breakdown'] ?? false))
+                                                );
+                                            @endphp
+                                            @include('ecommerce.style_profit.partials.platform-breakdown', [
+                                                'platforms' => $row['platforms'] ?? [],
+                                            ])
+
+                                            @if (($fob['has_multiple_fob_rates'] ?? false) && $platformFobBreakdowns->isNotEmpty())
+                                                <div class="mt-4 hidden border-t border-slate-200/80 pt-3 sm:block dark:border-slate-700/80">
+                                                    <p class="m-0 mb-1.5 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200">Platform net FOB</p>
+                                                    @include('ecommerce.style_profit.partials.fob-platforms-net-inline', [
+                                                        'platforms' => $platformFobBreakdowns,
+                                                    ])
                                                 </div>
                                             @endif
                                         </div>
