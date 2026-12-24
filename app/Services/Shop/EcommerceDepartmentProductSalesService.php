@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Cache;
 
 class EcommerceDepartmentProductSalesService
 {
+    public const SUMMARY_TYPE_SALES = 1;
+
     public const DEPT_ALL_PREFIX = 'dept_all:';
 
     private const HYDRATE_CATEGORIES_PAGE_THRESHOLD = 100;
@@ -31,7 +33,9 @@ class EcommerceDepartmentProductSalesService
         $minDate = Cache::remember(
             self::LIFETIME_MIN_DATE_CACHE_KEY,
             now()->addHour(),
-            fn (): ?string => Enox::table('daily_sales_summary')->min('order_date'),
+            fn (): ?string => Enox::table('daily_sales_summary')
+                ->where('type', self::SUMMARY_TYPE_SALES)
+                ->min('order_date'),
         );
 
         return [
@@ -140,6 +144,7 @@ class EcommerceDepartmentProductSalesService
     private function buildCategoryFilterGroups(string $fromDate, string $toDate): array
     {
         $rows = Enox::table('daily_sales_summary as dss')
+            ->where('dss.type', self::SUMMARY_TYPE_SALES)
             ->whereBetween('dss.order_date', [$fromDate, $toDate])
             ->join('ecommerce_products as ep', 'ep.id', '=', 'dss.product_id')
             ->join('ecom_product_categories as epc', 'epc.product_id', '=', 'ep.id')
@@ -306,6 +311,7 @@ class EcommerceDepartmentProductSalesService
         $saleSql = ShopDailySalesMetrics::TOTAL_SALE_SQL;
 
         $query = Enox::table('daily_sales_summary as dss')
+            ->where('dss.type', self::SUMMARY_TYPE_SALES)
             ->whereBetween('dss.order_date', [$fromDate, $toDate])
             ->selectRaw('dss.product_code as product_code')
             ->selectRaw('MAX(dss.product_id) as product_id')

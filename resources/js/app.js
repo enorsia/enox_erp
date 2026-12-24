@@ -57,6 +57,7 @@ const loadEcomTrackerPage = (selector, loader) => {
 };
 
 loadEcomTrackerPage('#ecom-tracker-dashboard-content', () => import('./pages/ecom-tracker-dashboard'));
+loadEcomTrackerPage('#ecom-tracker-dashboard-content.etd-page--style-profit', () => import('./pages/style-profit'));
 loadEcomTrackerPage('#ecom-tracker-compare-content', () => import('./pages/ecom-tracker-compare'));
 loadEcomTrackerPage('#ecom-tracker-dashboard-content, #ecom-tracker-compare-content, .etd-tip-trigger', () => import('./lib/etd-tip-position'));
 if (has('#ranking-products-page'))                 import('./pages/ranking-products');

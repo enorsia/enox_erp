@@ -23,6 +23,7 @@ use App\Http\Controllers\EcomTrackerDashboardController;
 use App\Http\Controllers\EcomTrackerDashboardCompareController;
 use App\Http\Controllers\EcommerceCtrSummaryController;
 use App\Http\Controllers\EcommerceDepartmentProductSalesController;
+use App\Http\Controllers\EcommerceStyleProfitController;
 use App\Http\Controllers\EcommerceRankingProductsController;
 use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
@@ -76,6 +77,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::get('ecommerce/ctr-summary/export', [EcommerceCtrSummaryController::class, 'export'])->name('ecommerce.ctr-summary.export');
     Route::get('ecommerce/department-product-sales', [EcommerceDepartmentProductSalesController::class, 'index'])->name('ecommerce.department-product-sales.index');
     Route::get('ecommerce/department-product-sales/export', [EcommerceDepartmentProductSalesController::class, 'export'])->name('ecommerce.department-product-sales.export');
+    Route::get('ecommerce/style-profit', [EcommerceStyleProfitController::class, 'index'])->name('ecommerce.style-profit.index');
     Route::get('ecommerce/ranking-products', [EcommerceRankingProductsController::class, 'index'])->name('ecommerce.ranking-products.index');
     Route::get('ecommerce/ranking-products/export', [EcommerceRankingProductsController::class, 'export'])->name('ecommerce.ranking-products.export');
 

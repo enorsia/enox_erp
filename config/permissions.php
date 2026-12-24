@@ -19,6 +19,7 @@ return [
                 'ctr_summary' => 'CTR Summary',
                 'ranking_products' => 'Ranking Products',
                 'department_product_sales' => 'Style Sold',
+                'style_profit' => 'Style Profit',
             ],
             'ecom_tracker' => [
                 'dashboard' => 'Store Performance',
@@ -116,6 +117,10 @@ return [
             'department_product_sales' => [
                 'guard' => 'web',
                 'actions' => ['index', 'export'],
+            ],
+            'style_profit' => [
+                'guard' => 'web',
+                'actions' => ['index'],
             ],
         ],
 
