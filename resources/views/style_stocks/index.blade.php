@@ -39,14 +39,14 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    @can('ecommerce.department_product_sales.index')
-                        <a href="{{ route('admin.ecommerce.department-product-sales.index') }}"
+                    @can('ecommerce.style_profit.index')
+                        <a href="{{ route('admin.ecommerce.style-performance.index') }}"
                             class="flex items-center gap-2 px-3.5 py-2 text-[13px] font-semibold rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm no-underline"
-                            title="Style sold by department and product code">
+                            title="Style performance by PO style and Ecom SKU">
                             <svg class="w-4 h-4 text-accent-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6"/>
                             </svg>
-                            Style Sold
+                            Style Performance
                         </a>
                     @endcan
                     @can('ecommerce.wh_stock_in_out.export')
@@ -291,13 +291,11 @@
                                                                     </svg>
                                                                 </a>
                                                             @endif
-                                                            @can('ecommerce.department_product_sales.index')
-
-
-                                                                <a href="{{ route('admin.ecommerce.department-product-sales.index', ['search' => $product['item_no'] ]) }}"
+                                                            @can('ecommerce.style_profit.index')
+                                                                <a href="{{ route('admin.ecommerce.style-performance.index', ['search' => $product['item_no']]) }}"
                                                                     class="ssr-product-visit-web"
-                                                                    title="Style Sold (lifetime) for {{ $product['item_no']  }}"
-                                                                    aria-label="Style Sold for {{ $product['item_no']  }}">
+                                                                    title="Style Performance for {{ $product['item_no'] }}"
+                                                                    aria-label="Style Performance for {{ $product['item_no'] }}">
                                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                                                         stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                                                         <path stroke-linecap="round" stroke-linejoin="round"

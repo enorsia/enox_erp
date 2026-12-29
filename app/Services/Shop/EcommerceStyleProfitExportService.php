@@ -11,7 +11,7 @@ class EcommerceStyleProfitExportService
 {
     /** @var list<string> */
     private const HEADINGS = [
-        'PO Style Number',
+        'Style Number',
         'Ecom SKU',
         'Sold Qty',
         'Sold Amount',
@@ -33,9 +33,9 @@ class EcommerceStyleProfitExportService
         string $sortDir,
         string $filterSummary,
     ): BinaryFileResponse {
-        $profile = SpreadsheetWriterProfile::ecomStyleProfit(self::HEADINGS);
+        $profile = SpreadsheetWriterProfile::ecomStylePerformance(self::HEADINGS);
 
-        $tempPath = storage_path('app/temp/ecom-style-profit-'.uniqid('', true).'.xlsx');
+        $tempPath = storage_path('app/temp/ecom-style-performance-'.uniqid('', true).'.xlsx');
         File::ensureDirectoryExists(dirname($tempPath));
 
         $writer = new OpenSpoutXlsxWriter($tempPath, $profile);
@@ -78,7 +78,7 @@ class EcommerceStyleProfitExportService
 
         $writer->close();
 
-        $filename = 'Style Profit '.now()->format('Y-m-d').'.xlsx';
+        $filename = 'Style Performance '.now()->format('Y-m-d').'.xlsx';
 
         return response()->download($tempPath, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Style Profit')
+@section('title', 'Style Performance')
 
 @section('content')
     @php
@@ -43,7 +43,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 12v-2m9-4a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </span>
-                            Style Profit
+                            Style Performance
                         </h1>
                         <p class="etd-ctr-summary-page-caption text-[12px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5 mb-0 pl-10">
                             <span class="font-medium text-slate-600 dark:text-slate-300">{{ $periodLabel }}</span>
@@ -92,7 +92,7 @@
                             @can('ecommerce.style_profit.export')
                                 <a href="{{ $data['exportUrl'] ?? '#' }}"
                                    class="etd-header-btn etd-topbar-btn--export etd-print-hide no-underline"
-                                   title="Export all rows in this view to Excel">
+                                   title="Export Style Performance to Excel">
                                     <svg class="etd-header-btn-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                     </svg>

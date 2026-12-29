@@ -1,6 +1,6 @@
 @php
     $activePeriod = $data['period'] ?? \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_PERIOD;
-    $searchResetUrl = route('admin.ecommerce.style-profit.index', array_filter([
+    $searchResetUrl = route('admin.ecommerce.style-performance.index', array_filter([
         'period' => $activePeriod !== \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_PERIOD ? $activePeriod : null,
         'date_from' => $activePeriod === 'custom' ? ($data['dateFrom'] ?? null) : null,
         'date_to' => $activePeriod === 'custom' ? ($data['dateTo'] ?? null) : null,
@@ -10,7 +10,7 @@
 @endphp
 <div class="etd-style-profit-search-card etd-print-hide mb-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
     <form method="GET"
-          action="{{ $data['filterFormAction'] ?? route('admin.ecommerce.style-profit.index') }}"
+          action="{{ $data['filterFormAction'] ?? route('admin.ecommerce.style-performance.index') }}"
           class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
         <input type="hidden" name="sort" value="{{ $sortBy ?? \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_SORT }}">
         <input type="hidden" name="dir" value="{{ $sortDir ?? 'desc' }}">
@@ -30,7 +30,7 @@
                        name="search"
                        value="{{ $search ?? '' }}"
                        maxlength="200"
-                       placeholder="Search PO style or Ecom SKU…"
+                       placeholder="Search Style or Ecom SKU…"
                        autocomplete="off"
                        spellcheck="false"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-[13px] text-slate-700 placeholder-slate-400 transition-colors focus:border-accent-400 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:placeholder-slate-500">

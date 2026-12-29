@@ -77,8 +77,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::get('ecommerce/ctr-summary/export', [EcommerceCtrSummaryController::class, 'export'])->name('ecommerce.ctr-summary.export');
     Route::get('ecommerce/department-product-sales', [EcommerceDepartmentProductSalesController::class, 'index'])->name('ecommerce.department-product-sales.index');
     Route::get('ecommerce/department-product-sales/export', [EcommerceDepartmentProductSalesController::class, 'export'])->name('ecommerce.department-product-sales.export');
-    Route::get('ecommerce/style-profit', [EcommerceStyleProfitController::class, 'index'])->name('ecommerce.style-profit.index');
-    Route::get('ecommerce/style-profit/export', [EcommerceStyleProfitController::class, 'export'])->name('ecommerce.style-profit.export');
+    Route::get('ecommerce/style-performance', [EcommerceStyleProfitController::class, 'index'])->name('ecommerce.style-performance.index');
+    Route::get('ecommerce/style-performance/export', [EcommerceStyleProfitController::class, 'export'])->name('ecommerce.style-performance.export');
     Route::get('ecommerce/ranking-products', [EcommerceRankingProductsController::class, 'index'])->name('ecommerce.ranking-products.index');
     Route::get('ecommerce/ranking-products/export', [EcommerceRankingProductsController::class, 'export'])->name('ecommerce.ranking-products.export');
 
