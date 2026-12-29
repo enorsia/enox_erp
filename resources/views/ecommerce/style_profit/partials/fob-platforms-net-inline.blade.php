@@ -9,7 +9,7 @@
     <div
         class="flex w-full max-w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-nowrap sm:gap-2 sm:overflow-x-auto sm:pb-1 [-ms-overflow-style:none] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
         role="list"
-        aria-label="Platform net FOB by channel">
+        aria-label="Platform net FOB by sales channel and production batch">
         @foreach ($platforms as $platform)
             <div class="{{ $groupClass }}" role="listitem">
                 <span class="shrink-0 border-b border-slate-200 pb-1 text-[11px] font-semibold whitespace-nowrap text-slate-600 sm:w-[8.25rem] sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2 dark:border-slate-600 dark:text-slate-200">

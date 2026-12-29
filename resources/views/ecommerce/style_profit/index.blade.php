@@ -266,9 +266,12 @@
                                             </p>
 
                                             <div class="mb-4">
-                                                <p class="m-0 mb-1.5 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200">FOB tiers (FIFO stock)</p>
+                                                <p class="m-0 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200">FOB Cost by Production Batch</p>
+                                                <p class="m-0 mb-1.5 mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                                                    Each batch represents the available manufactured stock at its respective FOB unit cost. Net sold quantities are calculated using FIFO (oldest production batch first).
+                                                </p>
                                                 @if (($fob['tiers'] ?? []) === [])
-                                                    <p class="text-[12px] text-slate-500 m-0">No FOB tiers found for this SKU.</p>
+                                                    <p class="text-[12px] text-slate-500 m-0">No production FOB batches on record for this SKU.</p>
                                                 @else
                                                     @include('ecommerce.style_profit.partials.fob-inline', [
                                                         'fobTiers' => $fob['tiers'] ?? [],
@@ -288,7 +291,7 @@
 
                                             @if (($fob['has_multiple_fob_rates'] ?? false) && $platformFobBreakdowns->isNotEmpty())
                                                 <div class="mt-4 hidden border-t border-slate-200/80 pt-3 sm:block dark:border-slate-700/80">
-                                                    <p class="m-0 mb-1.5 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200">Platform net FOB</p>
+                                                    @include('ecommerce.style_profit.partials.fob-platform-net-caption')
                                                     @include('ecommerce.style_profit.partials.fob-platforms-net-inline', [
                                                         'platforms' => $platformFobBreakdowns,
                                                     ])

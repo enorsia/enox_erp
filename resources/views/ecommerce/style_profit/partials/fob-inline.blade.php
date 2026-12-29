@@ -7,7 +7,7 @@
 @if ($fobTiers === [])
     <p class="m-0 text-[12px] text-slate-500 dark:text-slate-400">No FOB tiers found.</p>
 @else
-    <div class="flex w-full max-w-full min-w-0 flex-wrap items-center gap-1.5 text-[11px] leading-snug text-slate-700 sm:gap-2 sm:text-[12px] dark:text-slate-200" role="list" aria-label="FOB tiers and net allocation">
+    <div class="flex w-full max-w-full min-w-0 flex-wrap items-center gap-1.5 text-[11px] leading-snug text-slate-700 sm:gap-2 sm:text-[12px] dark:text-slate-200" role="list" aria-label="FOB cost by production batch and net FIFO allocation">
         @foreach ($fobTiers as $tier)
             <span class="{{ $chipTier }}" role="listitem">
                 <span class="font-medium tabular-nums">Qty {{ $tier['range_label'] }}</span>
@@ -17,7 +17,7 @@
         @endforeach
         @if ($fobAllocation !== [])
             <span class="hidden select-none text-slate-300 sm:inline dark:text-slate-600" aria-hidden="true">|</span>
-            <span class="w-full basis-full text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:w-auto sm:basis-auto dark:text-slate-400">Net</span>
+            <span class="w-full basis-full text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:w-auto sm:basis-auto dark:text-slate-400" title="Net sold qty costed from production batches (FIFO)">Net</span>
             @foreach ($fobAllocation as $line)
                 <span class="{{ $chipAlloc }}" role="listitem">
                     <span class="font-semibold tabular-nums">{{ $line['qty'] }}×</span>

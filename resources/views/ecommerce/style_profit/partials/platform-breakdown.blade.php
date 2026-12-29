@@ -1,11 +1,21 @@
 @php
   /** @var list<array<string, mixed>> $platforms */
   $platforms = $platforms ?? [];
+  $showPlatformNetFobCaption = collect($platforms)->contains(
+      fn (array $platform): bool => (bool) (($platform['fob']['show_breakdown'] ?? false))
+          && ($platform['fob']['allocation'] ?? []) !== [],
+  );
 @endphp
 @if ($platforms === [])
     <p class="m-0 text-[12px] text-slate-500 dark:text-slate-400">No platform breakdown for this style.</p>
 @else
     <p class="m-0 mb-2 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200 sm:hidden">By platform</p>
+
+    @if ($showPlatformNetFobCaption)
+        <div class="mb-2.5 sm:hidden">
+            @include('ecommerce.style_profit.partials.fob-platform-net-caption', ['captionMargin' => 'mb-0'])
+        </div>
+    @endif
 
     {{-- Mobile: stacked cards --}}
     <div class="flex flex-col gap-2.5 sm:hidden">
