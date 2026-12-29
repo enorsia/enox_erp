@@ -13,6 +13,25 @@ final class StyleProfitFobCalculator
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
+    /**
+     * SKU-level FOB + P/L only (for sorting large lists without platform allocation).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public function enrichRowsSkuFobOnly(array $rows, Collection $fobBySku, float $conversionRate): array
+    {
+        return array_map(function (array $row) use ($fobBySku, $conversionRate): array {
+            $row['fob'] = $this->buildSkuFobSummaryForRow($row, $fobBySku, $conversionRate);
+
+            return $row;
+        }, $rows);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
     public function enrichRows(array $rows, Collection $fobBySku, float $conversionRate): array
     {
         return array_map(function (array $row) use ($fobBySku, $conversionRate): array {
@@ -22,13 +41,15 @@ final class StyleProfitFobCalculator
 
             $hasMultipleFobRates = $this->hasMultipleFobPrices($tiers);
 
-            $row['fob'] = $this->buildSkuFobSummary(
-                (int) ($row['net_qty'] ?? 0),
-                (float) ($row['net_amount'] ?? 0),
-                $tiers,
-                $conversionRate,
-                $hasMultipleFobRates,
-            );
+            if (! isset($row['fob'])) {
+                $row['fob'] = $this->buildSkuFobSummary(
+                    (int) ($row['net_qty'] ?? 0),
+                    (float) ($row['net_amount'] ?? 0),
+                    $tiers,
+                    $conversionRate,
+                    $hasMultipleFobRates,
+                );
+            }
 
             $skuFob = $row['fob'];
             if ($hasMultipleFobRates) {
@@ -58,6 +79,45 @@ final class StyleProfitFobCalculator
 
             return $row;
         }, $rows);
+    }
+
+    public function hasMultipleFobPricesForSku(Collection $tiers): bool
+    {
+        return $this->hasMultipleFobPrices($tiers);
+    }
+
+    public function profitAmountGbp(
+        int $netQty,
+        float $netAmountGbp,
+        Collection $tiers,
+        float $conversionRate,
+    ): float {
+        if ($tiers->isEmpty()) {
+            return $netAmountGbp;
+        }
+
+        $fobCostGbp = $this->allocateFifo($netQty, $tiers, $conversionRate)['fob_cost_gbp'];
+
+        return $netAmountGbp - $fobCostGbp;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function buildSkuFobSummaryForRow(array $row, Collection $fobBySku, float $conversionRate): array
+    {
+        $sku = (string) ($row['ecom_sku'] ?? '');
+        /** @var Collection<int, object> $tiers */
+        $tiers = $fobBySku->get($sku, collect());
+
+        return $this->buildSkuFobSummary(
+            (int) ($row['net_qty'] ?? 0),
+            (float) ($row['net_amount'] ?? 0),
+            $tiers,
+            $conversionRate,
+            $this->hasMultipleFobPrices($tiers),
+        );
     }
 
     /**

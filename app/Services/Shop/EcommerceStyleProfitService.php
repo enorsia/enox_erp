@@ -16,6 +16,19 @@ class EcommerceStyleProfitService
 {
     private const LIFETIME_MIN_DATE_CACHE_KEY = 'style_profit:daily_sales_min_date';
 
+    private const FOB_CONVERSION_RATE_CACHE_KEY = 'style_profit:fob_conversion_rate';
+
+    private const LIFETIME_ROLLUP_TOTAL_CACHE_KEY = 'style_profit:lifetime_rollup_total';
+
+    private const PROFIT_RANK_CACHE_PREFIX = 'style_profit:profit_rank:';
+
+    private const ROLLUP_TOTAL_CACHE_MINUTES = 10;
+
+    private const PROFIT_RANK_CACHE_MINUTES = 10;
+
+    /** @var int SKUs processed per batch when building the P/L rank (limits peak memory). */
+    private const PROFIT_RANK_BUILD_CHUNK_SIZE = 600;
+
     public const SORT_PROFIT_AMOUNT = 'profit_amount';
 
     /** @var array<string, string> */
@@ -54,7 +67,7 @@ class EcommerceStyleProfitService
         $today = TrackerTime::localNow()->toDateString();
         $minDate = Cache::remember(
             self::LIFETIME_MIN_DATE_CACHE_KEY,
-            now()->addHour(),
+            now()->addDay(),
             fn(): ?string => Enox::table('daily_sales_summary')->min('order_date'),
         );
 
@@ -89,7 +102,7 @@ class EcommerceStyleProfitService
         }
 
         $rollup = $this->rollupSubquery($fromDate, $toDate, $search);
-        $total = Enox::query()->fromSub((clone $rollup), 'profit_rollup')->count();
+        $total = $this->rollupTotalCount($fromDate, $toDate, $search, $rollup);
 
         $listQuery = $this->listQueryFromRollup($rollup);
         $this->applySort($listQuery, $sortKey, $sortDir);
@@ -106,19 +119,7 @@ class EcommerceStyleProfitService
             ->values()
             ->all();
 
-        $productMeta = $this->productMetaBySkus($skus);
-        $dateWiseNetBySku = $this->dateWiseNetBySkus($fromDate, $toDate, $skus);
-
-        $rows = $pageRows
-            ->map(fn(object $row): array => $this->mapRow(
-                $row,
-                $productMeta,
-                $dateWiseNetBySku[(string) ($row->product_code ?? '')] ?? ['product' => [], 'platforms' => []],
-            ))
-            ->all();
-
-        $fobBySku = $this->skuWiseFobPrices($skus);
-        $rows = $this->enrichRowsWithFob($rows, $fobBySku);
+        $rows = $this->buildRowsForSkus($pageRows, $skus, $fromDate, $toDate);
 
         return new LengthAwarePaginator(
             $rows,
@@ -141,16 +142,6 @@ class EcommerceStyleProfitService
             ->selectRaw("SUM(CASE WHEN dss.type = 1 THEN {$saleSql} ELSE 0 END) as sold_amount")
             ->selectRaw("SUM(CASE WHEN dss.type = 2 THEN {$qtySql} ELSE 0 END) as refund_qty")
             ->selectRaw("SUM(CASE WHEN dss.type = 2 THEN {$saleSql} ELSE 0 END) as refund_amount");
-
-        foreach ($this->salesPlatformDefinitions() as $platform) {
-            $key = $platform['key'];
-            $qtyColumn = $platform['qty_column'];
-            $saleColumn = $platform['sale_column'];
-            $query->selectRaw("SUM(CASE WHEN dss.type = 1 THEN COALESCE(dss.{$qtyColumn}, 0) ELSE 0 END) as sold_{$key}_qty");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 2 THEN COALESCE(dss.{$qtyColumn}, 0) ELSE 0 END) as refund_{$key}_qty");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 1 THEN COALESCE(dss.{$saleColumn}, 0) ELSE 0 END) as sold_{$key}_amount");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 2 THEN COALESCE(dss.{$saleColumn}, 0) ELSE 0 END) as refund_{$key}_amount");
-        }
 
         $query->groupBy('dss.product_code')
             ->havingRaw(
@@ -191,15 +182,89 @@ class EcommerceStyleProfitService
             ->selectRaw('(profit.sold_amount - profit.refund_amount) as net_amount')
             ->selectRaw('COALESCE(po_style.name, profit.product_code) as po_style_number');
 
-        foreach ($this->salesPlatformDefinitions() as $platform) {
-            $key = $platform['key'];
-            $query->selectRaw("profit.sold_{$key}_qty as sold_{$key}_qty");
-            $query->selectRaw("profit.refund_{$key}_qty as refund_{$key}_qty");
-            $query->selectRaw("profit.sold_{$key}_amount as sold_{$key}_amount");
-            $query->selectRaw("profit.refund_{$key}_amount as refund_{$key}_amount");
+        return $query;
+    }
+
+    /**
+     * Platform channel totals for a page of SKUs (kept out of the lifetime rollup for speed).
+     *
+     * @param  list<string>  $skus
+     * @return Collection<string, object>
+     */
+    private function platformTotalsBySkus(string $fromDate, string $toDate, array $skus): Collection
+    {
+        if ($skus === []) {
+            return collect();
         }
 
-        return $query;
+        $query = Enox::table('daily_sales_summary as dss')
+            ->whereIn('dss.product_code', $skus)
+            ->whereBetween('dss.order_date', [$fromDate, $toDate])
+            ->groupBy('dss.product_code')
+            ->selectRaw('dss.product_code as product_code');
+
+        $this->appendPlatformMetricAggregates($query, 'dss');
+
+        return $query->get()->keyBy(fn (object $row): string => (string) ($row->product_code ?? ''));
+    }
+
+    private function appendPlatformMetricAggregates(Builder $query, string $tableAlias): void
+    {
+        foreach ($this->salesPlatformDefinitions() as $platform) {
+            $key = $platform['key'];
+            $qtyColumn = $platform['qty_column'];
+            $saleColumn = $platform['sale_column'];
+            $query->selectRaw("SUM(CASE WHEN {$tableAlias}.type = 1 THEN COALESCE({$tableAlias}.{$qtyColumn}, 0) ELSE 0 END) as sold_{$key}_qty");
+            $query->selectRaw("SUM(CASE WHEN {$tableAlias}.type = 2 THEN COALESCE({$tableAlias}.{$qtyColumn}, 0) ELSE 0 END) as refund_{$key}_qty");
+            $query->selectRaw("SUM(CASE WHEN {$tableAlias}.type = 1 THEN COALESCE({$tableAlias}.{$saleColumn}, 0) ELSE 0 END) as sold_{$key}_amount");
+            $query->selectRaw("SUM(CASE WHEN {$tableAlias}.type = 2 THEN COALESCE({$tableAlias}.{$saleColumn}, 0) ELSE 0 END) as refund_{$key}_amount");
+        }
+    }
+
+    private function mergePlatformTotalsIntoRow(object $row, ?object $platformTotals): object
+    {
+        foreach ($this->salesPlatformDefinitions() as $platform) {
+            $key = $platform['key'];
+            $row->{"sold_{$key}_qty"} = (int) ($platformTotals->{"sold_{$key}_qty"} ?? 0);
+            $row->{"refund_{$key}_qty"} = (int) ($platformTotals->{"refund_{$key}_qty"} ?? 0);
+            $row->{"sold_{$key}_amount"} = (float) ($platformTotals->{"sold_{$key}_amount"} ?? 0);
+            $row->{"refund_{$key}_amount"} = (float) ($platformTotals->{"refund_{$key}_amount"} ?? 0);
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param  list<string>  $skus
+     * @return list<array<string, mixed>>
+     */
+    private function buildRowsForSkus(Collection $pageRows, array $skus, string $fromDate, string $toDate): array
+    {
+        if ($skus === []) {
+            return [];
+        }
+
+        $conversionRate = $this->fobConversionRate();
+        $fobBySku = $this->skuWiseFobPrices($skus);
+        $dateWiseSkus = $this->skusNeedingDateWiseNet($skus, $fobBySku);
+        $platformTotalsBySku = $this->platformTotalsBySkus($fromDate, $toDate, $skus);
+        $productMeta = $this->productMetaBySkus($skus);
+        $dateWiseNetBySku = $this->dateWiseNetBySkus($fromDate, $toDate, $dateWiseSkus);
+
+        $rows = $pageRows
+            ->map(function (object $row) use ($productMeta, $dateWiseNetBySku, $platformTotalsBySku): array {
+                $sku = (string) ($row->product_code ?? '');
+                $this->mergePlatformTotalsIntoRow($row, $platformTotalsBySku->get($sku));
+
+                return $this->mapRow(
+                    $row,
+                    $productMeta,
+                    $dateWiseNetBySku[$sku] ?? ['product' => [], 'platforms' => []],
+                );
+            })
+            ->all();
+
+        return $this->enrichRowsWithFob($rows, $fobBySku, $conversionRate);
     }
 
     /**
@@ -247,15 +312,7 @@ class EcommerceStyleProfitService
             ->selectRaw("SUM(CASE WHEN dss.type = 2 THEN {$qtySql} ELSE 0 END) as refund_qty")
             ->selectRaw("SUM(CASE WHEN dss.type = 2 THEN {$saleSql} ELSE 0 END) as refund_amount");
 
-        foreach ($this->salesPlatformDefinitions() as $platform) {
-            $key = $platform['key'];
-            $qtyColumn = $platform['qty_column'];
-            $saleColumn = $platform['sale_column'];
-            $query->selectRaw("SUM(CASE WHEN dss.type = 1 THEN COALESCE(dss.{$qtyColumn}, 0) ELSE 0 END) as sold_{$key}_qty");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 2 THEN COALESCE(dss.{$qtyColumn}, 0) ELSE 0 END) as refund_{$key}_qty");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 1 THEN COALESCE(dss.{$saleColumn}, 0) ELSE 0 END) as sold_{$key}_amount");
-            $query->selectRaw("SUM(CASE WHEN dss.type = 2 THEN COALESCE(dss.{$saleColumn}, 0) ELSE 0 END) as refund_{$key}_amount");
-        }
+        $this->appendPlatformMetricAggregates($query, 'dss');
 
         $query->havingRaw(
             "(SUM(CASE WHEN dss.type = 1 THEN {$qtySql} ELSE 0 END) > 0
@@ -408,35 +465,157 @@ class EcommerceStyleProfitService
         array $query,
     ): LengthAwarePaginator {
         $rollup = $this->rollupSubquery($fromDate, $toDate, $search);
-        $total = Enox::query()->fromSub((clone $rollup), 'profit_rollup')->count();
 
-        $pageRows = $this->listQueryFromRollup($rollup)->get();
+        $orderedSkus = $this->cachedProfitRankedSkus($fromDate, $toDate, $search, $sortDir);
+        $total = count($orderedSkus);
+        $offset = max(0, ($page - 1) * $perPage);
+        $pageSkus = array_values(array_filter(array_slice($orderedSkus, $offset, $perPage)));
 
-        $skus = $pageRows
+        if ($pageSkus === []) {
+            return new LengthAwarePaginator(
+                [],
+                $total,
+                $perPage,
+                $page,
+                ['path' => $path, 'query' => $query],
+            );
+        }
+
+        $pageRows = $this->listQueryFromRollup($rollup)
+            ->whereIn('profit.product_code', $pageSkus)
+            ->get()
+            ->keyBy(fn (object $row): string => (string) ($row->product_code ?? ''));
+
+        $orderedPageRows = collect();
+        foreach ($pageSkus as $sku) {
+            $rowObject = $pageRows->get($sku);
+            if ($rowObject !== null) {
+                $orderedPageRows->push($rowObject);
+            }
+        }
+
+        $rows = $this->buildRowsForSkus($orderedPageRows, $pageSkus, $fromDate, $toDate);
+
+        return new LengthAwarePaginator(
+            $rows,
+            $total,
+            $perPage,
+            $page,
+            ['path' => $path, 'query' => $query],
+        );
+    }
+
+    private function rollupTotalCount(
+        string $fromDate,
+        string $toDate,
+        string $search,
+        Builder $rollup,
+    ): int {
+        $lifetime = $this->lifetimeDateRange();
+        $isLifetimeUnfiltered = $search === ''
+            && $fromDate === $lifetime['from']
+            && $toDate === $lifetime['to'];
+
+        if ($isLifetimeUnfiltered) {
+            return (int) Cache::remember(
+                self::LIFETIME_ROLLUP_TOTAL_CACHE_KEY.'/'.$toDate,
+                now()->addMinutes(self::ROLLUP_TOTAL_CACHE_MINUTES),
+                fn (): int => Enox::query()->fromSub((clone $rollup), 'profit_rollup')->count(),
+            );
+        }
+
+        return Enox::query()->fromSub((clone $rollup), 'profit_rollup')->count();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function cachedProfitRankedSkus(
+        string $fromDate,
+        string $toDate,
+        string $search,
+        string $sortDir,
+    ): array {
+        $direction = $sortDir === 'asc' ? 'asc' : 'desc';
+        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.implode(':', [
+            $fromDate,
+            $toDate,
+            hash('xxh128', $search),
+            $direction,
+        ]);
+
+        /** @var list<string> */
+        return Cache::remember(
+            $cacheKey,
+            now()->addMinutes(self::PROFIT_RANK_CACHE_MINUTES),
+            fn (): array => $this->buildProfitRankedSkus($fromDate, $toDate, $search, $direction),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function buildProfitRankedSkus(
+        string $fromDate,
+        string $toDate,
+        string $search,
+        string $sortDir,
+    ): array {
+        $rollup = $this->rollupSubquery($fromDate, $toDate, $search);
+        $rollupQuery = Enox::query()->fromSub($rollup, 'profit');
+
+        $productCodes = (clone $rollupQuery)
+            ->orderBy('profit.product_code')
             ->pluck('product_code')
             ->map(fn ($code): string => (string) $code)
             ->filter()
-            ->unique()
             ->values()
             ->all();
 
-        $productMeta = $this->productMetaBySkus($skus);
-        $dateWiseNetBySku = $this->dateWiseNetBySkus($fromDate, $toDate, $skus);
+        if ($productCodes === []) {
+            return [];
+        }
 
-        $rows = $pageRows
-            ->map(fn (object $row): array => $this->mapRow(
-                $row,
-                $productMeta,
-                $dateWiseNetBySku[(string) ($row->product_code ?? '')] ?? ['product' => [], 'platforms' => []],
-            ))
-            ->all();
+        $conversionRate = $this->fobConversionRate();
+        $calculator = new StyleProfitFobCalculator();
 
-        $fobBySku = $this->skuWiseFobPrices($skus);
-        $rows = $this->enrichRowsWithFob($rows, $fobBySku);
+        /** @var list<array{ecom_sku: string, profit_amount: float}> $sortRows */
+        $sortRows = [];
+
+        foreach (array_chunk($productCodes, self::PROFIT_RANK_BUILD_CHUNK_SIZE) as $skuChunk) {
+            $chunkMetrics = (clone $rollupQuery)
+                ->whereIn('profit.product_code', $skuChunk)
+                ->selectRaw('profit.product_code as product_code')
+                ->selectRaw('(profit.sold_qty - profit.refund_qty) as net_qty')
+                ->selectRaw('(profit.sold_amount - profit.refund_amount) as net_amount')
+                ->get();
+
+            $fobBySku = $this->skuWiseFobPrices($skuChunk);
+
+            foreach ($chunkMetrics as $row) {
+                $sku = (string) ($row->product_code ?? '');
+                /** @var Collection<int, object> $tiers */
+                $tiers = $fobBySku->get($sku, collect());
+
+                $sortRows[] = [
+                    'ecom_sku' => $sku,
+                    'profit_amount' => $calculator->profitAmountGbp(
+                        (int) ($row->net_qty ?? 0),
+                        (float) ($row->net_amount ?? 0),
+                        $tiers,
+                        $conversionRate,
+                    ),
+                ];
+            }
+
+            unset($chunkMetrics, $fobBySku);
+        }
+
+        unset($productCodes, $calculator);
 
         $descending = $sortDir !== 'asc';
-        usort($rows, function (array $a, array $b) use ($descending): int {
-            $profitCompare = ($a['fob']['profit_amount'] ?? 0.0) <=> ($b['fob']['profit_amount'] ?? 0.0);
+        usort($sortRows, function (array $a, array $b) use ($descending): int {
+            $profitCompare = ($a['profit_amount'] ?? 0.0) <=> ($b['profit_amount'] ?? 0.0);
             if ($profitCompare === 0) {
                 return strcmp((string) ($a['ecom_sku'] ?? ''), (string) ($b['ecom_sku'] ?? ''));
             }
@@ -444,16 +623,10 @@ class EcommerceStyleProfitService
             return $descending ? -$profitCompare : $profitCompare;
         });
 
-        $offset = max(0, ($page - 1) * $perPage);
-        $pageItems = array_slice($rows, $offset, $perPage);
-
-        return new LengthAwarePaginator(
-            $pageItems,
-            $total,
-            $perPage,
-            $page,
-            ['path' => $path, 'query' => $query],
-        );
+        return array_values(array_map(
+            fn (array $row): string => (string) ($row['ecom_sku'] ?? ''),
+            $sortRows,
+        ));
     }
 
     private function applySort(Builder $query, string $sortKey, string $sortDir): void
@@ -473,16 +646,51 @@ class EcommerceStyleProfitService
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRowsWithFob(array $rows, Collection $fobBySku, $conversionRate = null): array
+    public function enrichRowsWithSkuFobOnly(array $rows, Collection $fobBySku, ?float $conversionRate = null): array
+    {
+        $rate = $conversionRate ?? $this->fobConversionRate();
+
+        return (new StyleProfitFobCalculator())->enrichRowsSkuFobOnly($rows, $fobBySku, $rate);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public function enrichRowsWithFob(array $rows, Collection $fobBySku, ?float $conversionRate = null): array
     {
         $rate = $conversionRate ?? $this->fobConversionRate();
 
         return (new StyleProfitFobCalculator())->enrichRows($rows, $fobBySku, $rate);
     }
 
+    /**
+     * @param  list<string>  $skus
+     * @return list<string>
+     */
+    private function skusNeedingDateWiseNet(array $skus, Collection $fobBySku): array
+    {
+        if ($skus === []) {
+            return [];
+        }
+
+        $calculator = new StyleProfitFobCalculator();
+
+        return array_values(array_filter($skus, function (string $sku) use ($fobBySku, $calculator): bool {
+            /** @var Collection<int, object> $tiers */
+            $tiers = $fobBySku->get($sku, collect());
+
+            return $calculator->hasMultipleFobPricesForSku($tiers);
+        }));
+    }
+
     public function fobConversionRate(): float
     {
-        return (float) (SellingChartExpense::activeOrdered()->first()?->conversion_rate ?? 0);
+        return (float) Cache::remember(
+            self::FOB_CONVERSION_RATE_CACHE_KEY,
+            now()->addMinutes(30),
+            fn (): float => (float) (SellingChartExpense::activeOrdered()->first()?->conversion_rate ?? 0),
+        );
     }
 
     public function skuWiseFobPrices($skus = [])
