@@ -120,7 +120,7 @@ return [
             ],
             'style_profit' => [
                 'guard' => 'web',
-                'actions' => ['index'],
+                'actions' => ['index', 'export'],
             ],
         ],
 

@@ -29,6 +29,8 @@ class EcommerceStyleProfitService
     /** @var int SKUs processed per batch when building the P/L rank (limits peak memory). */
     private const PROFIT_RANK_BUILD_CHUNK_SIZE = 600;
 
+    private const EXPORT_CHUNK_SIZE = 400;
+
     public const SORT_PROFIT_AMOUNT = 'profit_amount';
 
     /** @var array<string, string> */
@@ -691,6 +693,82 @@ class EcommerceStyleProfitService
             now()->addMinutes(30),
             fn (): float => (float) (SellingChartExpense::activeOrdered()->first()?->conversion_rate ?? 0),
         );
+    }
+
+    /**
+     * Stream export rows in chunks (current filters + sort).
+     *
+     * @param  callable(list<array<string, mixed>>): void  $onChunk
+     */
+    public function exportRowsInChunks(
+        string $fromDate,
+        string $toDate,
+        string $search,
+        string $sortKey,
+        string $sortDir,
+        callable $onChunk,
+    ): void {
+        $rollup = $this->rollupSubquery($fromDate, $toDate, $search);
+
+        if ($sortKey === self::SORT_PROFIT_AMOUNT) {
+            $orderedSkus = $this->cachedProfitRankedSkus($fromDate, $toDate, $search, $sortDir);
+            foreach (array_chunk($orderedSkus, self::EXPORT_CHUNK_SIZE) as $skuChunk) {
+                $onChunk($this->rowsForOrderedSkuChunk($rollup, $skuChunk, $fromDate, $toDate));
+            }
+
+            return;
+        }
+
+        $listQuery = $this->listQueryFromRollup($rollup);
+        $this->applySort($listQuery, $sortKey, $sortDir);
+
+        $page = 1;
+        do {
+            $pageRows = $listQuery->forPage($page, self::EXPORT_CHUNK_SIZE)->get();
+            if ($pageRows->isEmpty()) {
+                break;
+            }
+
+            $skus = $pageRows
+                ->pluck('product_code')
+                ->map(fn ($code): string => (string) $code)
+                ->filter()
+                ->values()
+                ->all();
+
+            $onChunk($this->buildRowsForSkus($pageRows, $skus, $fromDate, $toDate));
+            $page++;
+        } while ($pageRows->count() === self::EXPORT_CHUNK_SIZE);
+    }
+
+    /**
+     * @param  list<string>  $skuChunk
+     * @return list<array<string, mixed>>
+     */
+    private function rowsForOrderedSkuChunk(
+        Builder $rollup,
+        array $skuChunk,
+        string $fromDate,
+        string $toDate,
+    ): array {
+        if ($skuChunk === []) {
+            return [];
+        }
+
+        $pageRows = $this->listQueryFromRollup($rollup)
+            ->whereIn('profit.product_code', $skuChunk)
+            ->get()
+            ->keyBy(fn (object $row): string => (string) ($row->product_code ?? ''));
+
+        $orderedPageRows = collect();
+        foreach ($skuChunk as $sku) {
+            $rowObject = $pageRows->get($sku);
+            if ($rowObject !== null) {
+                $orderedPageRows->push($rowObject);
+            }
+        }
+
+        return $this->buildRowsForSkus($orderedPageRows, $skuChunk, $fromDate, $toDate);
     }
 
     public function skuWiseFobPrices($skus = [])

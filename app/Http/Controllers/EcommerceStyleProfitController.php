@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\EcomActivityListService;
+use App\Services\Shop\EcommerceStyleProfitExportService;
 use App\Services\Shop\EcommerceStyleProfitService;
 use App\Support\TrackerTime;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class EcommerceStyleProfitController extends Controller
@@ -44,6 +46,39 @@ class EcommerceStyleProfitController extends Controller
     ): View {
         Gate::authorize('ecommerce.style_profit.index');
 
+        $context = $this->listContext($request, $profitService);
+
+        return view('ecommerce.style_profit.index', $context);
+    }
+
+    public function export(
+        Request $request,
+        EcommerceStyleProfitService $profitService,
+        EcommerceStyleProfitExportService $exportService,
+    ): BinaryFileResponse {
+        Gate::authorize('ecommerce.style_profit.export');
+
+        $context = $this->listContext($request, $profitService, forExport: true);
+
+        return $exportService->download(
+            $profitService,
+            $context['dateFrom'],
+            $context['dateTo'],
+            $context['search'],
+            $context['sortBy'],
+            $context['sortDir'],
+            $context['filterSummary'],
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function listContext(
+        Request $request,
+        EcommerceStyleProfitService $profitService,
+        bool $forExport = false,
+    ): array {
         $period = $this->resolvePeriod($request);
         if ($period === 'lifetime') {
             $lifetimeDates = $profitService->lifetimeDateRange();
@@ -83,21 +118,23 @@ class EcommerceStyleProfitController extends Controller
         $connectionError = null;
         $paginator = null;
 
-        try {
-            $paginator = $profitService->paginate(
-                $fromDate,
-                $toDate,
-                $search,
-                $sortKey,
-                $sortDir,
-                self::PER_PAGE,
-                max(1, $request->integer('page', 1)),
-                $request->url(),
-                $request->query(),
-            );
-        } catch (Throwable $exception) {
-            $connectionError = 'Could not load style profit from the Enorsia database replica. Check ENOX_DB_* settings.';
-            report($exception);
+        if (! $forExport) {
+            try {
+                $paginator = $profitService->paginate(
+                    $fromDate,
+                    $toDate,
+                    $search,
+                    $sortKey,
+                    $sortDir,
+                    self::PER_PAGE,
+                    max(1, $request->integer('page', 1)),
+                    $request->url(),
+                    $request->query(),
+                );
+            } catch (Throwable $exception) {
+                $connectionError = 'Could not load style profit from the Enorsia database replica. Check ENOX_DB_* settings.';
+                report($exception);
+            }
         }
 
         $filtersActive = $search !== ''
@@ -105,36 +142,82 @@ class EcommerceStyleProfitController extends Controller
             || $sortDir !== 'desc'
             || $period !== self::DEFAULT_PERIOD;
 
-        return view('ecommerce.style_profit.index', [
+        $data = [
+            'period' => $period,
+            'periodLabel' => $this->periodLabel($period),
+            'periodPresets' => self::PERIOD_PRESETS,
+            'dateFrom' => $fromDate,
+            'dateTo' => $toDate,
+            'rangeLabel' => TrackerTime::formatLocalDateRangeLabel($range['from'], $range['to']),
+            'filterQuery' => $filterQuery,
+            'filterFormAction' => route('admin.ecommerce.style-profit.index'),
+            'resetUrl' => route('admin.ecommerce.style-profit.index'),
+            'drawerResetUrl' => route('admin.ecommerce.style-profit.index', array_filter([
+                'period' => $period !== self::DEFAULT_PERIOD ? $period : null,
+                'date_from' => $period === 'custom' ? $fromDate : null,
+                'date_to' => $period === 'custom' ? $toDate : null,
+            ])),
+            'prevUrl' => $prevQuery ? route('admin.ecommerce.style-profit.index', $prevQuery + $catalogQuery) : null,
+            'nextUrl' => $nextQuery ? route('admin.ecommerce.style-profit.index', $nextQuery + $catalogQuery) : null,
+            'exportUrl' => route('admin.ecommerce.style-profit.export', $filterQuery),
+            'periodPresetUrl' => fn (string $periodKey) => route(
+                'admin.ecommerce.style-profit.index',
+                ['period' => $periodKey] + $catalogQuery,
+            ),
+        ];
+
+        if ($forExport) {
+            return [
+                'dateFrom' => $fromDate,
+                'dateTo' => $toDate,
+                'search' => $search,
+                'sortBy' => $sortKey,
+                'sortDir' => $sortDir,
+                'filterSummary' => $this->buildFilterSummary($period, $search, $sortKey, $sortDir, $range),
+            ];
+        }
+
+        return [
             'rows' => $paginator,
             'sortBy' => $sortKey,
             'sortDir' => $sortDir,
             'search' => $search,
             'connectionError' => $connectionError,
-            'data' => [
-                'period' => $period,
-                'periodLabel' => $this->periodLabel($period),
-                'periodPresets' => self::PERIOD_PRESETS,
-                'dateFrom' => $fromDate,
-                'dateTo' => $toDate,
-                'rangeLabel' => TrackerTime::formatLocalDateRangeLabel($range['from'], $range['to']),
-                'filterQuery' => $filterQuery,
-                'filterFormAction' => route('admin.ecommerce.style-profit.index'),
-                'resetUrl' => route('admin.ecommerce.style-profit.index'),
-                'drawerResetUrl' => route('admin.ecommerce.style-profit.index', array_filter([
-                    'period' => $period !== self::DEFAULT_PERIOD ? $period : null,
-                    'date_from' => $period === 'custom' ? $fromDate : null,
-                    'date_to' => $period === 'custom' ? $toDate : null,
-                ])),
-                'prevUrl' => $prevQuery ? route('admin.ecommerce.style-profit.index', $prevQuery + $catalogQuery) : null,
-                'nextUrl' => $nextQuery ? route('admin.ecommerce.style-profit.index', $nextQuery + $catalogQuery) : null,
-                'periodPresetUrl' => fn (string $periodKey) => route(
-                    'admin.ecommerce.style-profit.index',
-                    ['period' => $periodKey] + $catalogQuery,
-                ),
-            ],
+            'data' => $data,
             'filtersActive' => $filtersActive,
-        ]);
+        ];
+    }
+
+    private function buildFilterSummary(
+        string $period,
+        string $search,
+        string $sortKey,
+        string $sortDir,
+        array $range,
+    ): string {
+        $parts = [
+            $period === 'lifetime'
+                ? 'Lifetime'
+                : TrackerTime::formatLocalDateRangeLabel($range['from'], $range['to']),
+        ];
+
+        if ($search !== '') {
+            $parts[] = 'Search: '.$search;
+        }
+
+        $sortLabels = [
+            'sold_qty' => 'Sold Qty',
+            'sold_amount' => 'Sold Amount',
+            'refund_qty' => 'Refund Qty',
+            'refund_amount' => 'Refund Amount',
+            'net_qty' => 'Net Qty',
+            'net_amount' => 'Net Amount',
+            EcommerceStyleProfitService::SORT_PROFIT_AMOUNT => 'P/L',
+        ];
+
+        $parts[] = 'Sort: '.($sortLabels[$sortKey] ?? $sortKey).' ('.strtoupper($sortDir).')';
+
+        return implode(' · ', $parts);
     }
 
     private function resolvePeriod(Request $request): string

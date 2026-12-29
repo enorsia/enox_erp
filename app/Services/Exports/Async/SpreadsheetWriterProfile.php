@@ -304,6 +304,28 @@ final class SpreadsheetWriterProfile
         );
     }
 
+    public static function ecomStyleProfit(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'ecom_style_profit',
+            columnCount: $columnCount,
+            mergeEndColumn: min(max(1, $columnCount - 1), 5),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 2,
+            moneyColumnStart: 3,
+            moneyColumnEnd: 10,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'STYLE PROFIT REPORT',
+            overflowSheetPrefix: 'Profit Data',
+            autoSizeColumnsFromContent: true,
+        );
+    }
+
     public static function ecomRankingProducts(array $headings): self
     {
         $columnCount = max(1, count($headings));
