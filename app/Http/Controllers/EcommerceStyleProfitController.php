@@ -60,7 +60,27 @@ class EcommerceStyleProfitController extends Controller
 
         $context = $this->listContext($request, $profitService, forExport: true);
 
-        return $exportService->download(
+        return $exportService->downloadGrouped(
+            $profitService,
+            $context['dateFrom'],
+            $context['dateTo'],
+            $context['search'],
+            $context['sortBy'],
+            $context['sortDir'],
+            $context['filterSummary'],
+        );
+    }
+
+    public function exportSummary(
+        Request $request,
+        EcommerceStyleProfitService $profitService,
+        EcommerceStyleProfitExportService $exportService,
+    ): BinaryFileResponse {
+        Gate::authorize('ecommerce.style_profit.export');
+
+        $context = $this->listContext($request, $profitService, forExport: true);
+
+        return $exportService->downloadSummary(
             $profitService,
             $context['dateFrom'],
             $context['dateTo'],
@@ -154,7 +174,8 @@ class EcommerceStyleProfitController extends Controller
             'resetUrl' => route('admin.ecommerce.style-performance.index'),
             'prevUrl' => $prevQuery ? route('admin.ecommerce.style-performance.index', $prevQuery + $catalogQuery) : null,
             'nextUrl' => $nextQuery ? route('admin.ecommerce.style-performance.index', $nextQuery + $catalogQuery) : null,
-            'exportUrl' => route('admin.ecommerce.style-performance.export', $filterQuery),
+            'exportGroupedUrl' => route('admin.ecommerce.style-performance.export', $filterQuery),
+            'exportSummaryUrl' => route('admin.ecommerce.style-performance.export-summary', $filterQuery),
             'periodPresetUrl' => fn (string $periodKey) => route(
                 'admin.ecommerce.style-performance.index',
                 ['period' => $periodKey] + $catalogQuery,

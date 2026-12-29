@@ -56,8 +56,8 @@
                     </div>
                 </div>
                 <div class="etd-page-header-toolbar">
-                    <div class="etd-header-toolbar-row">
-                        <div class="etd-header-period-nav etd-print-hide">
+                    <div class="etd-header-toolbar-row !overflow-visible">
+                        <div class="etd-header-period-nav etd-print-hide min-w-0 max-w-full overflow-x-auto overflow-y-visible">
                             @if ($data['prevUrl'] ?? null)
                                 <a href="{{ $data['prevUrl'] }}" class="etd-segmented-btn etd-date-nav-btn no-underline" aria-label="Previous period"><svg class="etd-date-nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 19l-7-7 7-7"/></svg></a>
                             @endif
@@ -90,14 +90,38 @@
                         </div>
                         <div class="etd-header-toolbar-icon-group etd-header-toolbar-icon-group--actions">
                             @can('ecommerce.style_profit.export')
-                                <a href="{{ $data['exportUrl'] ?? '#' }}"
-                                   class="etd-header-btn etd-topbar-btn--export etd-print-hide no-underline"
-                                   title="Export Style Performance to Excel">
-                                    <svg class="etd-header-btn-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                    </svg>
-                                    <span class="etd-header-btn-text">Export Excel</span>
-                                </a>
+                                <div class="group relative inline-flex etd-print-hide js-style-profit-export-dropdown">
+                                    <button type="button"
+                                            class="etd-header-btn etd-topbar-btn--export js-style-profit-export-dropdown-toggle max-md:!min-w-0 max-md:px-2.5"
+                                            aria-haspopup="menu"
+                                            aria-expanded="false"
+                                            aria-controls="style-profit-export-menu">
+                                        <svg class="etd-header-btn-icon max-md:mr-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                        <span class="etd-header-btn-text max-md:!inline">Export</span>
+                                        <svg class="ml-0.5 h-3.5 w-3.5 shrink-0 opacity-85 transition-transform duration-150 group-[.is-export-menu-open]:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
+                                    <div id="style-profit-export-menu"
+                                         class="js-style-profit-export-menu fixed z-50 min-w-[11.5rem] rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-600 dark:bg-slate-800 dark:shadow-black/35"
+                                         role="menu"
+                                         hidden>
+                                        <a href="{{ $data['exportSummaryUrl'] ?? '#' }}"
+                                           class="block rounded-md px-2.5 py-2 text-[13px] font-medium leading-snug text-slate-700 no-underline hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                                           role="menuitem"
+                                           title="One row per style (totals only)">
+                                            Export summary
+                                        </a>
+                                        <a href="{{ $data['exportGroupedUrl'] ?? '#' }}"
+                                           class="block rounded-md px-2.5 py-2 text-[13px] font-medium leading-snug text-slate-700 no-underline hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                                           role="menuitem"
+                                           title="Excel: total per style; platform rows hidden until you click + on the left">
+                                            Export by platform
+                                        </a>
+                                    </div>
+                                </div>
                             @endcan
                         </div>
                     </div>

@@ -79,6 +79,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     Route::get('ecommerce/department-product-sales/export', [EcommerceDepartmentProductSalesController::class, 'export'])->name('ecommerce.department-product-sales.export');
     Route::get('ecommerce/style-performance', [EcommerceStyleProfitController::class, 'index'])->name('ecommerce.style-performance.index');
     Route::get('ecommerce/style-performance/export', [EcommerceStyleProfitController::class, 'export'])->name('ecommerce.style-performance.export');
+    Route::get('ecommerce/style-performance/export/summary', [EcommerceStyleProfitController::class, 'exportSummary'])->name('ecommerce.style-performance.export-summary');
     Route::get('ecommerce/ranking-products', [EcommerceRankingProductsController::class, 'index'])->name('ecommerce.ranking-products.index');
     Route::get('ecommerce/ranking-products/export', [EcommerceRankingProductsController::class, 'export'])->name('ecommerce.ranking-products.export');
 

@@ -9482,6 +9482,15 @@ a.etd-pager__btn:hover {
     .etd-page--ctr-summary .etd-topbar-btn--export .etd-header-btn-icon {
         margin: 0;
     }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-topbar-btn--export .etd-header-btn-text {
+        display: inline;
+    }
+
+    #ecom-tracker-dashboard-content.etd-page--style-profit .etd-topbar-btn--export {
+        min-width: 0;
+        padding-inline: 0.65rem;
+    }
 }
 
 @media (max-width: 639px) {
@@ -14892,6 +14901,7 @@ main:has(> #ecom-tracker-dashboard-content) {
     justify-content: space-between;
     align-items: center;
     gap: 0.35rem 0.5rem;
+    overflow: visible;
 }
 
 #ecom-tracker-dashboard-content.etd-page--style-profit .etd-header-period-nav {

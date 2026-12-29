@@ -50,9 +50,109 @@ function initStyleProfitExpand() {
     });
 }
 
+function positionStyleProfitExportMenu(dropdown) {
+    const toggle = dropdown.querySelector('.js-style-profit-export-dropdown-toggle');
+    const menu = dropdown.querySelector('.js-style-profit-export-menu');
+    if (!toggle || !menu) {
+        return;
+    }
+
+    const rect = toggle.getBoundingClientRect();
+    const gap = 6;
+    menu.style.top = `${rect.bottom + gap}px`;
+    menu.style.left = `${rect.right}px`;
+    menu.style.transform = 'translateX(-100%)';
+}
+
+function clearStyleProfitExportMenuPosition(menu) {
+    menu.style.top = '';
+    menu.style.left = '';
+    menu.style.transform = '';
+}
+
+function setStyleProfitExportDropdownOpen(dropdown, open) {
+    const toggle = dropdown.querySelector('.js-style-profit-export-dropdown-toggle');
+    const menu = dropdown.querySelector('.js-style-profit-export-menu');
+    if (!toggle || !menu) {
+        return;
+    }
+
+    dropdown.classList.toggle('is-export-menu-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+    if (open) {
+        menu.hidden = false;
+        positionStyleProfitExportMenu(dropdown);
+    } else {
+        menu.hidden = true;
+        clearStyleProfitExportMenuPosition(menu);
+    }
+}
+
+function initStyleProfitExportDropdown() {
+    const page = document.querySelector('.etd-page--style-profit');
+    if (!page) {
+        return;
+    }
+
+    const dropdown = page.querySelector('.js-style-profit-export-dropdown');
+    if (!dropdown) {
+        return;
+    }
+
+    const toggle = dropdown.querySelector('.js-style-profit-export-dropdown-toggle');
+    if (!toggle) {
+        return;
+    }
+
+    toggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const willOpen = !dropdown.classList.contains('is-export-menu-open');
+        setStyleProfitExportDropdownOpen(dropdown, willOpen);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!dropdown.classList.contains('is-export-menu-open')) {
+            return;
+        }
+        if (dropdown.contains(event.target)) {
+            return;
+        }
+        setStyleProfitExportDropdownOpen(dropdown, false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && dropdown.classList.contains('is-export-menu-open')) {
+            setStyleProfitExportDropdownOpen(dropdown, false);
+            toggle.focus();
+        }
+    });
+
+    window.addEventListener(
+        'resize',
+        () => {
+            if (dropdown.classList.contains('is-export-menu-open')) {
+                positionStyleProfitExportMenu(dropdown);
+            }
+        },
+        { passive: true },
+    );
+
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (dropdown.classList.contains('is-export-menu-open')) {
+                setStyleProfitExportDropdownOpen(dropdown, false);
+            }
+        },
+        { passive: true, capture: true },
+    );
+}
+
 function initStyleProfitPage() {
     initStyleProfitExpand();
     initStyleProfitFancybox();
+    initStyleProfitExportDropdown();
 }
 
 if (document.readyState === 'loading') {
