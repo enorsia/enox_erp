@@ -3,7 +3,6 @@
 namespace App\Services\Shop;
 
 use App\Models\SellingChartExpense;
-use App\Support\EcommerceProductPresentation;
 use App\Support\Enox;
 use App\Support\TrackerTime;
 use Illuminate\Database\Query\Builder;
@@ -449,9 +448,9 @@ class EcommerceStyleProfitService
             'net_qty' => (int) ($row->net_qty ?? ($soldQty - $refundQty)),
             'net_amount' => (float) ($row->net_amount ?? ($soldAmount - $refundAmount)),
             'product_name' => (string) ($meta?->product_name ?? ''),
-            'product_url' => EcommerceProductPresentation::storefrontProductUrl(is_string($slug) ? $slug : null),
-            'image_url' => EcommerceProductPresentation::imageUrl(is_string($featuredImage) ? $featuredImage : null),
-            'image_url_full' => EcommerceProductPresentation::imageUrlFull(is_string($featuredImage) ? $featuredImage : null),
+            'product_url' => enorsiaStyleUrl(is_string($slug) ? $slug : null),
+            'image_url' => cloudflareImage(is_string($featuredImage) ? $featuredImage : null, 160),
+            'image_url_full' => cloudflareImage(is_string($featuredImage) ? $featuredImage : null),
             // 'date_wise_net' => $dateWiseNet['product'] ?? [],
             'platforms' => $platforms,
         ];
