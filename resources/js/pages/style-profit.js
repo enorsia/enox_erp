@@ -1,3 +1,24 @@
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
+import { prepareFancyboxPublicLinks } from './fancybox-public-url';
+
+const STYLE_PROFIT_FANCYBOX_SELECTOR = '[data-fancybox^="gallery-style-profit-"]';
+
+function initStyleProfitFancybox() {
+    const page = document.querySelector('.etd-page--style-profit');
+    if (!page) {
+        return;
+    }
+
+    prepareFancyboxPublicLinks(STYLE_PROFIT_FANCYBOX_SELECTOR, page);
+    Fancybox.bind(page, STYLE_PROFIT_FANCYBOX_SELECTOR, {
+        closeButton: 'top',
+        Thumbs: {
+            type: 'classic',
+        },
+    });
+}
+
 function initStyleProfitExpand() {
     const page = document.querySelector('.etd-page--style-profit');
     if (!page) {
@@ -29,8 +50,13 @@ function initStyleProfitExpand() {
     });
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initStyleProfitExpand, { once: true });
-} else {
+function initStyleProfitPage() {
     initStyleProfitExpand();
+    initStyleProfitFancybox();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initStyleProfitPage, { once: true });
+} else {
+    initStyleProfitPage();
 }

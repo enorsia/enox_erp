@@ -212,7 +212,7 @@ class EcommerceStyleProfitController extends Controller
             'refund_amount' => 'Refund Amount',
             'net_qty' => 'Net Qty',
             'net_amount' => 'Net Amount',
-            EcommerceStyleProfitService::SORT_PROFIT_AMOUNT => 'P/L',
+            EcommerceStyleProfitService::SORT_PROFIT_AMOUNT => 'Gross Amount',
         ];
 
         $parts[] = 'Sort: '.($sortLabels[$sortKey] ?? $sortKey).' ('.strtoupper($sortDir).')';

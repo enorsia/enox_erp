@@ -21,8 +21,7 @@ class EcommerceStyleProfitExportService
         'Net Amount',
         'FOB (USD)',
         'FOB (GBP)',
-        'Status',
-        'P/L',
+        'Gross Amount',
     ];
 
     public function download(
@@ -67,7 +66,6 @@ class EcommerceStyleProfitExportService
                         round((float) ($row['net_amount'] ?? 0), 2),
                         (string) ($fob['current_fob_usd'] ?? '—'),
                         (string) ($fob['current_fob_gbp'] ?? '—'),
-                        (string) ($fob['status_label'] ?? 'Break-even'),
                         (string) ($fob['profit_amount_formatted'] ?? '£0.00'),
                     ];
                 }

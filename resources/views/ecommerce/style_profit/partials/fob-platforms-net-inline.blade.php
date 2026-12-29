@@ -12,7 +12,7 @@
         aria-label="Platform net FOB by channel">
         @foreach ($platforms as $platform)
             <div class="{{ $groupClass }}" role="listitem">
-                <span class="shrink-0 border-b border-slate-200 pb-1 text-[11px] font-semibold text-slate-600 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2 dark:border-slate-600 dark:text-slate-200">
+                <span class="shrink-0 border-b border-slate-200 pb-1 text-[11px] font-semibold whitespace-nowrap text-slate-600 sm:w-[8.25rem] sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2 dark:border-slate-600 dark:text-slate-200">
                     {{ $platform['label'] }}
                 </span>
                 <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">

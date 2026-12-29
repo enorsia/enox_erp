@@ -27,4 +27,15 @@ final class EcommerceProductPresentation
 
         return "{$base}/{$image}/w={$width}";
     }
+
+    public static function imageUrlFull(?string $image): ?string
+    {
+        $url = self::imageUrl($image);
+
+        if ($url === null) {
+            return null;
+        }
+
+        return preg_replace('#/w=\d+$#', '/public', $url) ?: $url;
+    }
 }

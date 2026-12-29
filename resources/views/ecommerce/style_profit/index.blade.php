@@ -7,7 +7,7 @@
         $defaultPeriod = \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_PERIOD;
         $labelOnlyColumns = ['po_style_number', 'ecom_sku'];
         $metricSortColumns = [
-            'po_style_number' => 'PO Style Number',
+            'po_style_number' => 'Style Number',
             'ecom_sku' => 'Ecom SKU',
             'sold_qty' => 'Sold Qty',
             'sold_amount' => 'Sold Amount',
@@ -128,7 +128,13 @@
                 <table class="etd-table etd-table--ctr-summary etd-table--style-profit w-full text-[13px] border-collapse">
                     <thead>
                         <tr>
-                            <th class="whitespace-nowrap etd-ctr-summary-col--expand" aria-label="Expand"></th>
+                            <th class="whitespace-nowrap etd-ctr-summary-col--expand" scope="col" aria-label="Row details">
+                                <span class="style-profit-expand-col-heading text-slate-400 dark:text-slate-500" aria-hidden="true" title="Details">
+                                    <svg class="h-[1.125rem] w-[1.125rem] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
+                                    </svg>
+                                </span>
+                            </th>
                             @foreach ($metricSortColumns as $sortKey => $sortLabel)
                                 @php $isActiveSort = ($sortBy ?? \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_SORT) === $sortKey; @endphp
                                 <th @class([
@@ -163,18 +169,17 @@
                                     @endif
                                 </th>
                             @endforeach
-                            <th class="whitespace-nowrap etd-ctr-summary-col--num">Current FOB</th>
-                            <th class="whitespace-nowrap etd-ctr-summary-col--label">Status</th>
+                            <th class="whitespace-nowrap etd-ctr-summary-col--num">FOB Amount</th>
                             @php $isActiveProfitSort = ($sortBy ?? \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_SORT) === 'profit_amount'; @endphp
                             <th class="whitespace-nowrap etd-ctr-summary-col--num">
                                 <span class="inline-flex items-center justify-center gap-0.5 w-full min-w-0">
-                                    <span class="text-slate-600 dark:text-slate-300 font-medium" title="Profit / Loss">P/L</span>
+                                    <span class="text-slate-600 dark:text-slate-300 font-medium">Gross Amount</span>
                                     <a href="{{ $sortUrl('profit_amount') }}"
                                        class="inline-flex flex-col items-center justify-center leading-none gap-px shrink-0 p-0.5 rounded transition-colors
                                             {{ $isActiveProfitSort
                                                 ? 'text-slate-700 dark:text-slate-200'
                                                 : 'text-slate-400/90 dark:text-slate-500 hover:text-slate-500 dark:hover:text-slate-400' }}"
-                                       aria-label="Sort by Profit / Loss"
+                                       aria-label="Sort by Gross Amount"
                                        @if ($isActiveProfitSort) aria-sort="{{ $sortDir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                                         <svg @class([
                                             'w-3 h-3 transition-colors',
@@ -210,7 +215,7 @@
                                         </svg>
                                     </button>
                                 </td>
-                                <td class="style-profit-mobile-style etd-ctr-summary-col etd-ctr-summary-col--label text-[12px] font-semibold leading-snug text-slate-800 dark:text-slate-100" data-label="PO Style Number">{{ $row['po_style_number'] }}</td>
+                                <td class="style-profit-mobile-style etd-ctr-summary-col etd-ctr-summary-col--label text-[12px] font-semibold leading-snug text-slate-800 dark:text-slate-100" data-label="Style Number">{{ $row['po_style_number'] }}</td>
                                 <td class="style-profit-mobile-sku etd-ctr-summary-col etd-ctr-summary-col--label font-mono text-[12px] text-slate-600 dark:text-slate-300" data-label="Ecom SKU">{{ $row['ecom_sku'] }}</td>
                                 <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Qty">{{ number_format((int) $row['sold_qty']) }}</td>
                                 <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Sold Amount">£{{ number_format((float) $row['sold_amount'], 2) }}</td>
@@ -218,30 +223,33 @@
                                 <td class="style-profit-mobile-metric etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="Refund Amount">£{{ number_format((float) $row['refund_amount'], 2) }}</td>
                                 <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums font-semibold" data-label="Net Qty">{{ number_format((int) $row['net_qty']) }}</td>
                                 <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums font-semibold" data-label="Net Amount">£{{ number_format((float) $row['net_amount'], 2) }}</td>
-                                <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums text-[12px] leading-snug" data-label="Current FOB">
+                                <td class="style-profit-mobile-highlight etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums text-[12px] leading-snug" data-label="FOB Amount">
                                     <span class="block">{{ $fob['current_fob_usd'] ?? '—' }}</span>
                                     <span class="block text-slate-500 dark:text-slate-400">{{ $fob['current_fob_gbp'] ?? '—' }}</span>
                                 </td>
-                                <td class="style-profit-mobile-highlight style-profit-mobile-status etd-ctr-summary-col etd-ctr-summary-col--label" data-label="Status">
-                                    @include('ecommerce.style_profit.partials.profit-status', [
-                                        'statusKey' => $fob['status'] ?? 'break_even',
-                                        'label' => $fob['status_label'] ?? 'Break-even',
-                                    ])
-                                </td>
-                                <td class="style-profit-mobile-highlight style-profit-mobile-pl etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums" data-label="P/L">
+                                <td class="style-profit-mobile-highlight style-profit-mobile-gross etd-ctr-summary-col etd-ctr-summary-col--num tabular-nums font-semibold" data-label="Gross Amount">
                                     <span @class([
-                                        'font-medium',
+                                        'font-semibold',
                                         'text-emerald-700 dark:text-emerald-300' => ($fob['status'] ?? '') === 'profit',
                                         'text-rose-700 dark:text-rose-300' => ($fob['status'] ?? '') === 'loss',
                                     ])>{{ $fob['profit_amount_formatted'] ?? '£0.00' }}</span>
                                 </td>
                             </tr>
                             <tr id="{{ $rowKey }}-detail" class="style-profit-detail style-profit-detail-row hidden" data-style-profit-detail="{{ $rowKey }}">
-                                <td colspan="12" class="style-profit-detail__td w-full max-w-full min-w-0 overflow-hidden border-t border-slate-200 bg-slate-50 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900/80">
+                                <td colspan="11" class="style-profit-detail__td w-full max-w-full min-w-0 overflow-hidden border-t border-slate-200 bg-slate-50 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900/80">
                                     <div class="style-profit-detail__inner box-border flex w-full max-w-full min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-start sm:gap-4">
                                         <div class="h-28 w-28 shrink-0">
                                             @if (!empty($row['image_url']))
-                                                <img src="{{ $row['image_url'] }}" alt="" class="h-28 w-28 rounded-lg border border-slate-200 bg-white object-cover dark:border-slate-600 dark:bg-slate-800" loading="lazy">
+                                                <a href="{{ $row['image_url_full'] ?? $row['image_url'] }}"
+                                                   data-fancybox="gallery-style-profit-{{ $rowKey }}"
+                                                   data-caption="{{ $row['po_style_number'] }} · {{ $row['ecom_sku'] }}"
+                                                   class="style-profit-product-image-link block h-28 w-28 overflow-hidden rounded-lg border border-slate-200 bg-white transition-all duration-150 hover:scale-105 hover:shadow-md dark:border-slate-600 dark:bg-slate-800"
+                                                   title="View larger image">
+                                                    <img src="{{ $row['image_url'] }}"
+                                                         alt="{{ $row['po_style_number'] }}"
+                                                         class="style-profit-product-image h-full w-full object-cover"
+                                                         loading="lazy">
+                                                </a>
                                             @else
                                                 <div class="flex h-28 w-28 items-center justify-center rounded-lg border border-slate-200 bg-white text-xl text-slate-400 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true">—</div>
                                             @endif
@@ -292,7 +300,7 @@
                             </tr>
                         @empty
                             <tr class="etd-ctr-summary-empty">
-                                <td colspan="12" class="etd-ctr-summary-empty__cell">
+                                <td colspan="11" class="etd-ctr-summary-empty__cell">
                                     No styles match this date range or search.
                                 </td>
                             </tr>

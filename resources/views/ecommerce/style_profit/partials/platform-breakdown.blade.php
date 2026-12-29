@@ -12,14 +12,7 @@
         @foreach ($platforms as $platform)
             @php $platformFob = $platform['fob'] ?? []; @endphp
             <article class="rounded-lg border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-600 dark:bg-slate-800/80">
-                <div class="mb-2.5 flex items-start justify-between gap-2">
-                    <h4 class="m-0 text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ $platform['label'] }}</h4>
-                    @include('ecommerce.style_profit.partials.profit-status', [
-                        'statusKey' => $platformFob['status'] ?? 'break_even',
-                        'label' => $platformFob['status_label'] ?? 'Break-even',
-                        'variant' => 'platform',
-                    ])
-                </div>
+                <h4 class="m-0 mb-2.5 text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ $platform['label'] }}</h4>
                 <dl class="grid grid-cols-2 gap-x-3 gap-y-2 border-b border-slate-100 pb-2.5 text-[11px] dark:border-slate-700">
                     <div>
                         <dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sold qty</dt>
@@ -53,7 +46,7 @@
                         <p class="m-0 tabular-nums text-slate-500 dark:text-slate-400">{{ $platformFob['current_fob_gbp'] ?? '—' }}</p>
                     </div>
                     <div class="shrink-0 text-right">
-                        <p class="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">P/L</p>
+                        <p class="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Gross Amount</p>
                         <p @class([
                             'm-0 mt-0.5 tabular-nums text-[13px] font-semibold',
                             'text-emerald-700 dark:text-emerald-300' => ($platformFob['status'] ?? '') === 'profit',
@@ -80,28 +73,38 @@
     </div>
 
     {{-- Desktop: table --}}
-    <div class="hidden w-full sm:block">
-        <div class="w-full overflow-x-auto">
-            <table class="style-profit-platform-table w-full border-collapse text-[12px]">
+    <div class="style-profit-platform-table-wrap hidden w-full min-w-0 sm:block">
+        <div class="w-full max-w-full overflow-x-auto [-ms-overflow-style:auto] [scrollbar-width:thin]">
+            <table class="style-profit-platform-table border-collapse text-[12px]">
+                <colgroup>
+                    <col class="style-profit-platform-table__col-platform">
+                    <col class="style-profit-platform-table__col-qty">
+                    <col class="style-profit-platform-table__col-amount">
+                    <col class="style-profit-platform-table__col-qty">
+                    <col class="style-profit-platform-table__col-amount">
+                    <col class="style-profit-platform-table__col-qty">
+                    <col class="style-profit-platform-table__col-amount">
+                    <col class="style-profit-platform-table__col-fob">
+                    <col class="style-profit-platform-table__col-gross">
+                </colgroup>
                 <thead>
                     <tr>
-                        <th class="text-left">Platform</th>
+                        <th class="style-profit-platform-table__platform text-left">Platform</th>
                         <th class="text-right">Sold Qty</th>
                         <th class="text-right">Sold Amount</th>
                         <th class="text-right">Refund Qty</th>
                         <th class="text-right">Refund Amount</th>
                         <th class="text-right">Net Qty</th>
                         <th class="text-right">Net Amount</th>
-                        <th class="text-right">FOB</th>
-                        <th class="text-left">Status</th>
-                        <th class="text-right" title="Profit / Loss">P/L</th>
+                        <th class="text-right">FOB Amount</th>
+                        <th class="text-right">Gross Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($platforms as $platform)
                         @php $platformFob = $platform['fob'] ?? []; @endphp
                         <tr>
-                            <td>{{ $platform['label'] }}</td>
+                            <td class="style-profit-platform-table__platform font-medium text-slate-800 dark:text-slate-100">{{ $platform['label'] }}</td>
                             <td class="tabular-nums text-right">{{ number_format((int) $platform['sold_qty']) }}</td>
                             <td class="tabular-nums text-right">£{{ number_format((float) $platform['sold_amount'], 2) }}</td>
                             <td class="tabular-nums text-right">{{ number_format((int) $platform['refund_qty']) }}</td>
@@ -111,13 +114,6 @@
                             <td class="tabular-nums text-right text-[11px] leading-snug">
                                 <span class="block">{{ $platformFob['current_fob_usd'] ?? '—' }}</span>
                                 <span class="block text-slate-500 dark:text-slate-400">{{ $platformFob['current_fob_gbp'] ?? '—' }}</span>
-                            </td>
-                            <td>
-                                @include('ecommerce.style_profit.partials.profit-status', [
-                                    'statusKey' => $platformFob['status'] ?? 'break_even',
-                                    'label' => $platformFob['status_label'] ?? 'Break-even',
-                                    'variant' => 'platform',
-                                ])
                             </td>
                             <td class="tabular-nums text-right">
                                 <span @class([

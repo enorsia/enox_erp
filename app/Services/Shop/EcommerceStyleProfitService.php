@@ -451,6 +451,7 @@ class EcommerceStyleProfitService
             'product_name' => (string) ($meta?->product_name ?? ''),
             'product_url' => EcommerceProductPresentation::storefrontProductUrl(is_string($slug) ? $slug : null),
             'image_url' => EcommerceProductPresentation::imageUrl(is_string($featuredImage) ? $featuredImage : null),
+            'image_url_full' => EcommerceProductPresentation::imageUrlFull(is_string($featuredImage) ? $featuredImage : null),
             // 'date_wise_net' => $dateWiseNet['product'] ?? [],
             'platforms' => $platforms,
         ];
