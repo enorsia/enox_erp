@@ -33,8 +33,6 @@
 
     <div id="ecom-tracker-dashboard-content" class="etd-page etd-page--product-performance-list etd-page--ctr-summary etd-page--ctr-summary-index etd-page--style-sold etd-page--style-profit">
 
-        @include('ecommerce.style_profit.filter-drawer')
-
         <header class="etd-page-header">
             <div class="etd-page-header-bar">
                 <div class="etd-page-header-main">
@@ -101,16 +99,6 @@
                                     <span class="etd-header-btn-text">Export Excel</span>
                                 </a>
                             @endcan
-                            @include('ecom_tracker.partials.header-reset-button', [
-                                'url' => $data['resetUrl'],
-                                'active' => $filtersActive ?? false,
-                            ])
-                            <button type="button"
-                                id="ecom-dashboard-filter-open"
-                                class="etd-header-btn etd-header-btn--icon-only js-ecom-dashboard-filter-open {{ ($filtersActive ?? false) ? 'etd-header-btn--filtered' : '' }}"
-                                aria-label="Filters">
-                                <svg class="etd-header-btn-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg>
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -122,6 +110,8 @@
                 {{ $connectionError }}
             </div>
         @endif
+
+        @include('ecommerce.style_profit.filter-bar')
 
         <div class="etd-panel etd-print-unit etd-ctr-summary-list">
             <div class="etd-ctr-summary-table-scroll overflow-x-auto" tabindex="0">

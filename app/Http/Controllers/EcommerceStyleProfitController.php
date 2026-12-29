@@ -152,11 +152,6 @@ class EcommerceStyleProfitController extends Controller
             'filterQuery' => $filterQuery,
             'filterFormAction' => route('admin.ecommerce.style-profit.index'),
             'resetUrl' => route('admin.ecommerce.style-profit.index'),
-            'drawerResetUrl' => route('admin.ecommerce.style-profit.index', array_filter([
-                'period' => $period !== self::DEFAULT_PERIOD ? $period : null,
-                'date_from' => $period === 'custom' ? $fromDate : null,
-                'date_to' => $period === 'custom' ? $toDate : null,
-            ])),
             'prevUrl' => $prevQuery ? route('admin.ecommerce.style-profit.index', $prevQuery + $catalogQuery) : null,
             'nextUrl' => $nextQuery ? route('admin.ecommerce.style-profit.index', $nextQuery + $catalogQuery) : null,
             'exportUrl' => route('admin.ecommerce.style-profit.export', $filterQuery),
