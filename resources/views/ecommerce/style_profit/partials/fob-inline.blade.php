@@ -12,7 +12,7 @@
             <span class="{{ $chipTier }}" role="listitem">
                 <span class="font-medium tabular-nums">Qty {{ $tier['range_label'] }}</span>
                 <span class="text-slate-400 dark:text-slate-500" aria-hidden="true">→</span>
-                <span class="tabular-nums">{{ $tier['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $tier['display_gbp'] }}</span>
+                <span class="tabular-nums">({{ $tier['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $tier['display_gbp'] }})</span>
             </span>
         @endforeach
         @if ($fobAllocation !== [])
@@ -21,7 +21,7 @@
             @foreach ($fobAllocation as $line)
                 <span class="{{ $chipAlloc }}" role="listitem">
                     <span class="font-semibold tabular-nums">{{ $line['qty'] }}×</span>
-                    <span class="tabular-nums">{{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }}</span>
+                    <span class="tabular-nums">({{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }})</span>
                 </span>
             @endforeach
         @endif

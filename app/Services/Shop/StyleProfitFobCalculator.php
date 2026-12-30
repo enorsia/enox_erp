@@ -41,27 +41,41 @@ final class StyleProfitFobCalculator
 
             $hasMultipleFobRates = $this->hasMultipleFobPrices($tiers);
 
-            if (! isset($row['fob'])) {
-                $row['fob'] = $this->buildSkuFobSummary(
-                    (int) ($row['net_qty'] ?? 0),
-                    (float) ($row['net_amount'] ?? 0),
-                    $tiers,
-                    $conversionRate,
-                    $hasMultipleFobRates,
-                );
-            }
+            $allocationFromDate = isset($row['fob_allocation_from_date'])
+                ? (string) $row['fob_allocation_from_date']
+                : null;
 
-            $skuFob = $row['fob'];
+            $platformFobTotals = [];
             if ($hasMultipleFobRates) {
-                $platformFobTotals = $this->allocatePlatformFobByOrderDate(
-                    $row['platforms'] ?? [],
+                $multiRateFob = $this->walkMultiRateChronologicalFob(
+                    $row['fob_pool_platforms'] ?? $row['platforms'] ?? [],
                     $tiers,
                     $conversionRate,
+                    $allocationFromDate,
                 );
+                $platformFobTotals = $multiRateFob['platforms'];
+                if (! isset($row['fob'])) {
+                    $row['fob'] = $this->buildSkuFobSummaryFromWalk(
+                        (int) ($row['net_qty'] ?? 0),
+                        (float) ($row['net_amount'] ?? 0),
+                        $tiers,
+                        $conversionRate,
+                        $multiRateFob,
+                    );
+                }
             } else {
+                if (! isset($row['fob'])) {
+                    $row['fob'] = $this->buildSkuFobSummary(
+                        (int) ($row['net_qty'] ?? 0),
+                        (float) ($row['net_amount'] ?? 0),
+                        $tiers,
+                        $conversionRate,
+                        false,
+                    );
+                }
                 $platformFobTotals = $this->allocatePlatformFobSingleRate(
                     $row['platforms'] ?? [],
-                    $skuFob,
+                    $row['fob'],
                 );
             }
 
@@ -86,17 +100,61 @@ final class StyleProfitFobCalculator
         return $this->hasMultipleFobPrices($tiers);
     }
 
+    /**
+     * @param  list<array<string, mixed>>|array{product: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}  $chronologicalNet
+     */
+    /**
+     * @param  list<array<string, mixed>>  $fobPoolPlatforms
+     */
     public function profitAmountGbp(
         int $netQty,
         float $netAmountGbp,
         Collection $tiers,
         float $conversionRate,
+        array $chronologicalNet = [],
+        ?string $allocationFromDate = null,
+        array $fobPoolPlatforms = [],
     ): float {
         if ($tiers->isEmpty()) {
             return $netAmountGbp;
         }
 
-        $fobCostGbp = $this->allocateFifo($netQty, $tiers, $conversionRate)['fob_cost_gbp'];
+        if ($netQty <= 0) {
+            return $netAmountGbp;
+        }
+
+        if ($this->hasMultipleFobPrices($tiers) && $fobPoolPlatforms !== []) {
+            $walk = $this->walkMultiRateChronologicalFob(
+                $fobPoolPlatforms,
+                $tiers,
+                $conversionRate,
+                $allocationFromDate,
+            );
+            $fobCostGbp = (float) ($walk['fob_cost_gbp'] ?? 0.0);
+        } elseif ($this->hasMultipleFobPrices($tiers) && $chronologicalNet !== []) {
+            $platformStubs = $this->platformStubsFromChronologicalNet($chronologicalNet);
+            if ($platformStubs !== []) {
+                $walk = $this->walkMultiRateChronologicalFob(
+                    $platformStubs,
+                    $tiers,
+                    $conversionRate,
+                    $allocationFromDate,
+                );
+                $fobCostGbp = (float) ($walk['fob_cost_gbp'] ?? 0.0);
+            } else {
+                $productDays = array_is_list($chronologicalNet)
+                    ? $chronologicalNet
+                    : ($chronologicalNet['product'] ?? []);
+                $fobCostGbp = $this->allocateChronologicalSku(
+                    $productDays,
+                    $tiers,
+                    $conversionRate,
+                    $allocationFromDate,
+                )['fob_cost_gbp'];
+            }
+        } else {
+            $fobCostGbp = $this->allocateFifo($netQty, $tiers, $conversionRate)['fob_cost_gbp'];
+        }
 
         return $netAmountGbp - $fobCostGbp;
     }
@@ -123,19 +181,47 @@ final class StyleProfitFobCalculator
     /**
      * @return array<string, mixed>
      */
+    /**
+     * @param  list<array<string, mixed>>  $chronologicalNetByDay
+     */
     public function buildSkuFobSummary(
         int $netQty,
         float $netAmountGbp,
         Collection $tiers,
         float $conversionRate,
         bool $hasMultipleFobRates = false,
+        array $chronologicalNetByDay = [],
+        ?string $allocationFromDate = null,
     ): array {
         $tierPresentation = $this->buildTierPresentation($tiers, $conversionRate);
-        $allocation = $this->allocateFifo($netQty, $tiers, $conversionRate);
+        if ($hasMultipleFobRates && $chronologicalNetByDay !== []) {
+            $allocation = $this->allocateChronologicalSku(
+                $chronologicalNetByDay,
+                $tiers,
+                $conversionRate,
+                $allocationFromDate,
+            );
+        } else {
+            $allocation = $this->allocateFifo($netQty, $tiers, $conversionRate);
+        }
+
+        if ($netQty <= 0) {
+            $allocation = [
+                'allocated_qty' => 0,
+                'fob_cost_usd' => 0.0,
+                'fob_cost_gbp' => 0.0,
+                'weighted_unit_usd' => null,
+                'weighted_unit_gbp' => null,
+                'lines' => [],
+            ];
+        }
 
         $fobCostGbp = $allocation['fob_cost_gbp'];
         $profitAmount = $netAmountGbp - $fobCostGbp;
-        $status = $this->profitStatus($profitAmount, $netQty > 0 || abs($netAmountGbp) > self::BREAK_EVEN_EPSILON);
+        $status = $this->profitStatus(
+            $profitAmount,
+            $netQty !== 0 || abs($netAmountGbp) > self::BREAK_EVEN_EPSILON,
+        );
 
         return [
             'conversion_rate' => $conversionRate,
@@ -210,15 +296,35 @@ final class StyleProfitFobCalculator
     }
 
     /**
-     * Platform FOB when multiple PO rates: chronological daily net qty; tier eligible when po_created_at <= order date.
+     * One shared FIFO pool walk using per-platform daily events.
      *
      * @param  list<array<string, mixed>>  $platforms
-     * @return array<string, array<string, mixed>>
+     * @return array{
+     *     platforms: array<string, array<string, mixed>>,
+     *     fob_cost_usd: float,
+     *     fob_cost_gbp: float,
+     *     allocation_lines: list<array<string, mixed>>,
+     *     allocated_qty: int,
+     *     tier_presentation: list<array<string, mixed>>
+     * }
      */
-    private function allocatePlatformFobByOrderDate(array $platforms, Collection $tiers, float $conversionRate): array
-    {
-        $results = [];
+    private function walkMultiRateChronologicalFob(
+        array $platforms,
+        Collection $tiers,
+        float $conversionRate,
+        ?string $allocationFromDate = null,
+    ): array {
+        $tierPresentation = $this->buildTierPresentation($tiers, $conversionRate);
+        $empty = [
+            'platforms' => [],
+            'fob_cost_usd' => 0.0,
+            'fob_cost_gbp' => 0.0,
+            'allocation_lines' => [],
+            'allocated_qty' => 0,
+            'tier_presentation' => $tierPresentation,
+        ];
 
+        $results = [];
         foreach ($platforms as $platform) {
             $key = (string) ($platform['key'] ?? '');
             if ($key === '') {
@@ -233,32 +339,17 @@ final class StyleProfitFobCalculator
         }
 
         if ($platforms === [] || $tiers->isEmpty()) {
-            return $results;
+            $empty['platforms'] = $results;
+
+            return $empty;
         }
 
-        /** @var list<array{unit_usd: float, unit_gbp: float, remaining: int, original: int, po_created_at: Carbon}> $pool */
-        $pool = [];
-        foreach ($tiers->values() as $tier) {
-            $stockQty = (int) ($tier->total_qty ?? 0);
-            if ($stockQty <= 0) {
-                continue;
-            }
-
-            $unitUsd = (float) ($tier->unit_price ?? 0);
-            $pool[] = [
-                'unit_usd' => $unitUsd,
-                'unit_gbp' => convertFobUsdToPound($unitUsd, $conversionRate),
-                'remaining' => $stockQty,
-                'original' => $stockQty,
-                'po_created_at' => Carbon::parse((string) ($tier->po_created_at ?? '1970-01-01')),
-            ];
-        }
-
+        $pool = $this->createTierPool($tiers, $conversionRate);
         if ($pool === []) {
-            return $results;
-        }
+            $empty['platforms'] = $results;
 
-        $tierPresentation = $this->buildTierPresentation($tiers, $conversionRate);
+            return $empty;
+        }
 
         /** @var array<string, list<array<string, mixed>>> $platformAllocation */
         $platformAllocation = [];
@@ -269,7 +360,8 @@ final class StyleProfitFobCalculator
         $events = [];
         foreach ($platforms as $platform) {
             $platformKey = (string) ($platform['key'] ?? '');
-            foreach ($platform['date_wise_net'] ?? [] as $day) {
+            $days = $platform['fob_chronological_net'] ?? $platform['date_wise_net'] ?? [];
+            foreach ($days as $day) {
                 $date = (string) ($day['date'] ?? '');
                 if ($date === '') {
                     continue;
@@ -299,73 +391,60 @@ final class StyleProfitFobCalculator
         }
 
         foreach ($events as $event) {
-            $netQty = $event['net_qty'];
-            if ($netQty === 0) {
-                continue;
-            }
-
-            $platformKey = $event['platform_key'];
-            $orderCutoff = Carbon::parse($event['date'])->endOfDay();
-
-            if ($netQty > 0) {
-                $remaining = $netQty;
-                foreach ($pool as &$tier) {
-                    if ($remaining <= 0) {
-                        break;
-                    }
-                    if ($tier['po_created_at']->gt($orderCutoff)) {
-                        continue;
-                    }
-                    if ($tier['remaining'] <= 0) {
-                        continue;
+            $this->applyChronologicalNetEvent(
+                $pool,
+                $event['date'],
+                $event['net_qty'],
+                $allocationFromDate,
+                function (int $take, float $unitUsd, float $unitGbp, bool $countsForPeriod) use (
+                    &$costs,
+                    &$platformAllocation,
+                    $event,
+                ): void {
+                    $platformKey = $event['platform_key'];
+                    if (! $countsForPeriod) {
+                        return;
                     }
 
-                    $take = min($remaining, $tier['remaining']);
-                    $costs[$platformKey]['fob_cost_usd'] += $take * $tier['unit_usd'];
-                    $costs[$platformKey]['fob_cost_gbp'] += $take * $tier['unit_gbp'];
+                    $costs[$platformKey]['fob_cost_usd'] += $take * $unitUsd;
+                    $costs[$platformKey]['fob_cost_gbp'] += $take * $unitGbp;
                     $this->addPlatformAllocationQty(
                         $platformAllocation[$platformKey],
                         $take,
-                        $tier['unit_usd'],
-                        $tier['unit_gbp'],
+                        $unitUsd,
+                        $unitGbp,
                     );
-                    $tier['remaining'] -= $take;
-                    $remaining -= $take;
-                }
-                unset($tier);
+                },
+                function (int $giveBack, float $unitUsd, float $unitGbp, bool $countsForPeriod) use (
+                    &$costs,
+                    &$platformAllocation,
+                    $event,
+                ): void {
+                    $platformKey = $event['platform_key'];
+                    if (! $countsForPeriod) {
+                        return;
+                    }
 
-                continue;
-            }
-
-            $toReturn = abs($netQty);
-            for ($index = count($pool) - 1; $index >= 0 && $toReturn > 0; $index--) {
-                $tier = &$pool[$index];
-                if ($tier['po_created_at']->gt($orderCutoff)) {
-                    continue;
-                }
-
-                $capacity = $tier['original'] - $tier['remaining'];
-                if ($capacity <= 0) {
-                    continue;
-                }
-
-                $giveBack = min($toReturn, $capacity);
-                $costs[$platformKey]['fob_cost_usd'] -= $giveBack * $tier['unit_usd'];
-                $costs[$platformKey]['fob_cost_gbp'] -= $giveBack * $tier['unit_gbp'];
-                $this->subtractPlatformAllocationQty($platformAllocation[$platformKey], $giveBack);
-                $tier['remaining'] += $giveBack;
-                $toReturn -= $giveBack;
-            }
-            unset($tier);
+                    $costs[$platformKey]['fob_cost_usd'] -= $giveBack * $unitUsd;
+                    $costs[$platformKey]['fob_cost_gbp'] -= $giveBack * $unitGbp;
+                    $this->subtractPlatformAllocationQty($platformAllocation[$platformKey], $giveBack);
+                },
+            );
         }
+
+        $skuLines = [];
+        $totalUsd = 0.0;
+        $totalGbp = 0.0;
 
         foreach ($platforms as $platform) {
             $key = (string) ($platform['key'] ?? '');
+            $periodNetQty = (int) ($platform['net_qty'] ?? 0);
             $platformCosts = $costs[$key] ?? ['fob_cost_usd' => 0.0, 'fob_cost_gbp' => 0.0];
             $fobCostUsd = max(0.0, $platformCosts['fob_cost_usd']);
             $fobCostGbp = max(0.0, $platformCosts['fob_cost_gbp']);
-            $results[$key] = $this->buildPlatformFobResult(
-                (int) ($platform['net_qty'] ?? 0),
+
+            $platformFob = $this->buildPlatformFobResult(
+                $periodNetQty,
                 (float) ($platform['net_amount'] ?? 0),
                 $fobCostUsd,
                 $fobCostGbp,
@@ -373,9 +452,125 @@ final class StyleProfitFobCalculator
                 $platformAllocation[$key] ?? [],
                 true,
             );
+            $results[$key] = $platformFob;
+
+            if ($periodNetQty <= 0) {
+                continue;
+            }
+
+            $totalUsd += (float) ($platformFob['fob_cost_usd'] ?? 0.0);
+            $totalGbp += (float) ($platformFob['fob_cost_gbp'] ?? 0.0);
+
+            foreach ($platformFob['allocation'] ?? [] as $line) {
+                $this->addSkuAllocationQty(
+                    $skuLines,
+                    (int) ($line['qty'] ?? 0),
+                    (float) ($line['unit_price_usd'] ?? 0),
+                    (float) ($line['unit_price_gbp'] ?? 0),
+                );
+            }
         }
 
-        return $results;
+        $skuLines = $this->mergeAllocationLinesByUnitPrice($skuLines);
+
+        $allocatedQty = 0;
+        foreach ($skuLines as $line) {
+            $allocatedQty += (int) ($line['qty'] ?? 0);
+        }
+
+        return [
+            'platforms' => $results,
+            'fob_cost_usd' => $totalUsd,
+            'fob_cost_gbp' => $totalGbp,
+            'allocation_lines' => $skuLines,
+            'allocated_qty' => $allocatedQty,
+            'tier_presentation' => $tierPresentation,
+        ];
+    }
+
+    /**
+     * @param  array{
+     *     fob_cost_usd: float,
+     *     fob_cost_gbp: float,
+     *     allocation_lines: list<array<string, mixed>>,
+     *     allocated_qty: int,
+     *     tier_presentation: list<array<string, mixed>>
+     * }  $walk
+     * @return array<string, mixed>
+     */
+    private function buildSkuFobSummaryFromWalk(
+        int $netQty,
+        float $netAmountGbp,
+        Collection $tiers,
+        float $conversionRate,
+        array $walk,
+    ): array {
+        $hasMultipleFobRates = $this->hasMultipleFobPrices($tiers);
+        $allocationLines = $walk['allocation_lines'] ?? [];
+        $fobCostGbp = (float) ($walk['fob_cost_gbp'] ?? 0.0);
+        $fobCostUsd = (float) ($walk['fob_cost_usd'] ?? 0.0);
+        $allocatedQty = (int) ($walk['allocated_qty'] ?? 0);
+
+        if ($netQty <= 0) {
+            $allocationLines = [];
+            $fobCostGbp = 0.0;
+            $fobCostUsd = 0.0;
+            $allocatedQty = 0;
+        }
+
+        $profitAmount = $netAmountGbp - $fobCostGbp;
+        $status = $this->profitStatus(
+            $profitAmount,
+            $netQty !== 0 || abs($netAmountGbp) > self::BREAK_EVEN_EPSILON,
+        );
+
+        $weightedUnitUsd = $allocatedQty > 0 ? $fobCostUsd / $allocatedQty : null;
+        $weightedUnitGbp = $allocatedQty > 0 ? $fobCostGbp / $allocatedQty : null;
+
+        return [
+            'conversion_rate' => $conversionRate,
+            'has_multiple_fob_rates' => $hasMultipleFobRates,
+            'tiers' => $walk['tier_presentation'] ?? $this->buildTierPresentation($tiers, $conversionRate),
+            'allocation' => $allocationLines,
+            'allocated_qty' => $allocatedQty,
+            'unallocated_qty' => max(0, $netQty - $allocatedQty),
+            'current_unit_usd' => $weightedUnitUsd,
+            'current_unit_gbp' => $weightedUnitGbp,
+            'fob_cost_usd' => $fobCostUsd,
+            'fob_cost_gbp' => $fobCostGbp,
+            'current_fob_usd' => $this->formatMoneyUsd($fobCostUsd),
+            'current_fob_gbp' => $this->formatMoneyGbp($fobCostGbp),
+            'profit_amount' => $profitAmount,
+            'profit_amount_formatted' => $this->formatGbpAmount($profitAmount),
+            'status' => $status['key'],
+            'status_label' => $status['label'],
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>|array{product: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}  $chronologicalNet
+     * @return list<array<string, mixed>>
+     */
+    private function platformStubsFromChronologicalNet(array $chronologicalNet): array
+    {
+        if (! isset($chronologicalNet['platforms']) || ! is_array($chronologicalNet['platforms'])) {
+            return [];
+        }
+
+        $platforms = [];
+        foreach ($chronologicalNet['platforms'] as $key => $days) {
+            if (! is_array($days) || $days === []) {
+                continue;
+            }
+            $platforms[] = [
+                'key' => (string) $key,
+                'net_qty' => 0,
+                'net_amount' => 0.0,
+                'fob_chronological_net' => $days,
+            ];
+        }
+
+        return $platforms;
     }
 
     /**
@@ -392,8 +587,15 @@ final class StyleProfitFobCalculator
         array $allocation = [],
         bool $showBreakdown = false,
     ): array {
+        if ($netQty <= 0) {
+            $allocation = [];
+            $showBreakdown = false;
+            $fobCostUsd = 0.0;
+            $fobCostGbp = 0.0;
+        }
+
         $breakdown = [
-            'show_breakdown' => $showBreakdown && $tiers !== [],
+            'show_breakdown' => $showBreakdown && $tiers !== [] && $allocation !== [],
             'tiers' => $tiers,
             'allocation' => $allocation,
         ];
@@ -524,6 +726,333 @@ final class StyleProfitFobCalculator
         }
 
         return $presentation;
+    }
+
+    /**
+     * Chronological FIFO for multi-rate SKUs: process full sales history to seed the batch pool,
+     * but only count cost / net allocation lines from {@see $allocationFromDate} onward.
+     *
+     * @param  list<array<string, mixed>>  $chronologicalNetByDay
+     * @return array{
+     *     allocated_qty: int,
+     *     fob_cost_usd: float,
+     *     fob_cost_gbp: float,
+     *     weighted_unit_usd: ?float,
+     *     weighted_unit_gbp: ?float,
+     *     lines: list<array<string, mixed>>
+     * }
+     */
+    private function allocateChronologicalSku(
+        array $chronologicalNetByDay,
+        Collection $tiers,
+        float $conversionRate,
+        ?string $allocationFromDate = null,
+    ): array {
+        if ($chronologicalNetByDay === [] || $tiers->isEmpty()) {
+            return [
+                'allocated_qty' => 0,
+                'fob_cost_usd' => 0.0,
+                'fob_cost_gbp' => 0.0,
+                'weighted_unit_usd' => null,
+                'weighted_unit_gbp' => null,
+                'lines' => [],
+            ];
+        }
+
+        $pool = $this->createTierPool($tiers, $conversionRate);
+        if ($pool === []) {
+            return [
+                'allocated_qty' => 0,
+                'fob_cost_usd' => 0.0,
+                'fob_cost_gbp' => 0.0,
+                'weighted_unit_usd' => null,
+                'weighted_unit_gbp' => null,
+                'lines' => [],
+            ];
+        }
+
+        $events = [];
+        foreach ($chronologicalNetByDay as $day) {
+            $date = (string) ($day['date'] ?? '');
+            if ($date === '') {
+                continue;
+            }
+
+            $events[] = [
+                'date' => $date,
+                'net_qty' => (int) ($day['net_qty'] ?? 0),
+            ];
+        }
+
+        usort($events, fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
+
+        $totalUsd = 0.0;
+        $totalGbp = 0.0;
+        $allocatedQty = 0;
+        $lines = [];
+
+        foreach ($events as $event) {
+            $this->applyChronologicalNetEvent(
+                $pool,
+                $event['date'],
+                $event['net_qty'],
+                $allocationFromDate,
+                function (int $take, float $unitUsd, float $unitGbp, bool $countsForPeriod) use (
+                    &$totalUsd,
+                    &$totalGbp,
+                    &$allocatedQty,
+                    &$lines,
+                ): void {
+                    if (! $countsForPeriod) {
+                        return;
+                    }
+
+                    $lineUsd = $take * $unitUsd;
+                    $lineGbp = $take * $unitGbp;
+                    $totalUsd += $lineUsd;
+                    $totalGbp += $lineGbp;
+                    $allocatedQty += $take;
+                    $this->addSkuAllocationQty($lines, $take, $unitUsd, $unitGbp);
+                },
+                function (int $giveBack, float $unitUsd, float $unitGbp, bool $countsForPeriod) use (
+                    &$totalUsd,
+                    &$totalGbp,
+                    &$allocatedQty,
+                    &$lines,
+                ): void {
+                    if (! $countsForPeriod) {
+                        return;
+                    }
+
+                    $totalUsd -= $giveBack * $unitUsd;
+                    $totalGbp -= $giveBack * $unitGbp;
+                    $allocatedQty -= $giveBack;
+                    $this->subtractSkuAllocationQty($lines, $giveBack);
+                },
+            );
+        }
+
+        $allocatedQty = max(0, $allocatedQty);
+        $totalUsd = max(0.0, $totalUsd);
+        $totalGbp = max(0.0, $totalGbp);
+        $lines = $this->mergeAllocationLinesByUnitPrice($lines);
+
+        return [
+            'allocated_qty' => $allocatedQty,
+            'fob_cost_usd' => $totalUsd,
+            'fob_cost_gbp' => $totalGbp,
+            'weighted_unit_usd' => $allocatedQty > 0 ? $totalUsd / $allocatedQty : null,
+            'weighted_unit_gbp' => $allocatedQty > 0 ? $totalGbp / $allocatedQty : null,
+            'lines' => $lines,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function mergeAllocationLinesByUnitPrice(array $lines): array
+    {
+        if ($lines === []) {
+            return [];
+        }
+
+        /** @var array<string, array<string, mixed>> $merged */
+        $merged = [];
+
+        foreach ($lines as $line) {
+            $qty = (int) ($line['qty'] ?? 0);
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $unitUsd = (float) ($line['unit_price_usd'] ?? 0);
+            $unitGbp = (float) ($line['unit_price_gbp'] ?? 0);
+            $key = sprintf('%.4f-%.4f', $unitUsd, $unitGbp);
+
+            if (! isset($merged[$key])) {
+                $merged[$key] = [
+                    'qty' => 0,
+                    'unit_price_usd' => $unitUsd,
+                    'unit_price_gbp' => $unitGbp,
+                ];
+            }
+
+            $merged[$key]['qty'] += $qty;
+        }
+
+        uasort(
+            $merged,
+            fn (array $a, array $b): int => ((float) ($a['unit_price_usd'] ?? 0)) <=> ((float) ($b['unit_price_usd'] ?? 0)),
+        );
+
+        $result = [];
+        foreach ($merged as $line) {
+            $qty = (int) ($line['qty'] ?? 0);
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $unitUsd = (float) ($line['unit_price_usd'] ?? 0);
+            $unitGbp = (float) ($line['unit_price_gbp'] ?? 0);
+
+            $result[] = [
+                'qty' => $qty,
+                'unit_price_usd' => $unitUsd,
+                'unit_price_gbp' => $unitGbp,
+                'line_cost_usd' => $qty * $unitUsd,
+                'line_cost_gbp' => $qty * $unitGbp,
+                'display_usd' => $this->formatMoneyUsd($unitUsd),
+                'display_gbp' => $this->formatMoneyGbp($unitGbp),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  Collection<int, object>  $tiers
+     * @return list<array{unit_usd: float, unit_gbp: float, remaining: int, original: int, po_created_at: Carbon}>
+     */
+    private function createTierPool(Collection $tiers, float $conversionRate): array
+    {
+        $pool = [];
+
+        foreach ($tiers->values() as $tier) {
+            $stockQty = (int) ($tier->total_qty ?? 0);
+            if ($stockQty <= 0) {
+                continue;
+            }
+
+            $unitUsd = (float) ($tier->unit_price ?? 0);
+            $pool[] = [
+                'unit_usd' => $unitUsd,
+                'unit_gbp' => convertFobUsdToPound($unitUsd, $conversionRate),
+                'remaining' => $stockQty,
+                'original' => $stockQty,
+                'po_created_at' => Carbon::parse((string) ($tier->po_created_at ?? '1970-01-01')),
+            ];
+        }
+
+        return $pool;
+    }
+
+    /**
+     * @param  list<array{unit_usd: float, unit_gbp: float, remaining: int, original: int, po_created_at: Carbon}>  $pool
+     * @param  callable(int, float, float, bool): void  $onSaleTake
+     * @param  callable(int, float, float, bool): void  $onRefundGiveBack
+     */
+    private function applyChronologicalNetEvent(
+        array &$pool,
+        string $date,
+        int $netQty,
+        ?string $allocationFromDate,
+        callable $onSaleTake,
+        callable $onRefundGiveBack,
+    ): void {
+        if ($netQty === 0) {
+            return;
+        }
+
+        $countsForPeriod = $allocationFromDate === null || $allocationFromDate === '' || $date >= $allocationFromDate;
+        $orderCutoff = Carbon::parse($date)->endOfDay();
+
+        if ($netQty > 0) {
+            $remaining = $netQty;
+            foreach ($pool as &$tier) {
+                if ($remaining <= 0) {
+                    break;
+                }
+                if ($tier['po_created_at']->gt($orderCutoff)) {
+                    continue;
+                }
+                if ($tier['remaining'] <= 0) {
+                    continue;
+                }
+
+                $take = min($remaining, $tier['remaining']);
+                $onSaleTake($take, $tier['unit_usd'], $tier['unit_gbp'], $countsForPeriod);
+                $tier['remaining'] -= $take;
+                $remaining -= $take;
+            }
+            unset($tier);
+
+            return;
+        }
+
+        $toReturn = abs($netQty);
+        for ($index = count($pool) - 1; $index >= 0 && $toReturn > 0; $index--) {
+            $tier = &$pool[$index];
+            if ($tier['po_created_at']->gt($orderCutoff)) {
+                continue;
+            }
+
+            $capacity = $tier['original'] - $tier['remaining'];
+            if ($capacity <= 0) {
+                continue;
+            }
+
+            $giveBack = min($toReturn, $capacity);
+            $onRefundGiveBack($giveBack, $tier['unit_usd'], $tier['unit_gbp'], $countsForPeriod);
+            $tier['remaining'] += $giveBack;
+            $toReturn -= $giveBack;
+        }
+        unset($tier);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function addSkuAllocationQty(array &$lines, int $qty, float $unitUsd, float $unitGbp): void
+    {
+        if ($qty <= 0) {
+            return;
+        }
+
+        $lastIndex = count($lines) - 1;
+        if ($lastIndex >= 0 && abs((float) ($lines[$lastIndex]['unit_price_usd'] ?? 0) - $unitUsd) < 0.0001) {
+            $newQty = (int) ($lines[$lastIndex]['qty'] ?? 0) + $qty;
+            $lines[$lastIndex]['qty'] = $newQty;
+            $lines[$lastIndex]['line_cost_usd'] = $newQty * $unitUsd;
+            $lines[$lastIndex]['line_cost_gbp'] = $newQty * $unitGbp;
+
+            return;
+        }
+
+        $lines[] = [
+            'qty' => $qty,
+            'unit_price_usd' => $unitUsd,
+            'unit_price_gbp' => $unitGbp,
+            'line_cost_usd' => $qty * $unitUsd,
+            'line_cost_gbp' => $qty * $unitGbp,
+            'display_usd' => $this->formatMoneyUsd($unitUsd),
+            'display_gbp' => $this->formatMoneyGbp($unitGbp),
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function subtractSkuAllocationQty(array &$lines, int $qty): void
+    {
+        $remaining = $qty;
+
+        while ($remaining > 0 && $lines !== []) {
+            $lastIndex = count($lines) - 1;
+            $lineQty = (int) ($lines[$lastIndex]['qty'] ?? 0);
+
+            if ($lineQty <= $remaining) {
+                $remaining -= $lineQty;
+                array_pop($lines);
+
+                continue;
+            }
+
+            $lines[$lastIndex]['qty'] = $lineQty - $remaining;
+            $lines[$lastIndex]['line_cost_usd'] = $lines[$lastIndex]['qty'] * (float) ($lines[$lastIndex]['unit_price_usd'] ?? 0);
+            $lines[$lastIndex]['line_cost_gbp'] = $lines[$lastIndex]['qty'] * (float) ($lines[$lastIndex]['unit_price_gbp'] ?? 0);
+            $remaining = 0;
+        }
     }
 
     /**

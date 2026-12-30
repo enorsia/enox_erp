@@ -2,7 +2,8 @@
   /** @var list<array<string, mixed>> $platforms */
   $platforms = $platforms ?? [];
   $showPlatformNetFobCaption = collect($platforms)->contains(
-      fn (array $platform): bool => (bool) (($platform['fob']['show_breakdown'] ?? false))
+      fn (array $platform): bool => (int) ($platform['net_qty'] ?? 0) !== 0
+          && (bool) (($platform['fob']['show_breakdown'] ?? false))
           && ($platform['fob']['allocation'] ?? []) !== [],
   );
 @endphp
@@ -65,7 +66,7 @@
                         ])>{{ $platformFob['profit_amount_formatted'] ?? '£0.00' }}</p>
                     </div>
                 </div>
-                @if (($platformFob['show_breakdown'] ?? false) && ($platformFob['allocation'] ?? []) !== [])
+                @if ((int) ($platform['net_qty'] ?? 0) !== 0 && ($platformFob['show_breakdown'] ?? false) && ($platformFob['allocation'] ?? []) !== [])
                     <div class="mt-2.5 border-t border-slate-100 pt-2 dark:border-slate-700">
                         <p class="m-0 mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Net FOB allocation</p>
                         <div class="flex flex-wrap gap-1.5">

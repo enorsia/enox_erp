@@ -296,7 +296,9 @@
 
                                             @php
                                                 $platformFobBreakdowns = collect($row['platforms'] ?? [])->filter(
-                                                    fn (array $platform): bool => (bool) (($platform['fob']['show_breakdown'] ?? false))
+                                                    fn (array $platform): bool => (int) ($platform['net_qty'] ?? 0) !== 0
+                                                        && (bool) (($platform['fob']['show_breakdown'] ?? false))
+                                                        && ($platform['fob']['allocation'] ?? []) !== [],
                                                 );
                                             @endphp
                                             @include('ecommerce.style_profit.partials.platform-breakdown', [

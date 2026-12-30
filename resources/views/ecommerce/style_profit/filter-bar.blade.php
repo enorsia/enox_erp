@@ -1,12 +1,6 @@
 @php
     $activePeriod = $data['period'] ?? \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_PERIOD;
-    $searchResetUrl = route('admin.ecommerce.style-performance.index', array_filter([
-        'period' => $activePeriod !== \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_PERIOD ? $activePeriod : null,
-        'date_from' => $activePeriod === 'custom' ? ($data['dateFrom'] ?? null) : null,
-        'date_to' => $activePeriod === 'custom' ? ($data['dateTo'] ?? null) : null,
-        'sort' => ($sortBy ?? '') !== \App\Http\Controllers\EcommerceStyleProfitController::DEFAULT_SORT ? ($sortBy ?? null) : null,
-        'dir' => ($sortDir ?? 'desc') !== 'desc' ? ($sortDir ?? null) : null,
-    ]));
+    $searchResetUrl = route('admin.ecommerce.style-performance.index');
 @endphp
 <div class="etd-style-profit-search-card etd-print-hide mb-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
     <form method="GET"

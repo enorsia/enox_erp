@@ -21,7 +21,7 @@
                             <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                         @endif
                         <span class="break-all whitespace-normal tabular-nums sm:whitespace-nowrap">
-                            <span class="mr-0.5 font-semibold text-slate-800 dark:text-slate-100">{{ $line['qty'] }}×</span>{{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }}
+                            <span class="mr-0.5 font-semibold text-slate-800 dark:text-slate-100">{{ $line['qty'] }}×</span>({{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }})
                         </span>
                     @empty
                         <span class="text-slate-400 dark:text-slate-500">—</span>

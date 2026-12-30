@@ -251,9 +251,13 @@ class EcommerceStyleProfitService
         $platformTotalsBySku = $this->platformTotalsBySkus($fromDate, $toDate, $skus);
         $productMeta = $this->productMetaBySkus($skus);
         $dateWiseNetBySku = $this->dateWiseNetBySkus($fromDate, $toDate, $dateWiseSkus);
+        $lifetimeFrom = $this->lifetimeDateRange()['from'];
+        $fobChronologicalBySku = $dateWiseSkus !== []
+            ? $this->dateWiseNetBySkus($lifetimeFrom, $toDate, $dateWiseSkus)
+            : [];
 
         $rows = $pageRows
-            ->map(function (object $row) use ($productMeta, $dateWiseNetBySku, $platformTotalsBySku): array {
+            ->map(function (object $row) use ($productMeta, $dateWiseNetBySku, $platformTotalsBySku, $fobChronologicalBySku, $fromDate): array {
                 $sku = (string) ($row->product_code ?? '');
                 $this->mergePlatformTotalsIntoRow($row, $platformTotalsBySku->get($sku));
 
@@ -261,6 +265,8 @@ class EcommerceStyleProfitService
                     $row,
                     $productMeta,
                     $dateWiseNetBySku[$sku] ?? ['product' => [], 'platforms' => []],
+                    $fromDate,
+                    $fobChronologicalBySku[$sku] ?? null,
                 );
             })
             ->all();
@@ -401,7 +407,10 @@ class EcommerceStyleProfitService
     /**
      * @param  array{product: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}  $dateWiseNet
      */
-    private function mapRow(object $row, Collection $productMeta, array $dateWiseNet): array
+    /**
+     * @param  array{product: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}|null  $fobChronologicalNet
+     */
+    private function mapRow(object $row, Collection $productMeta, array $dateWiseNet, string $fromDate, ?array $fobChronologicalNet): array
     {
         $sku = (string) ($row->product_code ?? '');
         $meta = $productMeta->get($sku);
@@ -432,8 +441,11 @@ class EcommerceStyleProfitService
                 'net_qty' => $pSoldQty - $pRefundQty,
                 'net_amount' => $pSoldAmount - $pRefundAmount,
                 'date_wise_net' => $dateWiseNet['platforms'][$key] ?? [],
+                'fob_chronological_net' => $fobChronologicalNet['platforms'][$key] ?? ($dateWiseNet['platforms'][$key] ?? []),
             ];
         }
+
+        $fobPoolPlatforms = $this->buildFobPoolPlatforms($fobChronologicalNet, $row, $platforms);
 
         $slug = $meta?->slug ?? null;
         $featuredImage = $meta?->featured_image ?? null;
@@ -451,9 +463,71 @@ class EcommerceStyleProfitService
             'product_url' => enorsiaStyleUrl(is_string($slug) ? $slug : null),
             'image_url' => cloudflareImage(is_string($featuredImage) ? $featuredImage : null, 160),
             'image_url_full' => cloudflareImage(is_string($featuredImage) ? $featuredImage : null),
-            // 'date_wise_net' => $dateWiseNet['product'] ?? [],
+            'fob_chronological_product_net' => $fobChronologicalNet['product'] ?? [],
+            'fob_allocation_from_date' => $fromDate,
+            'fob_pool_platforms' => $fobPoolPlatforms,
             'platforms' => $platforms,
         ];
+    }
+
+    /**
+     * FIFO pool walk inputs: every channel with FOB history, plus period net qty/amount when sold in range.
+     *
+     * @param  array{product: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}|null  $fobChronologicalNet
+     * @param  list<array<string, mixed>>  $periodPlatforms
+     * @return list<array<string, mixed>>
+     */
+    private function buildFobPoolPlatforms(?array $fobChronologicalNet, ?object $metricsSource, array $periodPlatforms = []): array
+    {
+        if ($fobChronologicalNet === null || ! is_array($fobChronologicalNet['platforms'] ?? null)) {
+            return [];
+        }
+
+        $periodByKey = [];
+        foreach ($periodPlatforms as $platformRow) {
+            $key = (string) ($platformRow['key'] ?? '');
+            if ($key !== '') {
+                $periodByKey[$key] = $platformRow;
+            }
+        }
+
+        $fobPoolPlatforms = [];
+        foreach ($this->salesPlatformDefinitions() as $platformDef) {
+            $key = $platformDef['key'];
+            $history = $fobChronologicalNet['platforms'][$key] ?? [];
+            if ($history === []) {
+                continue;
+            }
+
+            if (isset($periodByKey[$key])) {
+                $existing = $periodByKey[$key];
+                $fobPoolPlatforms[] = array_merge($existing, [
+                    'fob_chronological_net' => $history,
+                ]);
+
+                continue;
+            }
+
+            $pSoldQty = (int) ($metricsSource?->{"sold_{$key}_qty"} ?? 0);
+            $pRefundQty = (int) ($metricsSource?->{"refund_{$key}_qty"} ?? 0);
+            $pSoldAmount = (float) ($metricsSource?->{"sold_{$key}_amount"} ?? 0);
+            $pRefundAmount = (float) ($metricsSource?->{"refund_{$key}_amount"} ?? 0);
+
+            $fobPoolPlatforms[] = [
+                'key' => $key,
+                'label' => $platformDef['label'],
+                'sold_qty' => $pSoldQty,
+                'sold_amount' => $pSoldAmount,
+                'refund_qty' => $pRefundQty,
+                'refund_amount' => $pRefundAmount,
+                'net_qty' => $pSoldQty - $pRefundQty,
+                'net_amount' => $pSoldAmount - $pRefundAmount,
+                'date_wise_net' => [],
+                'fob_chronological_net' => $history,
+            ];
+        }
+
+        return $fobPoolPlatforms;
     }
 
     private function paginateSortedByProfitAmount(
@@ -539,7 +613,7 @@ class EcommerceStyleProfitService
         string $sortDir,
     ): array {
         $direction = $sortDir === 'asc' ? 'asc' : 'desc';
-        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.implode(':', [
+        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.'v2:'.implode(':', [
             $fromDate,
             $toDate,
             hash('xxh128', $search),
@@ -593,11 +667,24 @@ class EcommerceStyleProfitService
                 ->get();
 
             $fobBySku = $this->skuWiseFobPrices($skuChunk);
+            $multiRateSkus = array_values(array_filter(
+                $skuChunk,
+                fn (string $sku): bool => $calculator->hasMultipleFobPricesForSku($fobBySku->get($sku, collect())),
+            ));
+            $fobChronologicalBySku = $multiRateSkus !== []
+                ? $this->dateWiseNetBySkus($this->lifetimeDateRange()['from'], $toDate, $multiRateSkus)
+                : [];
+            $platformTotalsBySku = $this->platformTotalsBySkus($fromDate, $toDate, $skuChunk);
 
             foreach ($chunkMetrics as $row) {
                 $sku = (string) ($row->product_code ?? '');
                 /** @var Collection<int, object> $tiers */
                 $tiers = $fobBySku->get($sku, collect());
+                $chronologicalNet = $fobChronologicalBySku[$sku] ?? null;
+                $fobPoolPlatforms = $this->buildFobPoolPlatforms(
+                    is_array($chronologicalNet) ? $chronologicalNet : null,
+                    $platformTotalsBySku->get($sku),
+                );
 
                 $sortRows[] = [
                     'ecom_sku' => $sku,
@@ -606,11 +693,14 @@ class EcommerceStyleProfitService
                         (float) ($row->net_amount ?? 0),
                         $tiers,
                         $conversionRate,
+                        is_array($chronologicalNet) ? $chronologicalNet : [],
+                        $fromDate,
+                        $fobPoolPlatforms,
                     ),
                 ];
             }
 
-            unset($chunkMetrics, $fobBySku);
+            unset($chunkMetrics, $fobBySku, $fobChronologicalBySku, $platformTotalsBySku);
         }
 
         unset($productCodes, $calculator);
