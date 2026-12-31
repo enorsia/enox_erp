@@ -11,5 +11,24 @@ return [
 
     'company_name' => env('EXPORT_COMPANY_NAME', 'PFD ENORSIA UK LTD'),
 
-    'types' => [],
+    'types' => [
+        'chart_expenses' => [
+            'label' => 'Expenses',
+            'permission' => 'accounting.expenses.export',
+            'filename_prefix' => 'Expenses',
+            'route' => 'admin.accounting.expenses.index',
+        ],
+        'chart_expense_summary' => [
+            'label' => 'Expense Summary',
+            'permission' => 'accounting.ledger.export',
+            'filename_prefix' => 'Expense Summary',
+            'route' => 'admin.accounting.ledger.index',
+        ],
+        'chart_expense_summary_details' => [
+            'label' => 'Expense Summary with Details',
+            'permission' => 'accounting.ledger.export',
+            'filename_prefix' => 'Expense Summary with Details',
+            'route' => 'admin.accounting.ledger.index',
+        ],
+    ],
 ];

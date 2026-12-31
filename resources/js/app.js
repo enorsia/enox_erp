@@ -20,11 +20,23 @@ window.TomSelect = TomSelect;
 
 // ── SweetAlert2 ──
 import Swal from 'sweetalert2';
-window.Swal = Swal;
+window.Swal = Swal.mixin({
+    buttonsStyling: true,
+    reverseButtons: true,
+    confirmButtonColor: '#1D9E75',
+    cancelButtonColor: '#ffffff',
+    confirmButtonText: 'OK',
+    cancelButtonText: 'No',
+});
 
 // ── iziToast ──
 import iziToast from 'izitoast';
 import 'izitoast/dist/css/iziToast.min.css';
+iziToast.settings({
+    position: 'topRight',
+    transitionIn: 'fadeInDown',
+    transitionOut: 'fadeOutUp',
+});
 window.iziToast = iziToast;
 
 import './common';
@@ -32,6 +44,8 @@ import './common';
 const has = (sel, byId = false) => byId ? !!document.getElementById(sel) : !!document.querySelector(sel);
 
 if (has('#user-page-content'))                import('./pages/users');
+if (has('#chart-account-page-content'))       import('./pages/chart-accounts');
+if (has('#chart-expense-page-content'))       import('./pages/chart-expenses');
 if (has('#discounts-page-content'))           import('./pages/discounts');
 if (has('#forecasting-page-content'))         import('./pages/forecasting');
 if (has('#chart-page-content'))               import('./pages/selling-chart');
@@ -42,6 +56,7 @@ if (has('#daily-sales-page-content'))         import('./pages/daily-sales');
 if (has('#daily-returns-page-content'))       import('./pages/daily-returns');
 if (has('#monthly-budget-page-content'))      import('./pages/monthly-budgets');
 if (has('#analytics-dashboard-content'))      import('./pages/analytics-dashboard');
+if (has('#accounting-dashboard-content'))     import('./pages/accounting-dashboard');
 const loadEcomTrackerPage = (selector, loader) => {
     const run = () => {
         if (has(selector)) {

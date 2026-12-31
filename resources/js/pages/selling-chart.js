@@ -560,7 +560,6 @@ $(document).ready(function () {
                         title: 'No Option Selected',
                         text: 'Please select at least one price option before submitting.',
                         icon: 'warning',
-                        confirmButtonColor: '#3085d6',
                     });
                     return false;
                 }
@@ -672,10 +671,8 @@ $(document).ready(function () {
             text: 'Do you want to save discounts for all platforms?',
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Yes, Save it!',
-            cancelButtonText: 'Cancel',
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33'
+            confirmButtonText: 'Yes',
+            cancelButtonText: 'No'
         }).then((result) => {
             if (!result.isConfirmed) return;
 
@@ -761,7 +758,6 @@ $(document).ready(function () {
                     title: 'Expense Not Found',
                     text: 'Please insert expense first.',
                     icon: 'warning',
-                    confirmButtonColor: '#3085d6',
                     confirmButtonText: 'OK',
                 });
             }
@@ -949,9 +945,8 @@ window.approveData = function (id, action = 'approve') {
         text: "You won't be able to revert this!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, approve it!'
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No'
     }).then((result) => {
         if (result.isConfirmed) {
             const form = document.getElementById('approve-form-' + id);

@@ -28,6 +28,10 @@ use App\Http\Controllers\EcommerceRankingProductsController;
 use App\Http\Controllers\Exports\UserExportController;
 use App\Http\Controllers\SaleTrackingController;
 use App\Http\Controllers\StyleStockReportController;
+use App\Http\Controllers\ChartAccountController;
+use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\ChartExpenseController;
+use App\Http\Controllers\AccountingDashboardController;
 use Illuminate\Support\Facades\Auth;
 
 
@@ -166,5 +170,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
         Route::get('daily-returns-export', [DailyReturnController::class, 'export'])->name('daily-returns.export');
         // Returns platform IDs already saved for a given date (used by JS to block duplicates)
         Route::get('daily-sales-used-platforms', [DailySaleController::class, 'usedPlatformsForDate'])->name('daily-sales.usedPlatforms');
+    });
+
+    Route::prefix('accounting')->name('accounting.')->group(function () {
+        Route::get('dashboard', [AccountingDashboardController::class, 'index'])->name('dashboard.index');
+        Route::get('accounts-export', [ChartAccountController::class, 'export'])->name('accounts.export');
+        Route::post('expenses-export', [ChartExpenseController::class, 'export'])->name('expenses.export');
+        Route::post('expenses-summary-export', [LedgerController::class, 'exportSummary'])->name('expenses.summary-export');
+        Route::resource('accounts', ChartAccountController::class);
+        Route::resource('expenses', ChartExpenseController::class);
+        Route::get('ledger', [LedgerController::class, 'index'])->name('ledger.index');
     });
 });

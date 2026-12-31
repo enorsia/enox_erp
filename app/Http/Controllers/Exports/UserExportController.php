@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\UserExport;
 use App\Support\ExportTypeRegistry;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -43,26 +44,16 @@ class UserExportController extends Controller
         ]);
     }
 
-    public function cancel(UserExport $export): JsonResponse
+    public function cancel(UserExport $export): RedirectResponse
     {
         $this->authorizeExport($export);
         $this->releaseSession();
 
-        if ($export->status === UserExport::STATUS_CANCELLED) {
-            return response()->json([
-                'export_id' => $export->id,
-                'status' => $export->status,
-            ]);
+        if ($export->status !== UserExport::STATUS_CANCELLED) {
+            $export->dismiss();
         }
 
-        $export = $export->isActive()
-            ? $export->dismiss()
-            : $export->dismiss();
-
-        return response()->json([
-            'export_id' => $export->id,
-            'status' => $export->status,
-        ]);
+        return back();
     }
 
     public function active(Request $request): JsonResponse

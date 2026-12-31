@@ -13,6 +13,12 @@ class UserExport extends Model
 {
     public const TYPE_ECOM_ACTIVITY_REPORT = 'ecom_activity_report';
 
+    public const TYPE_CHART_EXPENSES = 'chart_expenses';
+
+    public const TYPE_CHART_EXPENSE_SUMMARY = 'chart_expense_summary';
+
+    public const TYPE_CHART_EXPENSE_SUMMARY_DETAILS = 'chart_expense_summary_details';
+
     public const STATUS_QUEUED = 'queued';
 
     public const STATUS_PROCESSING = 'processing';
@@ -140,6 +146,10 @@ class UserExport extends Model
     public function downloadDisplayFilename(): string
     {
         $filters = $this->filters ?? [];
+        if (! empty($filters['filename'])) {
+            return $filters['filename'];
+        }
+
         $base = ExportTypeRegistry::filenamePrefix($this->type).'.'.$this->format;
 
         if (! empty($filters['range_label'])) {

@@ -127,10 +127,8 @@ window.deleteData = function (id) {
         text: "You won't be able to revert this!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#1D9E75',
-        cancelButtonColor: '#ef4444',
-        confirmButtonText: 'Yes, delete it!',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
     }).then((result) => {
         if (result.isConfirmed) {
             if (typeof window.saveScrollPosition === 'function') window.saveScrollPosition();
@@ -233,6 +231,41 @@ window.initTomSelectElements = function (root) {
                 }
 
                 window.dispatchEvent(new CustomEvent('etd:activity-sort-change', { detail: { value } }));
+            };
+        }
+
+        if (element.dataset.treeSelect === 'true' || element.dataset.clearOnFocus === 'true') {
+            options.maxOptions = null;
+            const showAll = function () {
+                this.setTextboxValue('');
+                this.lastQuery = null;
+                this.refreshOptions(false);
+            };
+            options.onFocus = showAll;
+            options.onDropdownOpen = showAll;
+        }
+
+        if (element.dataset.treeSelect === 'true') {
+            options.searchField = ['text', 'path', 'name'];
+            options.sortField = [{ field: '$order' }];
+            options.render = {
+                option: function (data, escape) {
+                    if (!data.value) {
+                        return '<div class="account-tree-option is-placeholder">' + escape(data.text) + '</div>';
+                    }
+
+                    const level = Number(data.level || 1);
+                    const indent = Math.max(0, level - 1);
+                    const name = data.name || data.text;
+
+                    return '<div class="account-tree-option' + (level === 1 ? ' is-root' : ' is-child') + '" style="--tree-level:' + indent + '">'
+                        + (level > 1 ? '<span class="account-tree-branch" aria-hidden="true"></span>' : '<span class="account-tree-root-mark" aria-hidden="true"></span>')
+                        + '<span class="account-tree-name">' + escape(name) + '</span>'
+                        + '</div>';
+                },
+                item: function (data, escape) {
+                    return '<div>' + escape(data.name || data.text) + '</div>';
+                },
             };
         }
 
@@ -364,7 +397,39 @@ document.addEventListener('DOMContentLoaded', function () {
    SESSION FLASH (iziToast notifications)
 ══════════════════════════════════════ */
 // Flash messages are injected as data attributes on <body>
+function bindNonNegativeAmountInput(input) {
+    if (!input || input.dataset.nonNegativeAmount === '1') {
+        return;
+    }
+
+    input.dataset.nonNegativeAmount = '1';
+
+    input.addEventListener('keydown', (event) => {
+        if (event.key === '-' || event.key === '+' || event.key === 'e' || event.key === 'E') {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        const value = input.value;
+
+        if (value === '' || value === '.') {
+            return;
+        }
+
+        const amount = Number.parseFloat(value);
+
+        if (!Number.isNaN(amount) && amount < 0) {
+            input.value = String(Math.abs(amount));
+        }
+    });
+}
+
+window.bindNonNegativeAmountInput = bindNonNegativeAmountInput;
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.expense-sheet-amount').forEach(bindNonNegativeAmountInput);
+
     const body    = document.body;
     const success = body.dataset.flashSuccess;
     const error   = body.dataset.flashError;
