@@ -11,7 +11,7 @@ return [
     */
     'database_connection' => env('ENOX_DB_CONNECTION', 'enox'),
 
-    'shop_base_url' => env('ENORSIA_SHOP_BASE_URL', 'https://enorsia.com'),
+    'shop_base_url' => env('ENOX_SHOP_BASE_URL', 'https://enorsia.com'),
 
     'base_url' => env('ENOX_API_BASE_URL'),
     'api_key' => env('ENOX_API_KEYS'),
