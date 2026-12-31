@@ -245,7 +245,7 @@ class EcommerceStyleProfitService
             return [];
         }
 
-        $conversionRate = $this->fobConversionRate();
+        $fobConversion = $this->fobConversionContext();
         $fobBySku = $this->skuWiseFobPrices($skus);
         $dateWiseSkus = $this->skusNeedingDateWiseNet($skus, $fobBySku);
         $platformTotalsBySku = $this->platformTotalsBySkus($fromDate, $toDate, $skus);
@@ -271,7 +271,7 @@ class EcommerceStyleProfitService
             })
             ->all();
 
-        return $this->enrichRowsWithFob($rows, $fobBySku, $conversionRate);
+        return $this->enrichRowsWithFob($rows, $fobBySku, $fobConversion);
     }
 
     /**
@@ -613,7 +613,7 @@ class EcommerceStyleProfitService
         string $sortDir,
     ): array {
         $direction = $sortDir === 'asc' ? 'asc' : 'desc';
-        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.'v2:'.implode(':', [
+        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.'v4:'.implode(':', [
             $fromDate,
             $toDate,
             hash('xxh128', $search),
@@ -652,8 +652,8 @@ class EcommerceStyleProfitService
             return [];
         }
 
-        $conversionRate = $this->fobConversionRate();
-        $calculator = new StyleProfitFobCalculator();
+        $fobConversion = $this->fobConversionContext();
+        $calculator = new StyleProfitFobCalculator($fobConversion);
 
         /** @var list<array{ecom_sku: string, profit_amount: float}> $sortRows */
         $sortRows = [];
@@ -667,12 +667,9 @@ class EcommerceStyleProfitService
                 ->get();
 
             $fobBySku = $this->skuWiseFobPrices($skuChunk);
-            $multiRateSkus = array_values(array_filter(
-                $skuChunk,
-                fn (string $sku): bool => $calculator->hasMultipleFobPricesForSku($fobBySku->get($sku, collect())),
-            ));
-            $fobChronologicalBySku = $multiRateSkus !== []
-                ? $this->dateWiseNetBySkus($this->lifetimeDateRange()['from'], $toDate, $multiRateSkus)
+            $fobSkus = $this->skusNeedingDateWiseNet($skuChunk, $fobBySku);
+            $fobChronologicalBySku = $fobSkus !== []
+                ? $this->dateWiseNetBySkus($this->lifetimeDateRange()['from'], $toDate, $fobSkus)
                 : [];
             $platformTotalsBySku = $this->platformTotalsBySkus($fromDate, $toDate, $skuChunk);
 
@@ -692,7 +689,6 @@ class EcommerceStyleProfitService
                         (int) ($row->net_qty ?? 0),
                         (float) ($row->net_amount ?? 0),
                         $tiers,
-                        $conversionRate,
                         is_array($chronologicalNet) ? $chronologicalNet : [],
                         $fromDate,
                         $fobPoolPlatforms,
@@ -738,22 +734,22 @@ class EcommerceStyleProfitService
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRowsWithSkuFobOnly(array $rows, Collection $fobBySku, ?float $conversionRate = null): array
+    public function enrichRowsWithSkuFobOnly(array $rows, Collection $fobBySku, ?StyleProfitFobConversion $fobConversion = null): array
     {
-        $rate = $conversionRate ?? $this->fobConversionRate();
+        $conversion = $fobConversion ?? $this->fobConversionContext();
 
-        return (new StyleProfitFobCalculator())->enrichRowsSkuFobOnly($rows, $fobBySku, $rate);
+        return (new StyleProfitFobCalculator($conversion))->enrichRowsSkuFobOnly($rows, $fobBySku);
     }
 
     /**
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRowsWithFob(array $rows, Collection $fobBySku, ?float $conversionRate = null): array
+    public function enrichRowsWithFob(array $rows, Collection $fobBySku, ?StyleProfitFobConversion $fobConversion = null): array
     {
-        $rate = $conversionRate ?? $this->fobConversionRate();
+        $conversion = $fobConversion ?? $this->fobConversionContext();
 
-        return (new StyleProfitFobCalculator())->enrichRows($rows, $fobBySku, $rate);
+        return (new StyleProfitFobCalculator($conversion))->enrichRows($rows, $fobBySku);
     }
 
     /**
@@ -766,22 +762,62 @@ class EcommerceStyleProfitService
             return [];
         }
 
-        $calculator = new StyleProfitFobCalculator();
-
-        return array_values(array_filter($skus, function (string $sku) use ($fobBySku, $calculator): bool {
+        return array_values(array_filter($skus, function (string $sku) use ($fobBySku): bool {
             /** @var Collection<int, object> $tiers */
             $tiers = $fobBySku->get($sku, collect());
 
-            return $calculator->hasMultipleFobPricesForSku($tiers);
+            foreach ($tiers as $tier) {
+                if ((int) ($tier->total_qty ?? 0) > 0) {
+                    return true;
+                }
+            }
+
+            return false;
         }));
     }
 
     public function fobConversionRate(): float
     {
-        return (float) Cache::remember(
-            self::FOB_CONVERSION_RATE_CACHE_KEY,
+        $rates = $this->fobConversionRatesByYear();
+        if ($rates === []) {
+            return 0.0;
+        }
+
+        krsort($rates);
+
+        return (float) reset($rates);
+    }
+
+    /**
+     * Active selling-chart expense conversion rates keyed by calendar year (YYYY).
+     *
+     * @return array<string, float>
+     */
+    public function fobConversionRatesByYear(): array
+    {
+        /** @var array<string, float> */
+        return Cache::remember(
+            'style_profit:fob_conversion_rates_by_year',
             now()->addMinutes(30),
-            fn (): float => (float) (SellingChartExpense::activeOrdered()->first()?->conversion_rate ?? 0),
+            function (): array {
+                $map = [];
+                foreach (SellingChartExpense::activeOrdered() as $expense) {
+                    $year = (string) ($expense->year ?? '');
+                    if (strlen($year) >= 4) {
+                        $map[substr($year, 0, 4)] = (float) ($expense->conversion_rate ?? 0);
+                    }
+                }
+
+                return $map;
+            },
+        );
+    }
+
+    public function fobConversionContext(): StyleProfitFobConversion
+    {
+        return new StyleProfitFobConversion(
+            $this->fobConversionRate(),
+            $this->fobConversionRatesByYear(),
         );
     }
 

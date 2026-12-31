@@ -7,25 +7,26 @@
     <p class="m-0 text-[12px] text-slate-500 dark:text-slate-400">No platform FOB breakdown.</p>
 @else
     <div
-        class="flex w-full max-w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-nowrap sm:gap-2 sm:overflow-x-auto sm:pb-1 [-ms-overflow-style:none] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
+        class="flex max-w-full min-w-0  gap-2 flex-wrap sm:gap-2 sm:overflow-x-auto sm:pb-1 [-ms-overflow-style:none] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
         role="list"
         aria-label="Platform net FOB by sales channel and production batch">
         @foreach ($platforms as $platform)
             <div class="{{ $groupClass }}" role="listitem">
-                <span class="shrink-0 border-b border-slate-200 pb-1 text-[11px] font-semibold whitespace-nowrap text-slate-600 sm:w-[8.25rem] sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2 dark:border-slate-600 dark:text-slate-200">
+                <span class="shrink-0 border-b border-slate-200 pb-1 text-[11px] font-semibold whitespace-nowrap text-slate-600 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2 dark:border-slate-600 dark:text-slate-200">
                     {{ $platform['label'] }}
                 </span>
                 <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                    @forelse ($platform['fob']['allocation'] ?? [] as $line)
-                        @if (! $loop->first)
-                            <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                        @endif
-                        <span class="break-all whitespace-normal tabular-nums sm:whitespace-nowrap">
-                            <span class="mr-0.5 font-semibold text-slate-800 dark:text-slate-100">{{ $line['qty'] }}×</span>({{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }})
-                        </span>
-                    @empty
+                    @php $platformAllocLines = $platform['fob']['allocation'] ?? []; @endphp
+                    @if ($platformAllocLines === [])
                         <span class="text-slate-400 dark:text-slate-500">—</span>
-                    @endforelse
+                    @else
+                        <span class="inline-flex flex-wrap items-center gap-1.5" role="list">
+                            @include('ecommerce.style_profit.partials.fob-net-allocation-chips', [
+                                'lines' => $platformAllocLines,
+                                'chipClass' => 'inline-flex flex-wrap items-center gap-x-1 rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 tabular-nums text-[11px] text-slate-700 dark:border-sky-900/50 dark:bg-sky-950/35 dark:text-slate-200',
+                            ])
+                        </span>
+                    @endif
                 </span>
             </div>
         @endforeach

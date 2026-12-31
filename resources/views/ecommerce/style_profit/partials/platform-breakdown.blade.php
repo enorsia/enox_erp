@@ -1,22 +1,11 @@
 @php
   /** @var list<array<string, mixed>> $platforms */
   $platforms = $platforms ?? [];
-  $showPlatformNetFobCaption = collect($platforms)->contains(
-      fn (array $platform): bool => (int) ($platform['net_qty'] ?? 0) !== 0
-          && (bool) (($platform['fob']['show_breakdown'] ?? false))
-          && ($platform['fob']['allocation'] ?? []) !== [],
-  );
 @endphp
 @if ($platforms === [])
     <p class="m-0 text-[12px] text-slate-500 dark:text-slate-400">No platform breakdown for this style.</p>
 @else
     <p class="m-0 mb-2 text-[12px] font-semibold tracking-tight text-slate-700 dark:text-slate-200 sm:hidden">By platform</p>
-
-    @if ($showPlatformNetFobCaption)
-        <div class="mb-2.5 sm:hidden">
-            @include('ecommerce.style_profit.partials.fob-platform-net-caption', ['captionMargin' => 'mb-0'])
-        </div>
-    @endif
 
     {{-- Mobile: stacked cards --}}
     <div class="flex flex-col gap-2.5 sm:hidden">
@@ -66,19 +55,6 @@
                         ])>{{ $platformFob['profit_amount_formatted'] ?? '£0.00' }}</p>
                     </div>
                 </div>
-                @if ((int) ($platform['net_qty'] ?? 0) !== 0 && ($platformFob['show_breakdown'] ?? false) && ($platformFob['allocation'] ?? []) !== [])
-                    <div class="mt-2.5 border-t border-slate-100 pt-2 dark:border-slate-700">
-                        <p class="m-0 mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Net FOB allocation</p>
-                        <div class="flex flex-wrap gap-1.5">
-                            @foreach ($platformFob['allocation'] as $line)
-                                <span class="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 tabular-nums text-[11px] text-slate-700 dark:border-sky-900/50 dark:bg-sky-950/35 dark:text-slate-200">
-                                    <span class="font-semibold">{{ $line['qty'] }}×</span>
-                                    {{ $line['display_usd'] }}<span class="text-slate-400 dark:text-slate-500">/</span>{{ $line['display_gbp'] }}
-                                </span>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
             </article>
         @endforeach
     </div>

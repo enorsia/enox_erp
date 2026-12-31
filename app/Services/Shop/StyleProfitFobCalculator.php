@@ -9,6 +9,10 @@ final class StyleProfitFobCalculator
 {
     private const BREAK_EVEN_EPSILON = 0.01;
 
+    public function __construct(
+        private readonly StyleProfitFobConversion $fobConversion = new StyleProfitFobConversion(0),
+    ) {}
+
     /**
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
@@ -19,10 +23,10 @@ final class StyleProfitFobCalculator
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRowsSkuFobOnly(array $rows, Collection $fobBySku, float $conversionRate): array
+    public function enrichRowsSkuFobOnly(array $rows, Collection $fobBySku): array
     {
-        return array_map(function (array $row) use ($fobBySku, $conversionRate): array {
-            $row['fob'] = $this->buildSkuFobSummaryForRow($row, $fobBySku, $conversionRate);
+        return array_map(function (array $row) use ($fobBySku): array {
+            $row['fob'] = $this->buildSkuFobSummaryForRow($row, $fobBySku);
 
             return $row;
         }, $rows);
@@ -32,9 +36,9 @@ final class StyleProfitFobCalculator
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function enrichRows(array $rows, Collection $fobBySku, float $conversionRate): array
+    public function enrichRows(array $rows, Collection $fobBySku): array
     {
-        return array_map(function (array $row) use ($fobBySku, $conversionRate): array {
+        return array_map(function (array $row) use ($fobBySku): array {
             $sku = (string) ($row['ecom_sku'] ?? '');
             /** @var Collection<int, object> $tiers */
             $tiers = $fobBySku->get($sku, collect());
@@ -45,12 +49,12 @@ final class StyleProfitFobCalculator
                 ? (string) $row['fob_allocation_from_date']
                 : null;
 
+            $fobPoolPlatforms = $row['fob_pool_platforms'] ?? [];
             $platformFobTotals = [];
-            if ($hasMultipleFobRates) {
+            if ($fobPoolPlatforms !== []) {
                 $multiRateFob = $this->walkMultiRateChronologicalFob(
-                    $row['fob_pool_platforms'] ?? $row['platforms'] ?? [],
+                    $fobPoolPlatforms,
                     $tiers,
-                    $conversionRate,
                     $allocationFromDate,
                 );
                 $platformFobTotals = $multiRateFob['platforms'];
@@ -59,18 +63,19 @@ final class StyleProfitFobCalculator
                         (int) ($row['net_qty'] ?? 0),
                         (float) ($row['net_amount'] ?? 0),
                         $tiers,
-                        $conversionRate,
                         $multiRateFob,
                     );
                 }
             } else {
+                $productChron = $row['fob_chronological_product_net'] ?? [];
                 if (! isset($row['fob'])) {
                     $row['fob'] = $this->buildSkuFobSummary(
                         (int) ($row['net_qty'] ?? 0),
                         (float) ($row['net_amount'] ?? 0),
                         $tiers,
-                        $conversionRate,
-                        false,
+                        $hasMultipleFobRates,
+                        $productChron,
+                        $allocationFromDate,
                     );
                 }
                 $platformFobTotals = $this->allocatePlatformFobSingleRate(
@@ -110,7 +115,6 @@ final class StyleProfitFobCalculator
         int $netQty,
         float $netAmountGbp,
         Collection $tiers,
-        float $conversionRate,
         array $chronologicalNet = [],
         ?string $allocationFromDate = null,
         array $fobPoolPlatforms = [],
@@ -123,21 +127,19 @@ final class StyleProfitFobCalculator
             return $netAmountGbp;
         }
 
-        if ($this->hasMultipleFobPrices($tiers) && $fobPoolPlatforms !== []) {
+        if ($fobPoolPlatforms !== []) {
             $walk = $this->walkMultiRateChronologicalFob(
                 $fobPoolPlatforms,
                 $tiers,
-                $conversionRate,
                 $allocationFromDate,
             );
             $fobCostGbp = (float) ($walk['fob_cost_gbp'] ?? 0.0);
-        } elseif ($this->hasMultipleFobPrices($tiers) && $chronologicalNet !== []) {
+        } elseif ($chronologicalNet !== []) {
             $platformStubs = $this->platformStubsFromChronologicalNet($chronologicalNet);
             if ($platformStubs !== []) {
                 $walk = $this->walkMultiRateChronologicalFob(
                     $platformStubs,
                     $tiers,
-                    $conversionRate,
                     $allocationFromDate,
                 );
                 $fobCostGbp = (float) ($walk['fob_cost_gbp'] ?? 0.0);
@@ -148,12 +150,11 @@ final class StyleProfitFobCalculator
                 $fobCostGbp = $this->allocateChronologicalSku(
                     $productDays,
                     $tiers,
-                    $conversionRate,
                     $allocationFromDate,
                 )['fob_cost_gbp'];
             }
         } else {
-            $fobCostGbp = $this->allocateFifo($netQty, $tiers, $conversionRate)['fob_cost_gbp'];
+            $fobCostGbp = $this->allocateFifo($netQty, $tiers)['fob_cost_gbp'];
         }
 
         return $netAmountGbp - $fobCostGbp;
@@ -163,7 +164,7 @@ final class StyleProfitFobCalculator
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    private function buildSkuFobSummaryForRow(array $row, Collection $fobBySku, float $conversionRate): array
+    private function buildSkuFobSummaryForRow(array $row, Collection $fobBySku): array
     {
         $sku = (string) ($row['ecom_sku'] ?? '');
         /** @var Collection<int, object> $tiers */
@@ -173,8 +174,9 @@ final class StyleProfitFobCalculator
             (int) ($row['net_qty'] ?? 0),
             (float) ($row['net_amount'] ?? 0),
             $tiers,
-            $conversionRate,
             $this->hasMultipleFobPrices($tiers),
+            $row['fob_chronological_product_net'] ?? [],
+            isset($row['fob_allocation_from_date']) ? (string) $row['fob_allocation_from_date'] : null,
         );
     }
 
@@ -188,21 +190,19 @@ final class StyleProfitFobCalculator
         int $netQty,
         float $netAmountGbp,
         Collection $tiers,
-        float $conversionRate,
         bool $hasMultipleFobRates = false,
         array $chronologicalNetByDay = [],
         ?string $allocationFromDate = null,
     ): array {
-        $tierPresentation = $this->buildTierPresentation($tiers, $conversionRate);
-        if ($hasMultipleFobRates && $chronologicalNetByDay !== []) {
+        $tierPresentation = $this->buildTierPresentation($tiers);
+        if ($chronologicalNetByDay !== []) {
             $allocation = $this->allocateChronologicalSku(
                 $chronologicalNetByDay,
                 $tiers,
-                $conversionRate,
                 $allocationFromDate,
             );
         } else {
-            $allocation = $this->allocateFifo($netQty, $tiers, $conversionRate);
+            $allocation = $this->allocateFifo($netQty, $tiers);
         }
 
         if ($netQty <= 0) {
@@ -224,7 +224,7 @@ final class StyleProfitFobCalculator
         );
 
         return [
-            'conversion_rate' => $conversionRate,
+            'conversion_rate' => $this->fobConversion->defaultRate,
             'has_multiple_fob_rates' => $hasMultipleFobRates,
             'tiers' => $tierPresentation,
             'allocation' => $allocation['lines'],
@@ -311,10 +311,9 @@ final class StyleProfitFobCalculator
     private function walkMultiRateChronologicalFob(
         array $platforms,
         Collection $tiers,
-        float $conversionRate,
         ?string $allocationFromDate = null,
     ): array {
-        $tierPresentation = $this->buildTierPresentation($tiers, $conversionRate);
+        $tierPresentation = $this->buildTierPresentation($tiers);
         $empty = [
             'platforms' => [],
             'fob_cost_usd' => 0.0,
@@ -344,7 +343,7 @@ final class StyleProfitFobCalculator
             return $empty;
         }
 
-        $pool = $this->createTierPool($tiers, $conversionRate);
+        $pool = $this->createTierPool($tiers);
         if ($pool === []) {
             $empty['platforms'] = $results;
 
@@ -449,7 +448,7 @@ final class StyleProfitFobCalculator
                 $fobCostUsd,
                 $fobCostGbp,
                 $tierPresentation,
-                $platformAllocation[$key] ?? [],
+                $this->mergeAllocationLinesByUnitPrice($platformAllocation[$key] ?? []),
                 true,
             );
             $results[$key] = $platformFob;
@@ -502,7 +501,6 @@ final class StyleProfitFobCalculator
         int $netQty,
         float $netAmountGbp,
         Collection $tiers,
-        float $conversionRate,
         array $walk,
     ): array {
         $hasMultipleFobRates = $this->hasMultipleFobPrices($tiers);
@@ -528,9 +526,9 @@ final class StyleProfitFobCalculator
         $weightedUnitGbp = $allocatedQty > 0 ? $fobCostGbp / $allocatedQty : null;
 
         return [
-            'conversion_rate' => $conversionRate,
+            'conversion_rate' => $this->fobConversion->defaultRate,
             'has_multiple_fob_rates' => $hasMultipleFobRates,
-            'tiers' => $walk['tier_presentation'] ?? $this->buildTierPresentation($tiers, $conversionRate),
+            'tiers' => $walk['tier_presentation'] ?? $this->buildTierPresentation($tiers),
             'allocation' => $allocationLines,
             'allocated_qty' => $allocatedQty,
             'unallocated_qty' => max(0, $netQty - $allocatedQty),
@@ -640,12 +638,19 @@ final class StyleProfitFobCalculator
             return;
         }
 
-        $lastIndex = count($lines) - 1;
-        if ($lastIndex >= 0 && abs((float) ($lines[$lastIndex]['unit_price_usd'] ?? 0) - $unitUsd) < 0.0001) {
-            $lines[$lastIndex]['qty'] = (int) ($lines[$lastIndex]['qty'] ?? 0) + $qty;
+        foreach ($lines as &$line) {
+            if ($this->sameAllocationUnit(
+                (float) ($line['unit_price_usd'] ?? 0),
+                (float) ($line['unit_price_gbp'] ?? 0),
+                $unitUsd,
+                $unitGbp,
+            )) {
+                $line['qty'] = (int) ($line['qty'] ?? 0) + $qty;
 
-            return;
+                return;
+            }
         }
+        unset($line);
 
         $lines[] = $this->allocationLine($qty, $unitUsd, $unitGbp);
     }
@@ -676,12 +681,24 @@ final class StyleProfitFobCalculator
     /**
      * @return array<string, mixed>
      */
+    private function sameAllocationUnit(float $unitUsdA, float $unitGbpA, float $unitUsdB, float $unitGbpB): bool
+    {
+        return abs($unitUsdA - $unitUsdB) < 0.0001
+            && abs($unitGbpA - $unitGbpB) < 0.0001;
+    }
+
     private function allocationLine(int $qty, float $unitUsd, float $unitGbp): array
     {
+        $conversionRate = $unitUsd > 0 ? $unitGbp / $unitUsd : null;
+
         return [
             'qty' => $qty,
             'unit_price_usd' => $unitUsd,
             'unit_price_gbp' => $unitGbp,
+            'conversion_rate' => $conversionRate,
+            'conversion_rate_display' => $conversionRate !== null
+                ? number_format($conversionRate, 2, '.', '')
+                : null,
             'display_usd' => $this->formatMoneyUsd($unitUsd),
             'display_gbp' => $this->formatMoneyGbp($unitGbp),
         ];
@@ -691,10 +708,11 @@ final class StyleProfitFobCalculator
      * @param  Collection<int, object>  $tiers
      * @return list<array<string, mixed>>
      */
-    private function buildTierPresentation(Collection $tiers, float $conversionRate): array
+    private function buildTierPresentation(Collection $tiers): array
     {
         $cumulative = 0;
         $presentation = [];
+        $displayRate = $this->fobConversion->defaultRate;
 
         foreach ($tiers->values() as $tier) {
             $stockQty = (int) ($tier->total_qty ?? 0);
@@ -705,7 +723,7 @@ final class StyleProfitFobCalculator
             $from = $cumulative + 1;
             $cumulative += $stockQty;
             $unitUsd = (float) ($tier->unit_price ?? 0);
-            $unitGbp = convertFobUsdToPound($unitUsd, $conversionRate);
+            $unitGbp = convertFobUsdToPound($unitUsd, $displayRate);
 
             $presentation[] = [
                 'range_label' => $from === $cumulative
@@ -745,7 +763,6 @@ final class StyleProfitFobCalculator
     private function allocateChronologicalSku(
         array $chronologicalNetByDay,
         Collection $tiers,
-        float $conversionRate,
         ?string $allocationFromDate = null,
     ): array {
         if ($chronologicalNetByDay === [] || $tiers->isEmpty()) {
@@ -759,7 +776,7 @@ final class StyleProfitFobCalculator
             ];
         }
 
-        $pool = $this->createTierPool($tiers, $conversionRate);
+        $pool = $this->createTierPool($tiers);
         if ($pool === []) {
             return [
                 'allocated_qty' => 0,
@@ -896,10 +913,16 @@ final class StyleProfitFobCalculator
             $unitUsd = (float) ($line['unit_price_usd'] ?? 0);
             $unitGbp = (float) ($line['unit_price_gbp'] ?? 0);
 
+            $conversionRate = $unitUsd > 0 ? $unitGbp / $unitUsd : null;
+
             $result[] = [
                 'qty' => $qty,
                 'unit_price_usd' => $unitUsd,
                 'unit_price_gbp' => $unitGbp,
+                'conversion_rate' => $conversionRate,
+                'conversion_rate_display' => $conversionRate !== null
+                    ? number_format($conversionRate, 2, '.', '')
+                    : null,
                 'line_cost_usd' => $qty * $unitUsd,
                 'line_cost_gbp' => $qty * $unitGbp,
                 'display_usd' => $this->formatMoneyUsd($unitUsd),
@@ -914,7 +937,7 @@ final class StyleProfitFobCalculator
      * @param  Collection<int, object>  $tiers
      * @return list<array{unit_usd: float, unit_gbp: float, remaining: int, original: int, po_created_at: Carbon}>
      */
-    private function createTierPool(Collection $tiers, float $conversionRate): array
+    private function createTierPool(Collection $tiers): array
     {
         $pool = [];
 
@@ -927,7 +950,6 @@ final class StyleProfitFobCalculator
             $unitUsd = (float) ($tier->unit_price ?? 0);
             $pool[] = [
                 'unit_usd' => $unitUsd,
-                'unit_gbp' => convertFobUsdToPound($unitUsd, $conversionRate),
                 'remaining' => $stockQty,
                 'original' => $stockQty,
                 'po_created_at' => Carbon::parse((string) ($tier->po_created_at ?? '1970-01-01')),
@@ -938,7 +960,7 @@ final class StyleProfitFobCalculator
     }
 
     /**
-     * @param  list<array{unit_usd: float, unit_gbp: float, remaining: int, original: int, po_created_at: Carbon}>  $pool
+     * @param  list<array{unit_usd: float, remaining: int, original: int, po_created_at: Carbon}>  $pool
      * @param  callable(int, float, float, bool): void  $onSaleTake
      * @param  callable(int, float, float, bool): void  $onRefundGiveBack
      */
@@ -971,7 +993,8 @@ final class StyleProfitFobCalculator
                 }
 
                 $take = min($remaining, $tier['remaining']);
-                $onSaleTake($take, $tier['unit_usd'], $tier['unit_gbp'], $countsForPeriod);
+                $unitGbp = $this->fobConversion->usdToGbp($tier['unit_usd'], $date);
+                $onSaleTake($take, $tier['unit_usd'], $unitGbp, $countsForPeriod);
                 $tier['remaining'] -= $take;
                 $remaining -= $take;
             }
@@ -993,7 +1016,8 @@ final class StyleProfitFobCalculator
             }
 
             $giveBack = min($toReturn, $capacity);
-            $onRefundGiveBack($giveBack, $tier['unit_usd'], $tier['unit_gbp'], $countsForPeriod);
+            $unitGbp = $this->fobConversion->usdToGbp($tier['unit_usd'], $date);
+            $onRefundGiveBack($giveBack, $tier['unit_usd'], $unitGbp, $countsForPeriod);
             $tier['remaining'] += $giveBack;
             $toReturn -= $giveBack;
         }
@@ -1009,25 +1033,27 @@ final class StyleProfitFobCalculator
             return;
         }
 
-        $lastIndex = count($lines) - 1;
-        if ($lastIndex >= 0 && abs((float) ($lines[$lastIndex]['unit_price_usd'] ?? 0) - $unitUsd) < 0.0001) {
-            $newQty = (int) ($lines[$lastIndex]['qty'] ?? 0) + $qty;
-            $lines[$lastIndex]['qty'] = $newQty;
-            $lines[$lastIndex]['line_cost_usd'] = $newQty * $unitUsd;
-            $lines[$lastIndex]['line_cost_gbp'] = $newQty * $unitGbp;
+        foreach ($lines as &$line) {
+            if ($this->sameAllocationUnit(
+                (float) ($line['unit_price_usd'] ?? 0),
+                (float) ($line['unit_price_gbp'] ?? 0),
+                $unitUsd,
+                $unitGbp,
+            )) {
+                $newQty = (int) ($line['qty'] ?? 0) + $qty;
+                $line['qty'] = $newQty;
+                $line['line_cost_usd'] = $newQty * $unitUsd;
+                $line['line_cost_gbp'] = $newQty * $unitGbp;
 
-            return;
+                return;
+            }
         }
+        unset($line);
 
-        $lines[] = [
-            'qty' => $qty,
-            'unit_price_usd' => $unitUsd,
-            'unit_price_gbp' => $unitGbp,
-            'line_cost_usd' => $qty * $unitUsd,
-            'line_cost_gbp' => $qty * $unitGbp,
-            'display_usd' => $this->formatMoneyUsd($unitUsd),
-            'display_gbp' => $this->formatMoneyGbp($unitGbp),
-        ];
+        $line = $this->allocationLine($qty, $unitUsd, $unitGbp);
+        $line['line_cost_usd'] = $qty * $unitUsd;
+        $line['line_cost_gbp'] = $qty * $unitGbp;
+        $lines[] = $line;
     }
 
     /**
@@ -1066,7 +1092,7 @@ final class StyleProfitFobCalculator
      *     lines: list<array<string, mixed>>
      * }
      */
-    private function allocateFifo(int $netQty, Collection $tiers, float $conversionRate): array
+    private function allocateFifo(int $netQty, Collection $tiers): array
     {
         if ($netQty <= 0 || $tiers->isEmpty()) {
             return [
@@ -1097,7 +1123,7 @@ final class StyleProfitFobCalculator
             }
 
             $unitUsd = (float) ($tier->unit_price ?? 0);
-            $unitGbp = convertFobUsdToPound($unitUsd, $conversionRate);
+            $unitGbp = convertFobUsdToPound($unitUsd, $this->fobConversion->defaultRate);
             $lineUsd = $take * $unitUsd;
             $lineGbp = $take * $unitGbp;
 
