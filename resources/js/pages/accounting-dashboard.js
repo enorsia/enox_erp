@@ -64,6 +64,7 @@ const noDataPlugin = (msg = 'No data for the selected period') => ({
 const trendCtx = ctx('accDashTrendChart');
 if (trendCtx) {
     const { labels = [], values = [] } = D.trend || {};
+    const xTickLimit = labels.length > 20 ? 6 : labels.length > 12 ? 8 : labels.length > 8 ? 10 : undefined;
     new Chart(trendCtx, {
         type: 'line',
         plugins: [noDataPlugin()],
@@ -92,10 +93,19 @@ if (trendCtx) {
                 },
             },
             scales: {
-                x: { grid: { color: gridClr() }, ticks: { color: tickClr(), maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+                x: {
+                    grid: { color: gridClr() },
+                    ticks: {
+                        color: tickClr(),
+                        maxRotation: 0,
+                        autoSkip: true,
+                        ...(xTickLimit ? { maxTicksLimit: xTickLimit } : {}),
+                    },
+                },
                 y: {
                     grid: { color: gridClr() },
                     beginAtZero: true,
+                    grace: '5%',
                     ticks: {
                         color: tickClr(),
                         maxTicksLimit: 5,
@@ -110,6 +120,10 @@ if (trendCtx) {
 const mixCtx = ctx('accDashMixChart');
 if (mixCtx) {
     const { labels = [], values = [] } = D.mix || {};
+    const mixWrap = mixCtx.canvas.closest('.acc-dash-chart');
+    if (mixWrap && labels.length > 4) {
+        mixWrap.style.height = `${Math.max(mixWrap.clientHeight, 176 + labels.length * 24)}px`;
+    }
     new Chart(mixCtx, {
         type: 'doughnut',
         plugins: [noDataPlugin()],
@@ -126,54 +140,11 @@ if (mixCtx) {
             maintainAspectRatio: false,
             cutout: '68%',
             plugins: {
-                legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, color: tickClr() } },
+                legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, color: tickClr() } },
                 tooltip: {
                     ...tipStyle(),
                     callbacks: { label: (item) => `${item.label}: ${money(item.parsed)}` },
                 },
-            },
-        },
-    });
-}
-
-const headsCtx = ctx('accDashHeadsChart');
-if (headsCtx) {
-    const { labels = [], values = [] } = D.categories || {};
-    new Chart(headsCtx, {
-        type: 'bar',
-        plugins: [noDataPlugin()],
-        data: {
-            labels,
-            datasets: [{
-                label: 'Spend',
-                data: values,
-                backgroundColor: '#1D9E75',
-                borderRadius: 6,
-                barThickness: 12,
-            }],
-        },
-        options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    ...tipStyle(),
-                    callbacks: { label: (item) => money(item.parsed.x) },
-                },
-            },
-            scales: {
-                x: {
-                    grid: { color: gridClr() },
-                    beginAtZero: true,
-                    ticks: {
-                        color: tickClr(),
-                        maxTicksLimit: 4,
-                        callback: (value) => compactMoney(value),
-                    },
-                },
-                y: { grid: { display: false }, ticks: { color: tickClr() } },
             },
         },
     });
