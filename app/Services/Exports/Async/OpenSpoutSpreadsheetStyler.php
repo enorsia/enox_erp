@@ -209,6 +209,10 @@ final class OpenSpoutSpreadsheetStyler
             $style->setFontColor('475569');
         }
 
+        if ($this->isStylePerformanceSkuRow($rowVariant)) {
+            $style->setFontBold();
+        }
+
         return $this->cellStyleCache[$cacheKey] = $style;
     }
 
@@ -219,6 +223,11 @@ final class OpenSpoutSpreadsheetStyler
             self::ROW_VARIANT_STYLE_PERFORMANCE_PLATFORM => self::STYLE_PERFORMANCE_PLATFORM_BG,
             default => null,
         };
+    }
+
+    private function isStylePerformanceSkuRow(?string $rowVariant): bool
+    {
+        return $rowVariant === self::ROW_VARIANT_STYLE_PERFORMANCE_TOTAL;
     }
 
     private function usesStyleStockTableStyle(): bool

@@ -13,8 +13,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Throwable;
 
 /**
- * Applies Excel row grouping (collapsed platform detail) using PhpSpreadsheet.
- * Same idea as Style Stock report rows: child rows hidden until the user expands the group.
+ * Applies Excel row grouping for platform-wise Style Performance export.
+ * Platform detail rows are visible when the file opens; users can collapse groups in Excel.
  */
 class XlsxWorksheetRowOutline
 {
@@ -29,6 +29,7 @@ class XlsxWorksheetRowOutline
         array $groupParentRowNumbers = [],
         string $worksheetPath = 'xl/worksheets/sheet1.xml',
         ?string $outputXlsxPath = null,
+        bool $collapseByDefault = false,
     ): bool {
         unset($worksheetPath);
 
@@ -44,18 +45,19 @@ class XlsxWorksheetRowOutline
             $sheet->setShowSummaryBelow(false);
 
             foreach ($groupParentRowNumbers as $rowNumber) {
-                $sheet->getRowDimension($rowNumber)->setCollapsed(true);
+                $sheet->getRowDimension($rowNumber)->setCollapsed($collapseByDefault);
             }
 
             foreach ($detailRowNumbers as $rowNumber) {
                 $sheet->getRowDimension($rowNumber)
                     ->setOutlineLevel(1)
-                    ->setVisible(false)
-                    ->setCollapsed(true);
+                    ->setVisible(! $collapseByDefault)
+                    ->setCollapsed($collapseByDefault);
             }
 
             $this->applyStylePerformanceColumnHeaderRow($sheet);
             $this->applyStylePerformanceReportHeaderRows($sheet);
+            $this->applyStylePerformanceSkuRowBold($sheet, $groupParentRowNumbers);
 
             $writer = new XlsxWriter($spreadsheet);
             $writer->save($outputXlsxPath);
@@ -105,6 +107,25 @@ class XlsxWorksheetRowOutline
             }
 
             $sheet->getStyle($range)->applyFromArray($styles);
+        }
+    }
+
+    /**
+     * @param  list<int>  $skuTotalRowNumbers
+     */
+    private function applyStylePerformanceSkuRowBold(Worksheet $sheet, array $skuTotalRowNumbers): void
+    {
+        if ($skuTotalRowNumbers === []) {
+            return;
+        }
+
+        $columnIndex = max(1, Coordinate::columnIndexFromString($sheet->getHighestDataColumn()));
+        $lastColumn = Coordinate::stringFromColumnIndex($columnIndex);
+
+        foreach ($skuTotalRowNumbers as $rowNumber) {
+            $sheet->getStyle('A'.$rowNumber.':'.$lastColumn.$rowNumber)
+                ->getFont()
+                ->setBold(true);
         }
     }
 
