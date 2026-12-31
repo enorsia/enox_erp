@@ -183,6 +183,28 @@ final class SpreadsheetExportLayout
                 centerAlignedColumns: [],
                 quantityColumns: $profile->layoutKey === 'ecom_department_product_sales' ? [2] : [],
             ),
+            'ecom_style_performance', 'ecom_style_performance_summary' => new self(
+                profile: $profile,
+                columnWidths: SpreadsheetColumnWidthEstimator::forProfile($profile, $headings),
+                companyHeaderLines: 2,
+                includeDateRangeLine: false,
+                headerCenterAligned: false,
+                dataCenterAligned: false,
+                customerColumnStart: null,
+                customerColumnEnd: null,
+                moneyFormatStart: $profile->moneyColumnEnd > 0 ? $profile->moneyColumnStart : null,
+                moneyFormatEnd: $profile->moneyColumnEnd > 0 ? $profile->moneyColumnEnd : null,
+                discountColumn: null,
+                totalsRow: null,
+                companyStyleEndColumn: $profile->columnCount - 1,
+                hasOrderSeparators: false,
+                verticallyCenteredColumns: [],
+                rightAlignedColumns: $profile->columnCount > 2
+                    ? range(2, $profile->columnCount - 1)
+                    : [],
+                centerAlignedColumns: [],
+                quantityColumns: [2, 4, 6],
+            ),
             'ecom_activity' => new self(
                 profile: $profile,
                 columnWidths: SpreadsheetColumnWidthEstimator::forProfile($profile, $headings),

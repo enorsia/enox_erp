@@ -65,17 +65,33 @@ if (! function_exists('avaiablePermissions')) {
     }
 }
 
-if (!function_exists('cloudflareImage')) {
+if (! function_exists('cloudflareImage')) {
     function cloudflareImage($imagePath, $width = null)
     {
-        if (!$imagePath) return null;
+        if (! $imagePath) {
+            return null;
+        }
         $cloudflareBaseUrl = config('cloudflare.image_base_url');
         $imageId = basename($imagePath);
         if ($width === null) {
-            return $cloudflareBaseUrl . $imageId . '/public';
-        } else {
-            return $cloudflareBaseUrl . $imageId . '/w=' . $width;
+            return $cloudflareBaseUrl.$imageId.'/public';
         }
+
+        return $cloudflareBaseUrl.$imageId.'/w='.$width;
+    }
+}
+
+if (! function_exists('enorsiaStyleUrl')) {
+    function enorsiaStyleUrl(?string $slug): ?string
+    {
+        $slug = trim((string) $slug);
+        if ($slug === '') {
+            return null;
+        }
+
+        $base = rtrim((string) config('enox.shop_base_url', 'https://enorsia.com'), '/');
+
+        return $base.'/style/'.$slug;
     }
 }
 

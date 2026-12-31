@@ -304,6 +304,50 @@ final class SpreadsheetWriterProfile
         );
     }
 
+    public static function ecomStylePerformance(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'ecom_style_performance',
+            columnCount: $columnCount,
+            mergeEndColumn: max(0, $columnCount - 1),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 3,
+            moneyColumnStart: 4,
+            moneyColumnEnd: 11,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'STYLE PERFORMANCE REPORT',
+            overflowSheetPrefix: 'Performance Data',
+            autoSizeColumnsFromContent: true,
+        );
+    }
+
+    public static function ecomStylePerformanceSummary(array $headings): self
+    {
+        $columnCount = max(1, count($headings));
+
+        return new self(
+            layoutKey: 'ecom_style_performance_summary',
+            columnCount: $columnCount,
+            mergeEndColumn: max(0, $columnCount - 1),
+            phoneColumn: 0,
+            orderNumberColumn: 0,
+            sizeColumn: 0,
+            quantityColumn: 2,
+            moneyColumnStart: 3,
+            moneyColumnEnd: 10,
+            couponPercentColumn: 0,
+            totalLabelColumn: 0,
+            reportTitle: 'STYLE PERFORMANCE REPORT',
+            overflowSheetPrefix: 'Performance Data',
+            autoSizeColumnsFromContent: true,
+        );
+    }
+
     public static function ecomRankingProducts(array $headings): self
     {
         $columnCount = max(1, count($headings));

@@ -252,9 +252,9 @@
                     avaiablePermissionsMap()['prefix']['ecommerce_'] ?? [],
                     config('tracker.enabled') ? (avaiablePermissionsMap()['prefix']['ecom_tracker_'] ?? []) : []
                 ))
-                    <div x-data="{ open: {{ Request::is('admin/style/stock*', 'admin/ecommerce/department-product-sales*', 'admin/ecommerce/ctr-summary*', 'admin/ecommerce/ranking-products*') || (config('tracker.enabled') && $isTrackingRoute) ? 'true' : 'false' }} }">
+                    <div x-data="{ open: {{ Request::is('admin/style/stock*', 'admin/ecommerce/department-product-sales*', 'admin/ecommerce/style-performance*', 'admin/ecommerce/ctr-summary*', 'admin/ecommerce/ranking-products*') || (config('tracker.enabled') && $isTrackingRoute) ? 'true' : 'false' }} }">
                         <button @click="open = !open"
-                            class="w-full nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/style/stock*', 'admin/ecommerce/department-product-sales*', 'admin/ecommerce/ctr-summary*', 'admin/ecommerce/ranking-products*') || (config('tracker.enabled') && $isTrackingRoute) ? 'text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
+                            class="w-full nav-link-item flex items-center gap-2.5 px-[18px] py-2 text-[13px] {{ Request::is('admin/style/stock*', 'admin/ecommerce/department-product-sales*', 'admin/ecommerce/style-performance*', 'admin/ecommerce/ctr-summary*', 'admin/ecommerce/ranking-products*') || (config('tracker.enabled') && $isTrackingRoute) ? 'text-accent-200 bg-accent-400/20' : 'text-white/55 hover:bg-white/5 hover:text-white/90' }}">
                             <svg class="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round"
@@ -272,8 +272,15 @@
                             <div class="ml-[18px] pl-4 border-l border-white/10 py-1 space-y-0.5">
                                 @can('ecommerce.wh_stock_in_out.index')
                                     <a href="{{ route('admin.style.stock.index') }}"
-                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/style/stock*', 'admin/ecommerce/department-product-sales*') ? 'is-active' : '' }}">
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/style/stock*') ? 'is-active' : '' }}">
                                         Stock Performance
+                                    </a>
+                                @endcan
+
+                                @can('ecommerce.style_profit.index')
+                                    <a href="{{ route('admin.ecommerce.style-performance.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/ecommerce/style-performance*') ? 'is-active' : '' }}">
+                                        Style Performance
                                     </a>
                                 @endcan
 

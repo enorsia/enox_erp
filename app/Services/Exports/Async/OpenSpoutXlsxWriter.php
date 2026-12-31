@@ -64,9 +64,13 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
 
         $this->writer->getCurrentSheet()->setName('Worksheet');
 
-        foreach ($this->layout->companyHeaderTexts($context) as $line) {
-            $this->writer->addRow(Row::fromValues([$line], $this->styler->companyHeaderStyle()));
-            $this->currentRow++;
+        foreach ($this->layout->companyHeaderTexts($context) as $lineIndex => $line) {
+            if ($this->shouldUseStyleStockColumnHeaders()) {
+                $this->writeCompanyHeaderRow($line, $lineIndex);
+            } else {
+                $this->writer->addRow(Row::fromValues([$line], $this->styler->companyHeaderStyleForLine($lineIndex)));
+                $this->currentRow++;
+            }
         }
 
         while ($this->currentRow < SpreadsheetExportLayout::HEADER_ROW) {
@@ -86,6 +90,8 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
         $orderLastIndices = $meta['order_last_indices'] ?? [];
         $separatorColumnsByRow = $meta['separator_columns'] ?? [];
         $batchMergeRanges = $this->normalizeMergeRanges($meta['merge_ranges'] ?? []);
+        /** @var array<int, string> $rowVariants */
+        $rowVariants = $meta['row_variants'] ?? [];
 
         foreach ($rows as $index => $row) {
             if ($this->rowsInCurrentSheet >= self::MAX_ROWS_PER_SHEET) {
@@ -109,6 +115,7 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
                     $columnIndex,
                     $useSeparator,
                     $this->layout->shouldVerticallyCenterColumn($columnIndex),
+                    $rowVariants[$index] ?? null,
                 );
             }
 
@@ -136,6 +143,12 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
     public function getSheetCount(): int
     {
         return $this->currentSheet;
+    }
+
+    /** 1-based row index of the next row that will be written to the sheet. */
+    public function getNextRowNumber(): int
+    {
+        return $this->currentRow;
     }
 
     public function usesInlineFormatting(): bool
@@ -167,7 +180,11 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
         $values = [];
 
         for ($index = 0; $index < $this->profile->columnCount; $index++) {
-            $values[] = $headings[$index] ?? '';
+            $label = $headings[$index] ?? '';
+            if ($this->shouldUseStyleStockColumnHeaders()) {
+                $label = strtoupper($label);
+            }
+            $values[] = $label;
         }
 
         $columnStyles = [];
@@ -407,6 +424,26 @@ class OpenSpoutXlsxWriter implements StreamingExportWriter
                 $sheetIndex,
             );
         }
+    }
+
+    private function shouldUseStyleStockColumnHeaders(): bool
+    {
+        return str_starts_with($this->profile->layoutKey, 'ecom_style_performance');
+    }
+
+    private function writeCompanyHeaderRow(string $line, int $lineIndex): void
+    {
+        $style = $this->styler->companyHeaderStyleForLine($lineIndex);
+        $values = array_fill(0, $this->profile->columnCount, '');
+        $values[0] = $line;
+
+        $columnStyles = [];
+        for ($columnIndex = 0; $columnIndex < $this->profile->columnCount; $columnIndex++) {
+            $columnStyles[$columnIndex] = $style;
+        }
+
+        $this->writer->addRow(Row::fromValuesWithStyles($values, null, $columnStyles));
+        $this->currentRow++;
     }
 
     private function startNewSheet(): void
