@@ -30,6 +30,7 @@ use App\Http\Controllers\StyleStockReportController;
 use App\Http\Controllers\ChartAccountController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\ChartExpenseController;
+use App\Http\Controllers\AccountingDashboardController;
 use Illuminate\Support\Facades\Auth;
 
 
@@ -168,6 +169,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'two_factor.verified
     });
 
     Route::prefix('accounting')->name('accounting.')->group(function () {
+        Route::get('dashboard', [AccountingDashboardController::class, 'index'])->name('dashboard.index');
         Route::get('accounts-export', [ChartAccountController::class, 'export'])->name('accounts.export');
         Route::post('expenses-export', [ChartExpenseController::class, 'export'])->name('expenses.export');
         Route::post('expenses-summary-export', [LedgerController::class, 'exportSummary'])->name('expenses.summary-export');

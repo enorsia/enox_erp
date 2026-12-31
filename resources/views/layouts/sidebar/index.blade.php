@@ -315,6 +315,13 @@
 
                         <div class="sidebar-submenu" x-show="open" x-collapse>
                             <div class="ml-[18px] pl-4 border-l border-white/10 py-1 space-y-0.5">
+                                @can('accounting.dashboard.index')
+                                    <a href="{{ route('admin.accounting.dashboard.index') }}"
+                                        class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/dashboard*') ? 'is-active' : '' }}">
+                                        Dashboard
+                                    </a>
+                                @endcan
+
                                 @can('accounting.accounts.index')
                                     <a href="{{ route('admin.accounting.accounts.index') }}"
                                         class="sidebar-sub-link block px-3 rounded-md transition-colors {{ Request::is('admin/accounting/accounts*') ? 'is-active' : '' }}">

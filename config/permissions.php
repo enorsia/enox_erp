@@ -142,6 +142,10 @@ return [
 
         // ACCOUNTING MODULE
         'accounting' => [
+            'dashboard' => [
+                'guard' => 'web',
+                'actions' => ['index'],
+            ],
             'accounts' => [
                 'guard' => 'web',
                 'actions' => ['index', 'create', 'edit', 'show', 'delete', 'export'],
