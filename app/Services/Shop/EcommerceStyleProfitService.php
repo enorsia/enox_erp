@@ -17,6 +17,11 @@ class EcommerceStyleProfitService
 
     private const FOB_CONVERSION_RATE_CACHE_KEY = 'style_profit:fob_conversion_rate';
 
+    private const FOB_CONVERSION_RATES_BY_YEAR_CACHE_KEY = 'style_profit:fob_conversion_rates_by_year';
+
+    /** Bumped when selling-chart expense rows change so profit-sort caches miss. */
+    private const EXPENSE_CACHE_EPOCH_KEY = 'style_profit:expense_cache_epoch';
+
     private const LIFETIME_ROLLUP_TOTAL_CACHE_KEY = 'style_profit:lifetime_rollup_total';
 
     private const PROFIT_RANK_CACHE_PREFIX = 'style_profit:profit_rank:';
@@ -613,7 +618,7 @@ class EcommerceStyleProfitService
         string $sortDir,
     ): array {
         $direction = $sortDir === 'asc' ? 'asc' : 'desc';
-        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.'v4:'.implode(':', [
+        $cacheKey = self::PROFIT_RANK_CACHE_PREFIX.'v4:'.self::expenseCacheEpoch().':'.implode(':', [
             $fromDate,
             $toDate,
             hash('xxh128', $search),
@@ -797,7 +802,7 @@ class EcommerceStyleProfitService
     {
         /** @var array<string, float> */
         return Cache::remember(
-            'style_profit:fob_conversion_rates_by_year',
+            self::FOB_CONVERSION_RATES_BY_YEAR_CACHE_KEY,
             now()->addMinutes(30),
             function (): array {
                 $map = [];
@@ -811,6 +816,23 @@ class EcommerceStyleProfitService
                 return $map;
             },
         );
+    }
+
+    public static function expenseCacheEpoch(): int
+    {
+        return (int) Cache::get(self::EXPENSE_CACHE_EPOCH_KEY, 0);
+    }
+
+    /**
+     * Call after selling-chart expense create/update so Style Performance FOB uses fresh rates.
+     */
+    public static function flushCachesAfterExpenseChange(): void
+    {
+        Cache::forget(self::FOB_CONVERSION_RATES_BY_YEAR_CACHE_KEY);
+        Cache::forget(self::FOB_CONVERSION_RATE_CACHE_KEY);
+
+        $epoch = self::expenseCacheEpoch();
+        Cache::forever(self::EXPENSE_CACHE_EPOCH_KEY, $epoch + 1);
     }
 
     public function fobConversionContext(): StyleProfitFobConversion

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Shop\EcommerceStyleProfitService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -9,6 +10,16 @@ use Illuminate\Support\Collection;
 class SellingChartExpense extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        $flushStyleProfitCaches = static function (): void {
+            EcommerceStyleProfitService::flushCachesAfterExpenseChange();
+        };
+
+        static::created($flushStyleProfitCaches);
+        static::updated($flushStyleProfitCaches);
+    }
 
     protected $fillable = [
         'year',
